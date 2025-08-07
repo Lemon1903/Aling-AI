@@ -7,7 +7,8 @@ import { Badge } from "@/components/ui/badge"
 import { Mic, Plus, Package, TrendingUp, AlertTriangle } from 'lucide-react'
 import { Sidebar, SidebarContent, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
-import { SidebarInset } from "@/components/ui/sidebar"
+import { SidebarInset } from "@/components/ui/sidebar" 
+import { VoiceCommandPage } from "@/pages/VoiceCommandPage"
 
 // Import the existing page components
 import InventoryPage from "@/pages/inventory/page"
@@ -198,6 +199,7 @@ export default function HomePage() {
       <SidebarInset>
         {renderPageContent()}
       </SidebarInset>
+      {/* <VoiceCommandPage /> */}
     </SidebarProvider>
   )
 }
