@@ -179,51 +179,6 @@ export default function InsightsPage() {
               </Card>
             )}
 
-            {/* Alternative display if AI analysis exists but no lowPerforming data */}
-            {aiAnalysis && !aiAnalysis.lowPerforming && (
-              <Card className="bg-yellow-50 border-yellow-200">
-                <CardHeader>
-                  <CardTitle className="text-yellow-800 flex items-center gap-2">
-                    <Lightbulb className="h-5 w-5" />
-                    AI Analysis Result
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-3">
-                    <p className="text-yellow-800 mb-3">
-                      AI analysis completed, but no specific low-performing product insights were generated.
-                    </p>
-                    
-                    {/* Try to display any available data */}
-                    {typeof aiAnalysis === 'string' && (
-                      <div className="p-3 bg-white rounded border">
-                        <h4 className="font-medium mb-2">AI Response:</h4>
-                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{aiAnalysis}</p>
-                      </div>
-                    )}
-                    
-                    {typeof aiAnalysis === 'object' && Object.keys(aiAnalysis).length > 0 && (
-                      <div className="p-3 bg-white rounded border">
-                        <h4 className="font-medium mb-2">Available Data:</h4>
-                        <div className="text-xs text-gray-600">
-                          <pre className="whitespace-pre-wrap max-h-48 overflow-auto">
-                            {JSON.stringify(aiAnalysis, null, 2)}
-                          </pre>
-                        </div>
-                      </div>
-                    )}
-                    
-                    <Button 
-                      onClick={loadAiAnalysis}
-                      className="bg-yellow-600 hover:bg-yellow-700 text-white"
-                    >
-                      Retry Analysis
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
             {/* Sales Chart */}
             <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
               <CardHeader>
@@ -251,6 +206,78 @@ export default function InsightsPage() {
                 </div>
               </CardContent>
             </Card>
+
+            {aiAnalysis && aiAnalysis.lowPerforming && Array.isArray(aiAnalysis.lowPerforming) && aiAnalysis.lowPerforming.length > 0 && (
+              <Card className="bg-gradient-to-r from-orange-100 to-red-100 border-orange-200">
+                <CardHeader>
+                  <CardTitle className="text-orange-800 flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5" />
+                    AI Strategic Analysis: Low-Performing Products ({aiAnalysis.lowPerforming.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-h-96 overflow-y-auto space-y-4 pr-2">
+                    {aiAnalysis.lowPerforming.map((product: any, index: number) => (
+                      <div key={index} className="bg-white p-4 rounded-lg border border-orange-200">
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-lg font-semibold text-orange-800">
+                            #{index + 1}: {product.product}
+                          </h3>
+                          <Badge className="bg-red-100 text-red-800">
+                            {product.totalSales} units sold
+                          </Badge>
+                        </div>
+                        
+                        <div className="space-y-3">
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-1">Market Insight</h4>
+                            <p className="text-gray-700 text-sm">{product.insight}</p>
+                          </div>
+                          
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-1">Suggested Strategy</h4>
+                            <p className="text-gray-700 text-sm">{product.suggestedStrategy}</p>
+                          </div>
+                          
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-1">Bundle Opportunity</h4>
+                            <p className="text-gray-700 text-sm bg-blue-50 p-2 rounded border border-blue-200">
+                              {product.possibleBundle}
+                            </p>
+                          </div>
+                          
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-2">Marketing Action Plan</h4>
+                            <div className="space-y-2 max-h-32 overflow-y-auto">
+                              {Array.isArray(product.howToMarket) ? (
+                                product.howToMarket.map((step: string, stepIndex: number) => (
+                                  <div key={stepIndex} className="flex items-start gap-2">
+                                    <div className="bg-orange-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold mt-0.5 flex-shrink-0">
+                                      {stepIndex + 1}
+                                    </div>
+                                    <p className="text-sm text-gray-700">{step}</p>
+                                  </div>
+                                ))
+                              ) : (
+                                <p className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
+                                  {product.howToMarket || 'No marketing steps provided'}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        
+                        <div className="mt-4 pt-3 border-t border-orange-200">
+                          <Button className="bg-orange-600 hover:bg-orange-700 text-white">
+                            Implement Strategy for {product.product}
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Top and Bottom Performers */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -367,78 +394,6 @@ export default function InsightsPage() {
                 </div>
               </CardContent>
             </Card>
-
-            {aiAnalysis && aiAnalysis.lowPerforming && Array.isArray(aiAnalysis.lowPerforming) && aiAnalysis.lowPerforming.length > 0 && (
-              <Card className="bg-gradient-to-r from-orange-100 to-red-100 border-orange-200">
-                <CardHeader>
-                  <CardTitle className="text-orange-800 flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5" />
-                    AI Strategic Analysis: Low-Performing Products ({aiAnalysis.lowPerforming.length})
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="max-h-96 overflow-y-auto space-y-4 pr-2">
-                    {aiAnalysis.lowPerforming.map((product: any, index: number) => (
-                      <div key={index} className="bg-white p-4 rounded-lg border border-orange-200">
-                        <div className="flex items-center justify-between mb-3">
-                          <h3 className="text-lg font-semibold text-orange-800">
-                            #{index + 1}: {product.product}
-                          </h3>
-                          <Badge className="bg-red-100 text-red-800">
-                            {product.totalSales} units sold
-                          </Badge>
-                        </div>
-                        
-                        <div className="space-y-3">
-                          <div>
-                            <h4 className="font-medium text-gray-800 mb-1">Market Insight</h4>
-                            <p className="text-gray-700 text-sm">{product.insight}</p>
-                          </div>
-                          
-                          <div>
-                            <h4 className="font-medium text-gray-800 mb-1">Suggested Strategy</h4>
-                            <p className="text-gray-700 text-sm">{product.suggestedStrategy}</p>
-                          </div>
-                          
-                          <div>
-                            <h4 className="font-medium text-gray-800 mb-1">Bundle Opportunity</h4>
-                            <p className="text-gray-700 text-sm bg-blue-50 p-2 rounded border border-blue-200">
-                              {product.possibleBundle}
-                            </p>
-                          </div>
-                          
-                          <div>
-                            <h4 className="font-medium text-gray-800 mb-2">Marketing Action Plan</h4>
-                            <div className="space-y-2 max-h-32 overflow-y-auto">
-                              {Array.isArray(product.howToMarket) ? (
-                                product.howToMarket.map((step: string, stepIndex: number) => (
-                                  <div key={stepIndex} className="flex items-start gap-2">
-                                    <div className="bg-orange-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold mt-0.5 flex-shrink-0">
-                                      {stepIndex + 1}
-                                    </div>
-                                    <p className="text-sm text-gray-700">{step}</p>
-                                  </div>
-                                ))
-                              ) : (
-                                <p className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
-                                  {product.howToMarket || 'No marketing steps provided'}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                        
-                        <div className="mt-4 pt-3 border-t border-orange-200">
-                          <Button className="bg-orange-600 hover:bg-orange-700 text-white">
-                            Implement Strategy for {product.product}
-                          </Button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
 
             {/* Quick Stats Summary */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
