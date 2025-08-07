@@ -5,10 +5,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
-import { TrendingUp, TrendingDown, Lightbulb, Target, ShoppingCart, Star, AlertTriangle } from 'lucide-react'
+import { TrendingUp, TrendingDown, Lightbulb, ShoppingCart, Star, AlertTriangle } from 'lucide-react'
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import { analyzeSalesDataWithCustomTransactions } from "@/services/sales-analysis-api"
+
 
 // Transaction data
 const transactions = [
@@ -48,102 +49,80 @@ const transactions = [
             { name: 'butter', quantity: 1, price: 112.50 }
         ],
         createdAt: new Date(),
-        include: true
+        include: true //if it is true meaning it is sell, if false it is restock
     }
 ];
 
-// Calculate sales data from transactions
+// Calculate comprehensive sales data from transactions
 const calculateSalesData = () => {
   const salesMap: { [key: string]: { sales: number, revenue: number } } = {}
+  const stockMap: { [key: string]: { restocked: number, cost: number } } = {}
+  let totalRevenue = 0
+  let totalItems = 0
+  let salesTransactions = 0
+  let totalRestocked = 0
+  let totalRestockCost = 0
+  let restockTransactions = 0
   
   transactions.forEach(transaction => {
     if (transaction.include) {
+      // Sales transactions
+      salesTransactions++
       transaction.items.forEach(item => {
         if (!salesMap[item.name]) {
           salesMap[item.name] = { sales: 0, revenue: 0 }
         }
         salesMap[item.name].sales += item.quantity
         salesMap[item.name].revenue += item.quantity * item.price
+        totalItems += item.quantity
+        totalRevenue += item.quantity * item.price
+      })
+    } else {
+      // Restock transactions
+      restockTransactions++
+      transaction.items.forEach(item => {
+        if (!stockMap[item.name]) {
+          stockMap[item.name] = { restocked: 0, cost: 0 }
+        }
+        stockMap[item.name].restocked += item.quantity
+        stockMap[item.name].cost += item.quantity * item.price
+        totalRestocked += item.quantity
+        totalRestockCost += item.quantity * item.price
       })
     }
   })
   
-  return Object.entries(salesMap).map(([name, data]) => ({
+  const productData = Object.entries(salesMap).map(([name, data]) => ({
     name,
     sales: data.sales,
     revenue: Math.round(data.revenue * 100) / 100
   })).sort((a, b) => b.sales - a.sales)
+
+  const stockData = Object.entries(stockMap).map(([name, data]) => ({
+    name,
+    restocked: data.restocked,
+    cost: Math.round(data.cost * 100) / 100
+  })).sort((a, b) => b.restocked - a.restocked)
+
+  return {
+    products: productData,
+    stock: stockData,
+    summary: {
+      totalRevenue: Math.round(totalRevenue * 100) / 100,
+      totalItems,
+      salesTransactions,
+      totalRestocked,
+      totalRestockCost: Math.round(totalRestockCost * 100) / 100,
+      restockTransactions
+    }
+  }
 }
 
 const salesData = calculateSalesData();
 
-const aiSuggestions = [
-  {
-    id: 1,
-    type: "bundle",
-    title: "Bundle Suggestion",
-    description: "I-bundle ang 3 sachets ng shampoo kasama ng soap",
-    impact: "Mataas",
-    reason: "Maraming customer ang bumibili ng dalawang ito nang sabay-sabay"
-  },
-  {
-    id: 2,
-    type: "discount",
-    title: "Discount Strategy",
-    description: "Mag-discount ng ₱2 sa canned tuna",
-    impact: "Katamtaman",
-    reason: "Mabagal ang benta ng canned goods ngayong linggo"
-  },
-  {
-    id: 3,
-    type: "restock",
-    title: "Restock Priority",
-    description: "Mag-order ng mas maraming Coke para sa weekend",
-    impact: "Mataas",
-    reason: "Weekend rush ay malapit na, at Coke ang pinaka-mabenta"
-  },
-  {
-    id: 4,
-    type: "promotion",
-    title: "Cross-sell Opportunity",
-    description: "I-promote ang crackers kapag may bumili ng soft drinks",
-    impact: "Mababa",
-    reason: "Magandang combination para sa customers"
-  }
-]
-
-const marketingTips = [
-  {
-    id: 1,
-    title: "Lagay sa harap ang mabentang produkto",
-    description: "Ilagay ang Coke at Lucky Me sa pinaka-visible na parte ng tindahan",
-    category: "Display"
-  },
-  {
-    id: 2,
-    title: "Gumawa ng combo meals",
-    description: "Mag-offer ng 'Merienda Combo' - 1 Lucky Me + 1 Coke = ₱25",
-    category: "Bundling"
-  },
-  {
-    id: 3,
-    title: "Limited time offers",
-    description: "Mag-announce ng 'Buy 2 Take 1' sa mabagal na produkto",
-    category: "Promotion"
-  },
-  {
-    id: 4,
-    title: "Customer loyalty program",
-    description: "Mag-stamp card - 10 stamps = 1 free item",
-    category: "Loyalty"
-  }
-]
-
 export default function InsightsPage() {
   const [aiAnalysis, setAiAnalysis] = useState<any>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [rawApiResponse, setRawApiResponse] = useState<any>(null)
-  const [showDebug, setShowDebug] = useState(false)
 
   // Load AI analysis on component mount
   useEffect(() => {
@@ -152,13 +131,11 @@ export default function InsightsPage() {
 
   const loadAiAnalysis = async () => {
     setAnalysisError(null)
-    setRawApiResponse(null)
     try {
       console.log('Sending transactions for analysis:', transactions)
       const analysis = await analyzeSalesDataWithCustomTransactions(transactions)
       console.log('Received analysis:', analysis)
       setAiAnalysis(analysis)
-      setRawApiResponse(analysis)
     } catch (error) {
       console.error('Failed to load AI analysis:', error)
       setAnalysisError(error instanceof Error ? error.message : 'Failed to analyze sales data')
@@ -182,6 +159,25 @@ export default function InsightsPage() {
 
           <main className="p-4 space-y-6">
             {/* AI Analysis Section */}
+            {analysisError && (
+              <Card className="bg-red-50 border-red-200">
+                <CardHeader>
+                  <CardTitle className="text-red-800 flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5" />
+                    Analysis Error
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <p className="text-red-700 mb-3">{analysisError}</p>
+                  <Button 
+                    onClick={loadAiAnalysis}
+                    className="bg-red-600 hover:bg-red-700 text-white"
+                  >
+                    Retry Analysis
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Alternative display if AI analysis exists but no lowPerforming data */}
             {aiAnalysis && !aiAnalysis.lowPerforming && (
@@ -239,7 +235,7 @@ export default function InsightsPage() {
               <CardContent>
                 <div className="h-64 w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={salesData}>
+                    <BarChart data={salesData.products}>
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="name" />
                       <YAxis />
@@ -266,7 +262,7 @@ export default function InsightsPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {salesData.slice(0, 3).map((item, index) => (
+                  {salesData.products.slice(0, 3).map((item, index) => (
                     <div key={item.name} className="flex items-center justify-between p-3 bg-white rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">
@@ -291,7 +287,7 @@ export default function InsightsPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {salesData.slice(-3).reverse().map((item, index) => (
+                  {salesData.products.slice(-3).reverse().map((item, index) => (
                     <div key={item.name} className="flex items-center justify-between p-3 bg-white rounded-lg">
                       <div className="flex items-center gap-3">
                         <div className="bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">
@@ -308,6 +304,69 @@ export default function InsightsPage() {
                 </CardContent>
               </Card>
             </div>
+
+            {/* Inventory Turnover Analysis */}
+            <Card className="bg-indigo-50 border-indigo-200">
+              <CardHeader>
+                <CardTitle className="text-indigo-800 flex items-center gap-2">
+                  <TrendingUp className="h-5 w-5" />
+                  Inventory Turnover Analysis
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {(() => {
+                    // Calculate inventory turnover for products that have both sales and stock data
+                    const turnoverData = salesData.products.map(product => {
+                      const stockItem = salesData.stock.find(stock => stock.name === product.name);
+                      if (stockItem) {
+                        const turnoverRatio = stockItem.restocked > 0 ? (product.sales / stockItem.restocked * 100) : 0;
+                        return {
+                          name: product.name,
+                          sold: product.sales,
+                          restocked: stockItem.restocked,
+                          turnoverRatio: Math.round(turnoverRatio * 100) / 100,
+                          status: turnoverRatio > 80 ? 'High Turnover' : turnoverRatio > 50 ? 'Medium Turnover' : 'Low Turnover'
+                        };
+                      }
+                      return null;
+                    }).filter(Boolean).sort((a, b) => (b?.turnoverRatio || 0) - (a?.turnoverRatio || 0));
+
+                    return turnoverData.length > 0 ? (
+                      <div className="space-y-3">
+                        <p className="text-indigo-700 text-sm mb-3">
+                          Turnover ratio shows how much of restocked inventory was sold (Sold/Restocked * 100%)
+                        </p>
+                        {turnoverData.map((item, index) => (
+                          <div key={item?.name} className="flex items-center justify-between p-3 bg-white rounded-lg border border-indigo-100">
+                            <div className="flex items-center gap-3">
+                              <div className={`rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold text-white ${
+                                item?.status === 'High Turnover' ? 'bg-green-500' : 
+                                item?.status === 'Medium Turnover' ? 'bg-yellow-500' : 'bg-red-500'
+                              }`}>
+                                {index + 1}
+                              </div>
+                              <div>
+                                <span className="font-medium text-indigo-800">{item?.name}</span>
+                                <div className="text-xs text-indigo-600">{item?.status}</div>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <p className="font-semibold text-indigo-800">{item?.turnoverRatio}%</p>
+                              <p className="text-xs text-indigo-600">{item?.sold} sold / {item?.restocked} restocked</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="text-center py-4">
+                        <p className="text-indigo-600">No products with both sales and restock data found</p>
+                      </div>
+                    );
+                  })()}
+                </div>
+              </CardContent>
+            </Card>
 
             {aiAnalysis && aiAnalysis.lowPerforming && Array.isArray(aiAnalysis.lowPerforming) && aiAnalysis.lowPerforming.length > 0 && (
               <Card className="bg-gradient-to-r from-orange-100 to-red-100 border-orange-200">
@@ -387,7 +446,7 @@ export default function InsightsPage() {
                 <CardContent className="p-4 text-center">
                   <TrendingUp className="h-8 w-8 text-blue-500 mx-auto mb-2" />
                   <div className="text-2xl font-bold text-blue-800">
-                    ₱{salesData.reduce((sum, item) => sum + item.revenue, 0).toFixed(2)}
+                    ₱{salesData.summary.totalRevenue.toFixed(2)}
                   </div>
                   <div className="text-sm text-blue-600">Total Sales Revenue</div>
                 </CardContent>
@@ -397,7 +456,7 @@ export default function InsightsPage() {
                 <CardContent className="p-4 text-center">
                   <ShoppingCart className="h-8 w-8 text-green-500 mx-auto mb-2" />
                   <div className="text-2xl font-bold text-green-800">
-                    {salesData.reduce((sum, item) => sum + item.sales, 0)}
+                    {salesData.summary.totalItems}
                   </div>
                   <div className="text-sm text-green-600">Total Items Sold</div>
                 </CardContent>
@@ -407,7 +466,7 @@ export default function InsightsPage() {
                 <CardContent className="p-4 text-center">
                   <Star className="h-8 w-8 text-yellow-500 mx-auto mb-2" />
                   <div className="text-2xl font-bold text-yellow-800">
-                    {transactions.filter(t => t.include).length}
+                    {salesData.summary.salesTransactions}
                   </div>
                   <div className="text-sm text-yellow-600">Sales Transactions</div>
                 </CardContent>
