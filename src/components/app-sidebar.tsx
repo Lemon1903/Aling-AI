@@ -162,13 +162,6 @@ export function FloatingNav() {
               {/* Active indicator for all buttons - REMOVED */}
             </div>
           ))}
-          
-          {/* Theme Toggle */}
-          <div className={`ml-2 pl-2 border-l border-opacity-30 ${
-            theme === 'dark' ? 'border-cyan-400' : 'border-purple-400'
-          }`}>
-            <MiniThemeToggle />
-          </div>
         </div>
       </div>
     </div>
@@ -252,12 +245,12 @@ export function InsightsHeader() {
       {/* Header */}
       <div className="space-y-2 mb-6">
         <h1 className={`text-2xl lg:text-3xl font-bold ${
-          theme === 'dark' ? 'text-white' : 'text-orange-800'
+          theme === 'dark' ? 'text-white' : 'text-gray-800'
         }`}>
           AI Insights
         </h1>
         <p className={`text-sm lg:text-base ${
-          theme === 'dark' ? 'text-slate-400' : 'text-orange-600'
+          theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
         }`}>
           Mga Payo at Analytics
         </p>
@@ -267,7 +260,7 @@ export function InsightsHeader() {
       <div className={`sticky top-0 z-10 py-3 px-4 rounded-xl border transition-all duration-200 ${
         theme === 'dark'
           ? 'bg-slate-800/80 border-slate-700/50 backdrop-blur-md'
-          : 'bg-white/80 border-orange-200/50 backdrop-blur-md'
+          : 'bg-white/80 border-gray-200/50 backdrop-blur-md'
       } shadow-lg`}>
         <nav className="flex items-center justify-between">
           {/* Desktop Navigation */}
@@ -276,20 +269,21 @@ export function InsightsHeader() {
               <button
                 key={section.id}
                 onClick={() => scrollToSection(section.id)}
-                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
+                className={`flex pointer-cursor items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 ${
                   activeSection === section.id
                     ? theme === 'dark'
                       ? 'bg-cyan-500/20 text-cyan-400 shadow-lg'
-                      : 'bg-orange-500/20 text-orange-600 shadow-lg'
+                      : 'bg-purple-500/20 text-purple-600 shadow-lg'
                     : theme === 'dark'
                       ? 'text-slate-300 hover:text-white hover:bg-slate-700/50'
-                      : 'text-orange-600 hover:text-orange-800 hover:bg-orange-100/50'
+                      : 'text-gray-600 hover:text-gray-800 hover:bg-gray-100/50'
                 }`}
               >
                 <span className={activeSection === section.id ? 'scale-110' : ''}>
                   {section.icon}
                 </span>
-                {section.label}
+                <span className="text-nowrap">
+                {section.label}</span>
               </button>
             ))}
           </div>
@@ -300,33 +294,22 @@ export function InsightsHeader() {
               <button
                 key={section.id}
                 onClick={() => scrollToSection(section.id)}
-                className={`flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 whitespace-nowrap ${
+                className={`flex items-center pointer-cursor gap-2 px-3 py-2 rounded-lg text-xs font-medium transition-all duration-200 whitespace-nowrap ${
                   activeSection === section.id
                     ? theme === 'dark'
                       ? 'bg-cyan-500/20 text-cyan-400 shadow-lg'
-                      : 'bg-orange-500/20 text-orange-600 shadow-lg'
+                      : 'bg-purple-500/20 text-purple-600 shadow-lg'
                     : theme === 'dark'
                       ? 'text-slate-300 hover:text-white hover:bg-slate-700/50'
-                      : 'text-orange-600 hover:text-orange-800 hover:bg-orange-100/50'
+                      : 'text-gray-600 hover:text-gray-800 hover:bg-gray-100/50'
                 }`}
               >
                 <span className={activeSection === section.id ? 'scale-110' : ''}>
                   {section.icon}
                 </span>
-                <span className="hidden sm:inline">{section.label}</span>
+                <span className="hidden sm:inline text-nowrap">{section.label}</span>
               </button>
             ))}
-          </div>
-
-          {/* Section Counter and Theme Toggle */}
-          <div className="flex items-center gap-3">
-            <div className={`hidden lg:flex items-center gap-2 text-xs font-medium ${
-              theme === 'dark' ? 'text-slate-400' : 'text-orange-500'
-            }`}>
-              <div className="w-2 h-2 rounded-full bg-current opacity-50" />
-              <span>{navSections.findIndex(s => s.id === activeSection) + 1} of {navSections.length}</span>
-            </div>
-            <ThemeToggle />
           </div>
         </nav>
       </div>
@@ -345,12 +328,12 @@ export function InventoryHeader() {
     <div className="px-6 pb-4">
       <div className="space-y-2">
         <h1 className={`text-2xl lg:text-3xl font-bold ${
-          theme === 'dark' ? 'text-white' : 'text-orange-800'
+          theme === 'dark' ? 'text-white' : 'text-gray-800'
         }`}>
           Inventory
         </h1>
         <p className={`text-sm lg:text-base ${
-          theme === 'dark' ? 'text-slate-400' : 'text-orange-600'
+          theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
         }`}>
           Mga Produkto sa Tindahan
         </p>
