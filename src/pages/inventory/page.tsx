@@ -8,6 +8,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { useTheme } from "@/contexts/theme-context";
+import { MiniThemeToggle } from "@/components/mini-theme-toggle";
 import { db } from "@/lib/firebase";
 import type { Item } from "@/types/voice-command";
 import { collection, doc, onSnapshot, query, updateDoc } from "firebase/firestore";
@@ -15,6 +17,7 @@ import { AlertTriangle, CheckCircle, Edit, Plus, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 export default function InventoryPage() {
+  const { theme } = useTheme();
   // const [searchTerm, setSearchTerm] = useState("");
   // const [filterStatus, setFilterStatus] = useState("all");
   const [items, setItems] = useState<Item[]>([]);
@@ -73,11 +76,17 @@ export default function InventoryPage() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "In Stock":
-        return <CheckCircle className="h-4 w-4 text-green-500" />;
+        return <CheckCircle className={`h-4 w-4 ${
+          theme === 'dark' ? 'text-green-400' : 'text-green-500'
+        }`} />;
       case "Low Stock":
-        return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+        return <AlertTriangle className={`h-4 w-4 ${
+          theme === 'dark' ? 'text-yellow-400' : 'text-yellow-500'
+        }`} />;
       case "Out of Stock":
-        return <XCircle className="h-4 w-4 text-red-500" />;
+        return <XCircle className={`h-4 w-4 ${
+          theme === 'dark' ? 'text-red-400' : 'text-red-500'
+        }`} />;
       default:
         return null;
     }
@@ -85,9 +94,15 @@ export default function InventoryPage() {
 
   const getStatusBadge = (status: string) => {
     const variants = {
-      "In Stock": "bg-green-100 text-green-800",
-      "Low Stock": "bg-yellow-100 text-yellow-800",
-      "Out of Stock": "bg-red-100 text-red-800",
+      "In Stock": theme === 'dark' 
+        ? "bg-green-900/30 text-green-300 border-green-500/50" 
+        : "bg-green-100 text-green-800 border-green-200",
+      "Low Stock": theme === 'dark' 
+        ? "bg-yellow-900/30 text-yellow-300 border-yellow-500/50" 
+        : "bg-yellow-100 text-yellow-800 border-yellow-200",
+      "Out of Stock": theme === 'dark' 
+        ? "bg-red-900/30 text-red-300 border-red-500/50" 
+        : "bg-red-100 text-red-800 border-red-200",
     };
 
     const labels = {
@@ -97,7 +112,7 @@ export default function InventoryPage() {
     };
 
     return (
-      <Badge className={variants[status as keyof typeof variants]}>
+      <Badge className={`border ${variants[status as keyof typeof variants]}`}>
         {labels[status as keyof typeof labels]}
       </Badge>
     );
@@ -128,13 +143,32 @@ export default function InventoryPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <div className="ml-0 min-h-screen bg-gradient-to-br from-orange-50 to-yellow-50 md:ml-44">
-          <header className="border-b border-orange-100 bg-white/80 p-4 backdrop-blur-sm">
-            <div className="flex items-center gap-4">
-              <SidebarTrigger />
-              <div>
-                <h1 className="text-2xl font-bold text-orange-800">Inventory</h1>
-                <p className="text-sm text-orange-600">Mga Produkto sa Tindahan</p>
+        <div className={`min-h-screen mb-36 ${
+          theme === 'dark'
+            ? 'bg-gradient-to-br from-slate-900 to-slate-800'
+            : 'bg-gradient-to-br from-gray-50 to-white'
+        }`}>
+          <header className={`backdrop-blur-sm border-b p-4 ${
+            theme === 'dark'
+              ? 'bg-slate-800/80 border-slate-700'
+              : 'bg-white/80 border-gray-200'
+          }`}>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-4">
+                {/* <SidebarTrigger /> */}
+                <div>
+                  <h1 className={`text-2xl font-bold ${
+                    theme === 'dark' ? 'text-white' : 'text-gray-800'
+                  }`}>Inventory</h1>
+                  <p className={`text-sm ${
+                    theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
+                  }`}>Mga Produkto sa Tindahan</p>
+                </div>
+              </div>
+              <div className={`ml-2 pl-2 border-l border-opacity-30 ${
+                theme === 'dark' ? 'border-cyan-400' : 'border-purple-400'
+              }`}>
+                <MiniThemeToggle />
               </div>
             </div>
           </header>
@@ -171,7 +205,11 @@ export default function InventoryPage() {
 
             {/* Add New Item Button */}
             <Button
-              className="w-full bg-orange-500 hover:bg-orange-600 md:w-auto"
+              className={`w-full md:w-auto text-white ${
+                theme === 'dark'
+                  ? 'bg-purple-600 hover:bg-purple-700'
+                  : 'bg-purple-500 hover:bg-purple-600'
+              }`}
               onClick={() => (window.location.pathname = `/`)}
             >
               <Plus className="mr-2 h-4 w-4" />
@@ -183,31 +221,51 @@ export default function InventoryPage() {
               {items.map((item) => (
                 <Card
                   key={item.name}
-                  className="border-orange-200 bg-white/70 backdrop-blur-sm transition-shadow hover:shadow-md"
+                  className={`border backdrop-blur-sm transition-all duration-300 hover:shadow-md ${
+                    theme === 'dark'
+                      ? 'border-slate-600/30 bg-slate-800/50 hover:bg-slate-800/70'
+                      : 'border-gray-200 bg-white/70 hover:bg-white/90'
+                  }`}
                 >
                   <CardContent className="p-4">
                     <div className="flex items-center justify-between">
                       <div className="flex-1">
                         <div className="mb-2 flex items-center gap-2">
                           {getStatusIcon(getItemStatus(item.quantity))}
-                          <h3 className="font-semibold text-orange-800">{item.name}</h3>
+                          <h3 className={`font-semibold ${
+                            theme === 'dark' ? 'text-white' : 'text-gray-800'
+                          }`}>{item.name}</h3>
                         </div>
 
                         <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
                           <div>
-                            <p className="text-orange-600">Stock:</p>
-                            <p className="font-semibold text-orange-800">{item.quantity} pcs</p>
+                            <p className={`${
+                              theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
+                            }`}>Stock:</p>
+                            <p className={`font-semibold ${
+                              theme === 'dark' ? 'text-cyan-300' : 'text-purple-800'
+                            }`}>{item.quantity} pcs</p>
                           </div>
                           <div>
-                            <p className="text-orange-600">Min Stock:</p>
-                            <p className="font-semibold text-orange-800">6 pcs</p>
+                            <p className={`${
+                              theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
+                            }`}>Min Stock:</p>
+                            <p className={`font-semibold ${
+                              theme === 'dark' ? 'text-cyan-300' : 'text-purple-800'
+                            }`}>6 pcs</p>
                           </div>
                           <div>
-                            <p className="text-orange-600">Presyo:</p>
-                            <p className="font-semibold text-orange-800">₱{item.price}</p>
+                            <p className={`${
+                              theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
+                            }`}>Presyo:</p>
+                            <p className={`font-semibold ${
+                              theme === 'dark' ? 'text-cyan-300' : 'text-purple-800'
+                            }`}>₱{item.price}</p>
                           </div>
                           <div>
-                            <p className="text-orange-600">Status:</p>
+                            <p className={`${
+                              theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
+                            }`}>Status:</p>
                             {getStatusBadge(getItemStatus(item.quantity))}
                           </div>
                         </div>
@@ -217,7 +275,11 @@ export default function InventoryPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          className="border-orange-200 hover:bg-orange-50"
+                          className={`border transition-colors duration-300 ${
+                            theme === 'dark'
+                              ? 'border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-600/70 hover:text-white'
+                              : 'border-purple-200 bg-purple-50/50 text-purple-700 hover:bg-purple-100 hover:text-purple-800'
+                          }`}
                           onClick={() => handleEditClick(item as Item & { id?: string })}
                         >
                           <Edit className="mr-1 h-4 w-4" />
@@ -239,31 +301,52 @@ export default function InventoryPage() {
             </div>
 
             {items.length === 0 && (
-              <Card className="border-orange-200 bg-white/70 backdrop-blur-sm">
+              <Card className={`border backdrop-blur-sm ${
+                theme === 'dark'
+                  ? 'border-slate-600/30 bg-slate-800/50'
+                  : 'border-gray-200 bg-white/70'
+              }`}>
                 <CardContent className="p-8 text-center">
-                  <p className="text-orange-600">Walang nakitang produkto.</p>
+                  <p className={`${
+                    theme === 'dark' ? 'text-slate-400' : 'text-gray-600'
+                  }`}>Walang nakitang produkto.</p>
                 </CardContent>
               </Card>
             )}
 
             {/* Edit Item Dialog */}
             <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-              <DialogContent className="sm:max-w-md">
+              <DialogContent className={`sm:max-w-md ${
+                theme === 'dark'
+                  ? 'bg-slate-800 border-slate-700'
+                  : 'bg-white border-gray-200'
+              }`}>
                 <DialogHeader>
-                  <DialogTitle>Edit Item</DialogTitle>
+                  <DialogTitle className={`${
+                    theme === 'dark' ? 'text-white' : 'text-gray-900'
+                  }`}>Edit Item</DialogTitle>
                 </DialogHeader>
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="edit-name">Pangalan ng Produkto</Label>
+                    <Label htmlFor="edit-name" className={`${
+                      theme === 'dark' ? 'text-slate-300' : 'text-gray-700'
+                    }`}>Pangalan ng Produkto</Label>
                     <Input
                       id="edit-name"
                       value={editForm.name}
                       onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
                       placeholder="Pangalan ng produkto"
+                      className={`${
+                        theme === 'dark'
+                          ? 'bg-slate-700 border-slate-600 text-white placeholder:text-slate-400'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder:text-gray-500'
+                      }`}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="edit-quantity">Dami</Label>
+                    <Label htmlFor="edit-quantity" className={`${
+                      theme === 'dark' ? 'text-slate-300' : 'text-gray-700'
+                    }`}>Dami</Label>
                     <Input
                       id="edit-quantity"
                       type="number"
@@ -275,10 +358,17 @@ export default function InventoryPage() {
                         }))
                       }
                       placeholder="Dami"
+                      className={`${
+                        theme === 'dark'
+                          ? 'bg-slate-700 border-slate-600 text-white placeholder:text-slate-400'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder:text-gray-500'
+                      }`}
                     />
                   </div>
                   <div>
-                    <Label htmlFor="edit-price">Presyo</Label>
+                    <Label htmlFor="edit-price" className={`${
+                      theme === 'dark' ? 'text-slate-300' : 'text-gray-700'
+                    }`}>Presyo</Label>
                     <Input
                       id="edit-price"
                       type="number"
@@ -288,16 +378,33 @@ export default function InventoryPage() {
                         setEditForm((prev) => ({ ...prev, price: parseFloat(e.target.value) || 0 }))
                       }
                       placeholder="Presyo"
+                      className={`${
+                        theme === 'dark'
+                          ? 'bg-slate-700 border-slate-600 text-white placeholder:text-slate-400'
+                          : 'bg-white border-gray-300 text-gray-900 placeholder:text-gray-500'
+                      }`}
                     />
                   </div>
                   <div className="flex gap-2 pt-4">
                     <Button
                       onClick={handleEditSave}
-                      className="flex-1 bg-orange-500 hover:bg-orange-600"
+                      className={`flex-1 text-white ${
+                        theme === 'dark'
+                          ? 'bg-purple-600 hover:bg-purple-700'
+                          : 'bg-purple-500 hover:bg-purple-600'
+                      }`}
                     >
                       I-save
                     </Button>
-                    <Button onClick={handleEditCancel} variant="outline" className="flex-1">
+                    <Button 
+                      onClick={handleEditCancel} 
+                      variant="outline" 
+                      className={`flex-1 ${
+                        theme === 'dark'
+                          ? 'border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-600/70'
+                          : 'border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100'
+                      }`}
+                    >
                       Cancel
                     </Button>
                   </div>

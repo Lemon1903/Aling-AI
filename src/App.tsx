@@ -8,6 +8,8 @@ import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/s
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { processVoiceCommand } from "@/services/voice-command-api";
+import { useTheme } from "@/contexts/theme-context";
+import { MiniThemeToggle } from "@/components/mini-theme-toggle";
 import type { AIPromptResponse } from "@/types/voice-command";
 import { useMutation } from "@tanstack/react-query";
 import { AlertTriangle, Mic, Package, TrendingUp } from "lucide-react";
@@ -41,8 +43,22 @@ export default function HomePage() {
   const [itemsCount, setItemsCount] = useState<number | null>(null);
   const [soldCount, setSoldCount] = useState<number | null>(null);
   const [lowAlertCount, setLowAlertCount] = useState<number | null>(null);
+  const [amplitude, setAmplitude] = useState(0.3);
 
   const { startRecording, stopRecording, error: recordingError } = useVoiceRecording();
+  const { theme } = useTheme();
+
+  // Animation effect for voice recording
+  useEffect(() => {
+    if (isListening) {
+      const interval = setInterval(() => {
+        setAmplitude(Math.random() * 0.7 + 0.3);
+      }, 150);
+      return () => clearInterval(interval);
+    } else {
+      setAmplitude(0.3);
+    }
+  }, [isListening]);
 
   useEffect(() => {
     const qTransaction = query(collection(db, "transactions"), orderBy("createdAt", "desc"));
@@ -222,193 +238,515 @@ export default function HomePage() {
       //   return <SettingsPage />;
       default:
         return (
-          <div className="ml-0 min-h-screen bg-gradient-to-br from-orange-50 to-yellow-50 md:ml-44">
-            <header className="border-b border-orange-100 bg-white/80 p-4 backdrop-blur-sm">
-              <div className="flex items-center gap-4">
-                <SidebarTrigger />
-                <div>
-                  <h1 className="text-2xl font-bold text-orange-800">Kita-Bodega</h1>
-                  <p className="text-sm text-orange-600">{currentDate}</p>
+          <div className={`min-h-screen relative flex flex-col transition-colors duration-300 ${theme === 'dark'
+            ? 'bg-slate-950 text-white'
+            : 'bg-gray-50 text-gray-900'
+            }`}>
+            {/* Header with Logo */}
+            <header className="p-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  {/* <SidebarTrigger /> */}
+                  <h1 className="text-2xl font-bold">AlingAI</h1>
                 </div>
+                <MiniThemeToggle />
               </div>
             </header>
 
-            <main className="space-y-6 p-4">
-              {/* Welcome Section */}
-              <Card className="border-0 bg-gradient-to-r from-orange-400 to-yellow-400 text-white">
-                <CardContent className="p-6">
-                  <h2 className="mb-2 text-xl font-semibold">Maligayang umaga!</h2>
-                  <p className="text-orange-100">Paano ka namin matutulungan ngayong araw?</p>
-                </CardContent>
-              </Card>
+            {/* Main Content - Responsive Layout */}
+            <main className="flex-1 flex items-center justify-center px-6 pb-32">
+              <div className="w-full max-w-7xl">
+                {/* Desktop Layout - 3 Columns */}
+                <div className="hidden lg:grid lg:grid-cols-3 gap-8">
+                  {/* Left Column - Stats Cards */}
+                  <div className="space-y-6">
+                    <div className="grid grid-cols-1 gap-4">
+                      <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                        ? 'border-purple-500/20 bg-slate-800/50 backdrop-blur-sm'
+                        : 'border-purple-200 bg-white/70 backdrop-blur-sm'
+                        }`}>
+                        <CardContent className="p-4 text-center">
+                          <Package className={`mx-auto mb-2 h-8 w-8 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-500'
+                            }`} />
+                          <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-purple-300' : 'text-purple-800'
+                            }`}>{itemsCount ?? "--"}</div>
+                          <div className={`text-sm ${theme === 'dark' ? 'text-purple-400' : 'text-purple-600'
+                            }`}>Kabuuang Items</div>
+                        </CardContent>
+                      </Card>
 
-              {/* Quick Stats */}
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-                <Card className="border-orange-200 bg-white/70 backdrop-blur-sm">
-                  <CardContent className="p-4 text-center">
-                    <Package className="mx-auto mb-2 h-8 w-8 text-orange-500" />
-                    <div className="text-2xl font-bold text-orange-800">{itemsCount ?? "--"}</div>
-                    <div className="text-sm text-orange-600">Kabuuang Items</div>
-                  </CardContent>
-                </Card>
+                      <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                        ? 'border-cyan-500/20 bg-slate-800/50 backdrop-blur-sm'
+                        : 'border-cyan-200 bg-white/70 backdrop-blur-sm'
+                        }`}>
+                        <CardContent className="p-4 text-center">
+                          <TrendingUp className={`mx-auto mb-2 h-8 w-8 ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-500'
+                            }`} />
+                          <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-cyan-300' : 'text-cyan-800'
+                            }`}>{soldCount ?? "--"}</div>
+                          <div className={`text-sm ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'
+                            }`}>Nabenta Ngayong Araw</div>
+                        </CardContent>
+                      </Card>
 
-                <Card className="border-green-200 bg-white/70 backdrop-blur-sm">
-                  <CardContent className="p-4 text-center">
-                    <TrendingUp className="mx-auto mb-2 h-8 w-8 text-green-500" />
-                    <div className="text-2xl font-bold text-green-800">{soldCount ?? "--"}</div>
-                    <div className="text-sm text-green-600">Nabenta Ngayong Araw</div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border-red-200 bg-white/70 backdrop-blur-sm">
-                  <CardContent className="p-4 text-center">
-                    <AlertTriangle className="mx-auto mb-2 h-8 w-8 text-red-500" />
-                    <div className="text-2xl font-bold text-red-800">{lowAlertCount ?? "--"}</div>
-                    <div className="text-sm text-red-600">Mauubos Na</div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              {/* Voice Input Section */}
-              <Card className="border-orange-200 bg-white/70 backdrop-blur-sm">
-                <CardContent className="p-6 text-center">
-                  <Button
-                    onClick={handleVoiceInput}
-                    size="lg"
-                    className={`h-16 w-full text-lg font-semibold transition-all duration-300 ${
-                      isProcessing
-                        ? "cursor-not-allowed bg-gray-400"
-                        : isListening
-                          ? "animate-pulse bg-red-500 hover:bg-red-600"
-                          : "bg-orange-500 hover:bg-orange-600"
-                    }`}
-                  >
-                    <Mic className="mr-3 h-6 w-6" />
-                    {isProcessing
-                      ? "Pinoproseso..."
-                      : isListening
-                        ? "Nakikinig... (Click para itigil)"
-                        : "Mag-log gamit ang boses"}
-                  </Button>
-                  <p className="mt-3 text-sm text-orange-600">
-                    Sabihin lang: "Dagdag 10 Coke" o "Nabenta 5 Lucky Me"
-                  </p>
-
-                  {voiceError && (
-                    <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
-                      <p className="text-sm text-red-700">{voiceError}</p>
+                      <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                        ? 'border-red-500/20 bg-slate-800/50 backdrop-blur-sm'
+                        : 'border-red-200 bg-white/70 backdrop-blur-sm'
+                        }`}>
+                        <CardContent className="p-4 text-center">
+                          <AlertTriangle className={`mx-auto mb-2 h-8 w-8 ${theme === 'dark' ? 'text-red-400' : 'text-red-500'
+                            }`} />
+                          <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-red-300' : 'text-red-800'
+                            }`}>{lowAlertCount ?? "--"}</div>
+                          <div className={`text-sm ${theme === 'dark' ? 'text-red-400' : 'text-red-600'
+                            }`}>Mauubos Na</div>
+                        </CardContent>
+                      </Card>
                     </div>
-                  )}
+                  </div>
 
-                  {recordingError && (
-                    <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3">
-                      <p className="text-sm text-red-700">Recording Error: {recordingError}</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-
-              {/* Voice Command Result Modal */}
-              {voiceResult && (
-                <div className="bg-opacity-50 fixed inset-0 z-50 flex h-full items-center justify-center bg-black/30 p-4">
-                  <VoiceCommandResult
-                    result={voiceResult}
-                    isPending={saveMutation.isPending}
-                    onConfirm={() => saveMutation.mutate()}
-                    onCancel={handleCancelVoiceCommand}
-                  />
-                </div>
-              )}
-
-              {/* Manual Logging */}
-              {/* <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
-                <CardHeader>
-                  <CardTitle className="text-orange-800 flex items-center gap-2">
-                    <Plus className="h-5 w-5" />
-                    Manual na Pag-log
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  <Button variant="outline" className="w-full justify-start border-orange-200 hover:bg-orange-50">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Magdagdag ng Bagong Item
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start border-green-200 hover:bg-green-50">
-                    <TrendingUp className="h-4 w-4 mr-2" />
-                    I-log ang Benta
-                  </Button>
-                  <Button variant="outline" className="w-full justify-start border-blue-200 hover:bg-blue-50">
-                    <Package className="h-4 w-4 mr-2" />
-                    Mag-restock
-                  </Button>
-                </CardContent>
-              </Card> */}
-
-              {/* Recent Activity */}
-              <Card className="border-orange-200 bg-white/70 backdrop-blur-sm">
-                <CardHeader>
-                  <CardTitle className="text-orange-800">Kamakailang Aktibidad</CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-3">
-                  {loading ? (
-                    <div className="text-center text-gray-500">Naglo-load ng mga aktibidad...</div>
-                  ) : recentCommands.length === 0 ? (
-                    <div className="text-center text-gray-500">Walang kamakailang aktibidad</div>
-                  ) : (
-                    recentCommands.slice(0, 3).map((command, index) => (
-                      <div
-                        key={index}
-                        className={`flex items-center justify-between rounded-lg p-3 ${
-                          command.operation.toLowerCase() === "add" ? "bg-blue-50" : "bg-green-50"
-                        }`}
-                      >
-                        <div>
-                          <p
-                            className={`font-medium ${
-                              command.operation.toLowerCase() === "add"
-                                ? "text-blue-800"
-                                : "text-green-800"
+                  {/* Middle Column - Voice Visualizer */}
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="flex flex-col items-center space-y-8">
+                      {/* Animated Voice Circle */}
+                      <div className="relative">
+                        {/* Outer glow ring */}
+                        <div
+                          className={`absolute inset-0 rounded-full transition-all duration-300 blur-xl ${isListening || isProcessing
+                            ? 'bg-gradient-to-r from-cyan-500/40 to-purple-500/40'
+                            : theme === 'dark'
+                              ? 'bg-slate-600/20'
+                              : 'bg-gray-300/30'
                             }`}
-                          >
-                            {/* {command.operation.toLowerCase() === 'add' ? 'Nag-restock: ' : 'Nabenta: '} */}
-                            {command.items.map((item, itemIndex) => (
-                              <span key={itemIndex}>
-                                {item.name} - ₱{(item.price * item.quantity).toFixed(2)}
-                                {itemIndex < command.items.length - 1 ? ", " : ""}
-                              </span>
-                            ))}
-                          </p>
-                          <p
-                            className={`text-sm ${
-                              command.operation.toLowerCase() === "add"
-                                ? "text-blue-600"
-                                : "text-green-600"
+                          style={{
+                            transform: `scale(${1 + amplitude * 0.5})`,
+                            width: '280px',
+                            height: '280px',
+                            left: '50%',
+                            top: '50%',
+                            marginLeft: '-140px',
+                            marginTop: '-140px'
+                          }}
+                        />
+
+                        {/* Main circle */}
+                        <div
+                          className={`relative w-64 h-64 rounded-full border-4 transition-all duration-300 cursor-pointer ${isListening || isProcessing
+                            ? 'border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 shadow-2xl shadow-cyan-500/20'
+                            : theme === 'dark'
+                              ? 'border-slate-600 bg-slate-800/50 hover:border-slate-500'
+                              : 'border-gray-300 bg-white/80 shadow-lg hover:border-gray-400'
                             }`}
-                          >
-                            "{command.transcribedText || "No transcription available"}"
-                          </p>
-                        </div>
-                        <Badge
-                          className={`space-x-2 ${
-                            command.operation.toLowerCase() === "add"
-                              ? "bg-blue-100 text-blue-800"
-                              : "bg-green-100 text-green-800"
-                          }`}
+                          style={{
+                            transform: `scale(${1 + amplitude * 0.1})`,
+                          }}
+                          onClick={handleVoiceInput}
                         >
-                          {command.items.map((item, itemIndex) => (
-                            <span key={itemIndex}>
-                              {command.operation.toLowerCase() === "add"
-                                ? `Restock - ${item.quantity}x`
-                                : `Sold - ${item.quantity}x`}
-                            </span>
-                          ))}
-                        </Badge>
+                          {/* Inner animated waves */}
+                          <div className="absolute inset-4 rounded-full overflow-hidden">
+                            <div
+                              className={`absolute inset-0 rounded-full transition-all duration-150 ${isListening || isProcessing
+                                ? 'bg-gradient-to-r from-cyan-400/40 to-purple-400/40'
+                                : theme === 'dark'
+                                  ? 'bg-slate-600/20'
+                                  : 'bg-gray-200/40'
+                                }`}
+                              style={{
+                                transform: `scale(${amplitude})`,
+                                filter: 'blur(2px)'
+                              }}
+                            />
+                            <div
+                              className={`absolute inset-2 rounded-full transition-all duration-200 ${isListening || isProcessing
+                                ? 'bg-gradient-to-r from-cyan-300/60 to-purple-300/60'
+                                : theme === 'dark'
+                                  ? 'bg-slate-500/30'
+                                  : 'bg-gray-300/50'
+                                }`}
+                              style={{
+                                transform: `scale(${amplitude * 0.8})`,
+                                filter: 'blur(1px)'
+                              }}
+                            />
+                          </div>
+
+                          {/* Center microphone icon */}
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <Mic
+                              size={40}
+                              className={`transition-colors duration-300 ${isListening || isProcessing
+                                ? 'text-white'
+                                : theme === 'dark'
+                                  ? 'text-slate-400'
+                                  : 'text-gray-500'
+                                }`}
+                            />
+                          </div>
+                        </div>
                       </div>
-                    ))
-                  )}
-                </CardContent>
-              </Card>
+
+                      {/* Location and Status */}
+                      <div className="text-center space-y-2">
+
+                        <h2 className={`text-2xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'
+                          }`}>Parang tsismisan lang</h2>
+                        <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs transition-colors duration-300 ${isListening
+                          ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+                          : isProcessing
+                            ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                            : theme === 'dark'
+                              ? 'bg-slate-600/20 text-slate-400 border border-slate-600/30'
+                              : 'bg-gray-200/60 text-gray-600 border border-gray-300/40'
+                          }`}>
+                          <div className={`w-2 h-2 rounded-full ${isListening
+                            ? 'bg-cyan-400 animate-pulse'
+                            : isProcessing
+                              ? 'bg-purple-400 animate-pulse'
+                              : theme === 'dark'
+                                ? 'bg-slate-400'
+                                : 'bg-gray-500'
+                            }`} />
+                          {isProcessing ? 'Processing...' : isListening ? 'Nakikinig...' : 'Pindutin at Magsalita'}
+                        </div>
+                      </div>
+
+                      {/* Error Messages */}
+                      {voiceError && (
+                        <div className={`mt-4 rounded-md border p-3 ${theme === 'dark'
+                          ? 'border-red-500/30 bg-red-950/50 text-red-300'
+                          : 'border-red-200 bg-red-50 text-red-700'
+                          }`}>
+                          <p className="text-sm">{voiceError}</p>
+                        </div>
+                      )}
+
+                      {recordingError && (
+                        <div className={`mt-4 rounded-md border p-3 ${theme === 'dark'
+                          ? 'border-red-500/30 bg-red-950/50 text-red-300'
+                          : 'border-red-200 bg-red-50 text-red-700'
+                          }`}>
+                          <p className="text-sm">Recording Error: {recordingError}</p>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Right Column - Date and Activities */}
+                  <div className="flex flex-col space-y-6">
+                    {/* Date Card */}
+                    <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                      ? 'border-slate-600/30 bg-slate-800/50 backdrop-blur-sm'
+                      : 'border-gray-200 bg-white/70 backdrop-blur-sm'
+                      }`}>
+                      <CardContent className="p-6 text-center">
+                        <h3 className="text-lg font-semibold mb-2">{new Date().toLocaleDateString("en-US", {
+                          month: "long",
+                          day: "numeric",
+                          year: "numeric"
+                        })}</h3>
+                        <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                          }`}>{new Date().toLocaleDateString("en-US", {
+                            weekday: "long"
+                          })}</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Activities Panel */}
+                    <Card className={`border transition-colors duration-300 max-h-[450px] overflow-y-auto ${theme === 'dark'
+                      ? 'border-slate-600/30 bg-slate-800/50 backdrop-blur-sm'
+                      : 'border-gray-200 bg-white/70 backdrop-blur-sm'
+                      }`}>
+                      <CardHeader>
+                        <CardTitle className={`flex items-center gap-2 ${theme === 'dark' ? 'text-white' : 'text-gray-900'
+                          }`}>
+                          ⭐ Kamakailang Aktibidad
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {loading ? (
+                          <div className={`text-center ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                            }`}>Naglo-load ng mga aktibidad...</div>
+                        ) : recentCommands.length === 0 ? (
+                          <div className={`text-center ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                            }`}>Walang kamakailang aktibidad</div>
+                        ) : (
+                          recentCommands.slice(0, 3).map((command, index) => (
+                            <div
+                              key={index}
+                              className={`flex items-center justify-between rounded-lg gap-2 p-3 transition-colors duration-300 ${command.operation.toLowerCase() === "add"
+                                ? theme === 'dark'
+                                  ? "bg-purple-500/20 border border-purple-500/30"
+                                  : "bg-purple-50 border border-purple-200"
+                                : theme === 'dark'
+                                  ? "bg-cyan-500/20 border border-cyan-500/30"
+                                  : "bg-cyan-50 border border-cyan-200"
+                                }`}
+                            >
+                              <div>
+                                <Badge
+                                  className={`space-x-2 ${command.operation.toLowerCase() === "add"
+                                    ? theme === 'dark'
+                                      ? "bg-purple-500/30 text-purple-300 border-purple-500/50"
+                                      : "bg-purple-100 text-purple-800 border-purple-200"
+                                    : theme === 'dark'
+                                      ? "bg-cyan-500/30 text-cyan-300 border-cyan-500/50"
+                                      : "bg-cyan-100 text-cyan-800 border-cyan-200"
+                                    }`}
+                                >
+                                  {command.operation.toLowerCase() === "add" ? "Restock" : "Sold"}
+                                  {/* {command.items.map((item, itemIndex) => (
+                                  <span key={itemIndex}>
+                                    {command.operation.toLowerCase() === "add"
+                                      ? `Restock - ${item.quantity}x`
+                                      : `Sold - ${item.quantity}x`}
+                                  </span>
+                                ))} */}
+                                </Badge>
+                                <p
+                                  className={`font-medium ${command.operation.toLowerCase() === "add"
+                                    ? theme === 'dark' ? 'text-purple-300' : 'text-purple-800'
+                                    : theme === 'dark' ? 'text-cyan-300' : 'text-cyan-800'
+                                    }`}
+                                >
+                                  {command.items.map((item, itemIndex) => (
+                                    <span key={itemIndex}>
+                                      {item.quantity}x {item.name} - ₱{(item.price * item.quantity).toFixed(2)}
+                                      {itemIndex < command.items.length - 1 ? ", " : ""}
+                                    </span>
+                                  ))}
+                                </p>
+                                <p
+                                  className={`text-sm ${command.operation.toLowerCase() === "add"
+                                    ? theme === 'dark' ? 'text-purple-400' : 'text-purple-600'
+                                    : theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'
+                                    }`}
+                                >
+                                  "{command.transcribedText || "No transcription available"}"
+                                </p>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+
+                {/* Mobile Layout - Stacked */}
+                <div className="lg:hidden space-y-8">
+                  {/* Voice Visualizer - Top */}
+                  <div className="flex justify-center">
+                    <div className="flex flex-col items-center space-y-8">
+                      {/* Animated Voice Circle - Mobile */}
+                      <div className="relative">
+                        {/* Outer glow ring */}
+                        <div
+                          className={`absolute inset-0 rounded-full transition-all duration-300 blur-xl ${isListening || isProcessing
+                            ? 'bg-gradient-to-r from-cyan-500/40 to-purple-500/40'
+                            : theme === 'dark'
+                              ? 'bg-slate-600/20'
+                              : 'bg-gray-300/30'
+                            }`}
+                          style={{
+                            transform: `scale(${1 + amplitude * 0.5})`,
+                            width: '200px',
+                            height: '200px',
+                            left: '50%',
+                            top: '50%',
+                            marginLeft: '-100px',
+                            marginTop: '-100px'
+                          }}
+                        />
+
+                        {/* Main circle - Mobile */}
+                        <div
+                          className={`relative w-48 h-48 rounded-full border-4 transition-all duration-300 cursor-pointer ${isListening || isProcessing
+                            ? 'border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 shadow-2xl shadow-cyan-500/20'
+                            : theme === 'dark'
+                              ? 'border-slate-600 bg-slate-800/50 hover:border-slate-500'
+                              : 'border-gray-300 bg-white/80 shadow-lg hover:border-gray-400'
+                            }`}
+                          style={{
+                            transform: `scale(${1 + amplitude * 0.1})`,
+                          }}
+                          onClick={handleVoiceInput}
+                        >
+                          {/* Inner animated waves */}
+                          <div className="absolute inset-4 rounded-full overflow-hidden">
+                            <div
+                              className={`absolute inset-0 rounded-full transition-all duration-150 ${isListening || isProcessing
+                                ? 'bg-gradient-to-r from-cyan-400/40 to-purple-400/40'
+                                : theme === 'dark'
+                                  ? 'bg-slate-600/20'
+                                  : 'bg-gray-200/40'
+                                }`}
+                              style={{
+                                transform: `scale(${amplitude})`,
+                                filter: 'blur(2px)'
+                              }}
+                            />
+                            <div
+                              className={`absolute inset-2 rounded-full transition-all duration-200 ${isListening || isProcessing
+                                ? 'bg-gradient-to-r from-cyan-300/60 to-purple-300/60'
+                                : theme === 'dark'
+                                  ? 'bg-slate-500/30'
+                                  : 'bg-gray-300/50'
+                                }`}
+                              style={{
+                                transform: `scale(${amplitude * 0.8})`,
+                                filter: 'blur(1px)'
+                              }}
+                            />
+                          </div>
+
+                          {/* Center microphone icon */}
+                          <div className="absolute inset-0 flex items-center justify-center">
+                            <Mic
+                              size={32}
+                              className={`transition-colors duration-300 ${isListening || isProcessing
+                                ? 'text-white'
+                                : theme === 'dark'
+                                  ? 'text-slate-400'
+                                  : 'text-gray-500'
+                                }`}
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Location and Status - Mobile */}
+                      <div className="text-center space-y-2">
+                        <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                          }`}>Pindutin at Magsalita</p>
+                        <h2 className={`text-xl font-bold ${theme === 'dark' ? 'text-white' : 'text-gray-900'
+                          }`}>Parang tsismisan lang</h2>
+                        <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs transition-colors duration-300 ${isListening
+                          ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30'
+                          : isProcessing
+                            ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30'
+                            : theme === 'dark'
+                              ? 'bg-slate-600/20 text-slate-400 border border-slate-600/30'
+                              : 'bg-gray-200/60 text-gray-600 border border-gray-300/40'
+                          }`}>
+                          <div className={`w-2 h-2 rounded-full ${isListening
+                            ? 'bg-cyan-400 animate-pulse'
+                            : isProcessing
+                              ? 'bg-purple-400 animate-pulse'
+                              : theme === 'dark'
+                                ? 'bg-slate-400'
+                                : 'bg-gray-500'
+                            }`} />
+                          {isProcessing ? 'Processing...' : isListening ? 'Listening...' : 'Tap to speak'}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Stats Cards - One Row Mobile */}
+                  <div className="grid grid-cols-3 gap-4">
+                    <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                      ? 'border-purple-500/20 bg-slate-800/50 backdrop-blur-sm'
+                      : 'border-purple-200 bg-white/70 backdrop-blur-sm'
+                      }`}>
+                      <CardContent className="p-3 text-center">
+                        <Package className={`mx-auto mb-1 h-6 w-6 ${theme === 'dark' ? 'text-purple-400' : 'text-purple-500'
+                          }`} />
+                        <div className={`text-lg font-bold ${theme === 'dark' ? 'text-purple-300' : 'text-purple-800'
+                          }`}>{itemsCount ?? "--"}</div>
+                        <div className={`text-xs ${theme === 'dark' ? 'text-purple-400' : 'text-purple-600'
+                          }`}>Items</div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                      ? 'border-cyan-500/20 bg-slate-800/50 backdrop-blur-sm'
+                      : 'border-cyan-200 bg-white/70 backdrop-blur-sm'
+                      }`}>
+                      <CardContent className="p-3 text-center">
+                        <TrendingUp className={`mx-auto mb-1 h-6 w-6 ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-500'
+                          }`} />
+                        <div className={`text-lg font-bold ${theme === 'dark' ? 'text-cyan-300' : 'text-cyan-800'
+                          }`}>{soldCount ?? "--"}</div>
+                        <div className={`text-xs ${theme === 'dark' ? 'text-cyan-400' : 'text-cyan-600'
+                          }`}>Sold</div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                      ? 'border-red-500/20 bg-slate-800/50 backdrop-blur-sm'
+                      : 'border-red-200 bg-white/70 backdrop-blur-sm'
+                      }`}>
+                      <CardContent className="p-3 text-center">
+                        <AlertTriangle className={`mx-auto mb-1 h-6 w-6 ${theme === 'dark' ? 'text-red-400' : 'text-red-500'
+                          }`} />
+                        <div className={`text-lg font-bold ${theme === 'dark' ? 'text-red-300' : 'text-red-800'
+                          }`}>{lowAlertCount ?? "--"}</div>
+                        <div className={`text-xs ${theme === 'dark' ? 'text-red-400' : 'text-red-600'
+                          }`}>Low</div>
+                      </CardContent>
+                    </Card>
+                  </div>
+
+                  {/* Date and Activities - Bottom Mobile */}
+                  <div className="space-y-6">
+                    {/* Date Card Mobile */}
+                    <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                      ? 'border-slate-600/30 bg-slate-800/50 backdrop-blur-sm'
+                      : 'border-gray-200 bg-white/70 backdrop-blur-sm'
+                      }`}>
+                      <CardContent className="p-4 text-center">
+                        <h3 className="text-lg font-semibold mb-1">{new Date().toLocaleDateString("en-US", {
+                          month: "long",
+                          day: "numeric",
+                          year: "numeric"
+                        })}</h3>
+                        <p className={`text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                          }`}>{new Date().toLocaleDateString("en-US", {
+                            weekday: "long"
+                          })}</p>
+                      </CardContent>
+                    </Card>
+
+                    {/* Recent Activity Mobile */}
+                    <Card className={`border transition-colors duration-300 ${theme === 'dark'
+                      ? 'border-slate-600/30 bg-slate-800/50 backdrop-blur-sm'
+                      : 'border-gray-200 bg-white/70 backdrop-blur-sm'
+                      }`}>
+                      <CardHeader>
+                        <CardTitle className={`flex items-center gap-2 text-base ${theme === 'dark' ? 'text-white' : 'text-gray-900'
+                          }`}>
+                          ⭐ Recent Activities
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {loading ? (
+                          <div className={`text-center text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                            }`}>Loading activities...</div>
+                        ) : recentCommands.length === 0 ? (
+                          <div className={`text-center text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                            }`}>No recent activities</div>
+                        ) : (
+                          <div className={`text-center text-sm ${theme === 'dark' ? 'text-slate-400' : 'text-gray-500'
+                            }`}>Voice transactions will appear here</div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  </div>
+                </div>
+              </div>
             </main>
+
+            {/* Voice Command Result Modal */}
+            {voiceResult && (
+              <div className="bg-opacity-50 fixed inset-0 z-50 flex h-full items-center justify-center bg-black/30 p-4">
+                <VoiceCommandResult
+                  result={voiceResult}
+                  isPending={saveMutation.isPending}
+                  onConfirm={() => saveMutation.mutate()}
+                  onCancel={handleCancelVoiceCommand}
+                />
+              </div>
+            )}
           </div>
         );
     }
