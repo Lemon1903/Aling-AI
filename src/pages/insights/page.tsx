@@ -152,6 +152,50 @@ export default function InsightsPage() {
           </header>
 
           <main className="space-y-6 p-4">
+            {/* Quick Stats Summary */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className={`${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-200'
+                }`}>
+                <CardContent className="p-4 text-center">
+                  <TrendingUp className={`h-8 w-8 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'
+                    } mx-auto mb-2`} />
+                  <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-blue-300' : 'text-blue-700'
+                    }`}>
+                    ₱{salesData.summary.totalRevenue.toFixed(2)}
+                  </div>
+                  <div className={`text-sm ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'
+                    }`}>Kabuuang Kita</div>
+                </CardContent>
+              </Card>
+
+              <Card className={`${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-200'
+                }`}>
+                <CardContent className="p-4 text-center">
+                  <ShoppingCart className={`h-8 w-8 ${theme === 'dark' ? 'text-green-400' : 'text-green-600'
+                    } mx-auto mb-2`} />
+                  <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-green-300' : 'text-green-700'
+                    }`}>
+                    {salesData.summary.totalItems}
+                  </div>
+                  <div className={`text-sm ${theme === 'dark' ? 'text-green-400' : 'text-green-600'
+                    }`}>Kabuuang Nakita</div>
+                </CardContent>
+              </Card>
+
+              <Card className={`${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-200'
+                }`}>
+                <CardContent className="p-4 text-center">
+                  <Star className={`h-8 w-8 ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-600'
+                    } mx-auto mb-2`} />
+                  <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-yellow-300' : 'text-yellow-700'
+                    }`}>
+                    {salesData.summary.salesTransactions}
+                  </div>
+                  <div className={`text-sm ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-600'
+                    }`}>Mga Benta Ngayon</div>
+                </CardContent>
+              </Card>
+            </div>
             {/* Sales Chart */}
             <Card className={`backdrop-blur-sm border ${theme === 'dark'
                 ? 'bg-slate-800/70 border-slate-700'
@@ -503,50 +547,7 @@ export default function InsightsPage() {
               </CardContent>
             </Card>
 
-            {/* Quick Stats Summary */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Card className={`${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-200'
-                }`}>
-                <CardContent className="p-4 text-center">
-                  <TrendingUp className={`h-8 w-8 ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'
-                    } mx-auto mb-2`} />
-                  <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-blue-300' : 'text-blue-700'
-                    }`}>
-                    ₱{salesData.summary.totalRevenue.toFixed(2)}
-                  </div>
-                  <div className={`text-sm ${theme === 'dark' ? 'text-blue-400' : 'text-blue-600'
-                    }`}>Kabuuang Kita</div>
-                </CardContent>
-              </Card>
-
-              <Card className={`${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-200'
-                }`}>
-                <CardContent className="p-4 text-center">
-                  <ShoppingCart className={`h-8 w-8 ${theme === 'dark' ? 'text-green-400' : 'text-green-600'
-                    } mx-auto mb-2`} />
-                  <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-green-300' : 'text-green-700'
-                    }`}>
-                    {salesData.summary.totalItems}
-                  </div>
-                  <div className={`text-sm ${theme === 'dark' ? 'text-green-400' : 'text-green-600'
-                    }`}>Kabuuang Nakita</div>
-                </CardContent>
-              </Card>
-
-              <Card className={`${theme === 'dark' ? 'bg-slate-800 border-slate-700' : 'bg-white border-gray-200'
-                }`}>
-                <CardContent className="p-4 text-center">
-                  <Star className={`h-8 w-8 ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-600'
-                    } mx-auto mb-2`} />
-                  <div className={`text-2xl font-bold ${theme === 'dark' ? 'text-yellow-300' : 'text-yellow-700'
-                    }`}>
-                    {salesData.summary.salesTransactions}
-                  </div>
-                  <div className={`text-sm ${theme === 'dark' ? 'text-yellow-400' : 'text-yellow-600'
-                    }`}>Mga Benta Ngayon</div>
-                </CardContent>
-              </Card>
-            </div>
+            
           </main>
         </div>
       </SidebarInset>
