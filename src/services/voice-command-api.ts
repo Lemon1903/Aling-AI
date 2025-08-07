@@ -1,8 +1,8 @@
-import type { 
-  SpeechToTextResponse, 
-  AIPromptRequest, 
-  AIPromptResponse, 
-  VoiceCommandResult 
+import type {
+  AIPromptRequest,
+  AIPromptResponse,
+  SpeechToTextResponse,
+  VoiceCommandResult
 } from '@/types/voice-command';
 
 const API_BASE_URL = 'https://ai-tools.rev21labs.com/api/v1';

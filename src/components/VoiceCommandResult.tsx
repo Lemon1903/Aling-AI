@@ -1,57 +1,64 @@
-import { CheckCircle, XCircle, Package, ShoppingCart } from 'lucide-react';
-import type { AIPromptResponse } from '@/types/voice-command';
+import type { AIPromptResponse } from "@/types/voice-command";
+import { CheckCircle, Package, ShoppingCart, XCircle } from "lucide-react";
 
 interface VoiceCommandResultProps {
   result: AIPromptResponse;
+  isPending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 }
 
-export function VoiceCommandResult({ result, onConfirm, onCancel }: VoiceCommandResultProps) {
-  const isAddOperation = result.operation.toLowerCase() === 'add';
-  
+export function VoiceCommandResult({
+  result,
+  isPending,
+  onConfirm,
+  onCancel,
+}: VoiceCommandResultProps) {
+  const isAddOperation = result.operation.toLowerCase() === "add";
+
   return (
-    <div className="bg-white rounded-lg shadow-lg p-6 max-w-md mx-auto">
-      <div className="flex items-center space-x-3 mb-4">
+    <div className="mx-auto max-w-md rounded-lg bg-white p-6 shadow-lg">
+      <div className="mb-4 flex items-center space-x-3">
         {isAddOperation ? (
-          <Package className="w-6 h-6 text-green-600" />
+          <Package className="h-6 w-6 text-green-600" />
         ) : (
-          <ShoppingCart className="w-6 h-6 text-blue-600" />
+          <ShoppingCart className="h-6 w-6 text-blue-600" />
         )}
-        <h3 className="text-lg font-semibold">
-          {isAddOperation ? 'Restock Items' : 'Items Sold'}
-        </h3>
+        <h3 className="text-lg font-semibold">{isAddOperation ? "Restock Items" : "Items Sold"}</h3>
       </div>
-      
-      <div className="space-y-3 mb-6">
+
+      <div className="mb-6 space-y-3">
         {result.items.map((item, index) => (
-          <div key={index} className="flex justify-between items-center p-3 bg-gray-50 rounded-md">
+          <div key={index} className="flex items-center justify-between rounded-md bg-gray-50 p-3">
             <div>
               <p className="font-medium text-gray-900">{item.name}</p>
               <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
             </div>
             {item.price >= 0 && (
               <div className="text-right">
-                <p className="text-sm font-medium text-gray-900">₱{item.price.toFixed(2)}</p>
+                <p className="text-sm font-medium text-gray-900">
+                  ₱{(item.quantity * item.price).toFixed(2)}
+                </p>
               </div>
             )}
           </div>
         ))}
       </div>
-      
+
       <div className="flex space-x-3">
         <button
+          className="flex flex-1 items-center justify-center space-x-2 rounded-md bg-green-600 px-4 py-2 text-white transition-colors hover:bg-green-700"
+          disabled={isPending}
           onClick={onConfirm}
-          className="flex-1 flex items-center justify-center space-x-2 bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors"
         >
-          <CheckCircle className="w-4 h-4" />
+          <CheckCircle className="h-4 w-4" />
           <span>Confirm</span>
         </button>
         <button
           onClick={onCancel}
-          className="flex-1 flex items-center justify-center space-x-2 bg-gray-600 text-white px-4 py-2 rounded-md hover:bg-gray-700 transition-colors"
+          className="flex flex-1 items-center justify-center space-x-2 rounded-md bg-gray-600 px-4 py-2 text-white transition-colors hover:bg-gray-700"
         >
-          <XCircle className="w-4 h-4" />
+          <XCircle className="h-4 w-4" />
           <span>Cancel</span>
         </button>
       </div>
