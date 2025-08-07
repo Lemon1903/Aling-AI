@@ -1,6 +1,8 @@
+import { VoiceCommandPage } from './pages/VoiceCommandPage';
+
 function App() {
   return (
-    <div>Hello World!</div>
+    <VoiceCommandPage />
   );
 }
 
