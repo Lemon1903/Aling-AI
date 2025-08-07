@@ -1,9 +1,205 @@
-import { VoiceCommandPage } from './pages/VoiceCommandPage';
+"use client"
 
-function App() {
+import { useState, useEffect } from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Mic, Plus, Package, TrendingUp, AlertTriangle } from 'lucide-react'
+import { Sidebar, SidebarContent, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { AppSidebar } from "@/components/app-sidebar"
+import { SidebarInset } from "@/components/ui/sidebar" 
+import { VoiceCommandPage } from "@/pages/VoiceCommandPage"
+
+// Import the existing page components
+import InventoryPage from "@/pages/inventory/page"
+import NotificationsPage from "@/pages/notifications/page"
+import InsightsPage from "@/pages/insights/page"
+import SettingsPage from "@/pages/settings/page"
+
+export default function HomePage() {
+  const [isListening, setIsListening] = useState(false)
+  const [currentRoute, setCurrentRoute] = useState(window.location.pathname)
+  
+  const currentDate = new Date().toLocaleDateString('fil-PH', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric'
+  })
+
+  const handleVoiceInput = () => {
+    setIsListening(!isListening)
+    // Voice input logic would go here
+  }
+
+  // Listen for navigation events from sidebar
+  useEffect(() => {
+    const handleNavigate = (event: CustomEvent) => {
+      setCurrentRoute(event.detail.url)
+    }
+
+    const handlePopState = () => {
+      setCurrentRoute(window.location.pathname)
+    }
+
+    window.addEventListener('navigate', handleNavigate as EventListener)
+    window.addEventListener('popstate', handlePopState)
+
+    return () => {
+      window.removeEventListener('navigate', handleNavigate as EventListener)
+      window.removeEventListener('popstate', handlePopState)
+    }
+  }, [])
+
+  // Render different content based on current route
+  const renderPageContent = () => {
+    switch (currentRoute) {
+      case '/inventory':
+        return <InventoryPage />
+      case '/notifications':
+        return <NotificationsPage />
+      case '/insights':
+        return <InsightsPage />
+      case '/settings':
+        return <SettingsPage />
+      default: 
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-50 to-yellow-50 md:ml-44 ml-0">
+            <header className="bg-white/80 backdrop-blur-sm border-b border-orange-100 p-4">
+              <div className="flex items-center gap-4">
+                <SidebarTrigger />
+                <div>
+                  <h1 className="text-2xl font-bold text-orange-800">Kita-Bodega</h1>
+                  <p className="text-sm text-orange-600">{currentDate}</p>
+                </div>
+              </div>
+            </header>
+
+            <main className="p-4 space-y-6">
+              {/* Welcome Section */}
+              <Card className="bg-gradient-to-r from-orange-400 to-yellow-400 text-white border-0">
+                <CardContent className="p-6">
+                  <h2 className="text-xl font-semibold mb-2">Maligayang umaga!</h2>
+                  <p className="text-orange-100">Paano ka namin matutulungan ngayong araw?</p>
+                </CardContent>
+              </Card>
+
+              {/* Quick Stats */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
+                  <CardContent className="p-4 text-center">
+                    <Package className="h-8 w-8 text-orange-500 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-orange-800">247</div>
+                    <div className="text-sm text-orange-600">Kabuuang Items</div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="bg-white/70 backdrop-blur-sm border-green-200">
+                  <CardContent className="p-4 text-center">
+                    <TrendingUp className="h-8 w-8 text-green-500 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-green-800">32</div>
+                    <div className="text-sm text-green-600">Nabenta Ngayong Araw</div>
+                  </CardContent>
+                </Card>
+                
+                <Card className="bg-white/70 backdrop-blur-sm border-red-200">
+                  <CardContent className="p-4 text-center">
+                    <AlertTriangle className="h-8 w-8 text-red-500 mx-auto mb-2" />
+                    <div className="text-2xl font-bold text-red-800">8</div>
+                    <div className="text-sm text-red-600">Mauubos Na</div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Voice Input Section */}
+              <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
+                <CardContent className="p-6 text-center">
+                  <Button
+                    onClick={handleVoiceInput}
+                    size="lg"
+                    className={`w-full h-16 text-lg font-semibold transition-all duration-300 ${
+                      isListening 
+                        ? 'bg-red-500 hover:bg-red-600 animate-pulse' 
+                        : 'bg-orange-500 hover:bg-orange-600'
+                    }`}
+                  >
+                    <Mic className="h-6 w-6 mr-3" />
+                    {isListening ? 'Nakikinig...' : 'Mag-log gamit ang boses'}
+                  </Button>
+                  <p className="text-sm text-orange-600 mt-3">
+                    Sabihin lang: "Dagdag 10 Coke" o "Nabenta 5 Lucky Me"
+                  </p>
+                </CardContent>
+              </Card>
+
+              {/* Manual Logging */}
+              <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
+                <CardHeader>
+                  <CardTitle className="text-orange-800 flex items-center gap-2">
+                    <Plus className="h-5 w-5" />
+                    Manual na Pag-log
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Button variant="outline" className="w-full justify-start border-orange-200 hover:bg-orange-50">
+                    <Plus className="h-4 w-4 mr-2" />
+                    Magdagdag ng Bagong Item
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start border-green-200 hover:bg-green-50">
+                    <TrendingUp className="h-4 w-4 mr-2" />
+                    I-log ang Benta
+                  </Button>
+                  <Button variant="outline" className="w-full justify-start border-blue-200 hover:bg-blue-50">
+                    <Package className="h-4 w-4 mr-2" />
+                    Mag-restock
+                  </Button>
+                </CardContent>
+              </Card>
+
+              {/* Recent Activity */}
+              <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
+                <CardHeader>
+                  <CardTitle className="text-orange-800">Kamakailang Aktibidad</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                    <div>
+                      <p className="font-medium text-green-800">Nabenta: 3x Coke</p>
+                      <p className="text-sm text-green-600">2 minuto na ang nakalipas</p>
+                    </div>
+                    <Badge className="bg-green-100 text-green-800">+₱45</Badge>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                    <div>
+                      <p className="font-medium text-blue-800">Nag-restock: Lucky Me</p>
+                      <p className="text-sm text-blue-600">15 minuto na ang nakalipas</p>
+                    </div>
+                    <Badge className="bg-blue-100 text-blue-800">+20 pcs</Badge>
+                  </div>
+                  
+                  <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                    <div>
+                      <p className="font-medium text-orange-800">Bagong item: Piattos</p>
+                      <p className="text-sm text-orange-600">1 oras na ang nakalipas</p>
+                    </div>
+                    <Badge className="bg-orange-100 text-orange-800">Bago</Badge>
+                  </div>
+                </CardContent>
+              </Card>
+            </main>
+          </div>
+        )
+    }
+  }
+
   return (
-    <VoiceCommandPage />
-  );
+    <SidebarProvider>
+      <AppSidebar />
+      <SidebarInset>
+        {renderPageContent()}
+      </SidebarInset>
+      {/* <VoiceCommandPage /> */}
+    </SidebarProvider>
+  )
 }
-
-export default App;
