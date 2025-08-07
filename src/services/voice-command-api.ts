@@ -126,7 +126,11 @@ export async function processVoiceCommand(audioBlob: Blob): Promise<AIPromptResp
     // Step 2: Convert text to structured data
     const structuredData = await textToStructuredData(speechResult.text);
     
-    return structuredData;
+    // Step 3: Add the transcribed text to the response
+    return {
+      ...structuredData,
+      transcribedText: speechResult.text
+    };
   } catch (error) {
     console.error('Error processing voice command:', error);
     throw error;
