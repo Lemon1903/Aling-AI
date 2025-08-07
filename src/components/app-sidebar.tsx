@@ -12,7 +12,6 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
-import Link from "next/link"
 
 const menuItems = [
   {
@@ -48,6 +47,13 @@ const menuItems = [
 ]
 
 export function AppSidebar() {
+  const handleNavigation = (url: string) => {
+    // Prevent default page reload and handle client-side navigation
+    window.history.pushState({}, '', url);
+    // Dispatch a custom event to notify other components of navigation
+    window.dispatchEvent(new CustomEvent('navigate', { detail: { url } }));
+  };
+
   return (
     <Sidebar className="bg-gradient-to-b from-orange-100 to-yellow-100 border-r-orange-200">
       <SidebarHeader className="p-4">
@@ -70,13 +76,16 @@ export function AppSidebar() {
               {menuItems.map((item) => (
                 <SidebarMenuItem key={item.title}>
                   <SidebarMenuButton asChild className="hover:bg-orange-200/50">
-                    <Link href={item.url} className="flex items-center gap-3">
+                    <button
+                      onClick={() => handleNavigation(item.url)}
+                      className="flex items-center gap-3 w-full text-left"
+                    >
                       <item.icon className="h-5 w-5 text-orange-600" />
                       <div>
                         <span className="font-medium text-orange-800">{item.title}</span>
                         <p className="text-xs text-orange-600">{item.label}</p>
                       </div>
-                    </Link>
+                    </button>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
