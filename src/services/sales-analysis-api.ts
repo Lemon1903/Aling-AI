@@ -4,7 +4,7 @@ interface TransactionItem {
   price: number;
 }
 
-interface Transaction {
+export interface Transaction {
   items: TransactionItem[];
   createdAt: Date;
   operation: "subtract" | "add";
@@ -55,6 +55,10 @@ Step-by-step strategy to increase sales (howToMarket)
 
 Suggested bundle using a top-selling item
 
+Be strict on comparison on prices. Compare all to get the accurate value starting from loweset to highest. If a product has no sales, it should be included as well with 0 total sales (with ratio to stocks).
+
+Make sure to return at least 3 low-performing products in the analysis. Please follow the given format below correctly without notes.
+
 Output Format:
 Return your response as a JSON object with this structure:
 {
@@ -77,8 +81,6 @@ Return your response as a JSON object with this structure:
     }
   ]
 }
-
-Make sure to return at least 3 low-performing products in the analysis.
 
 Analyze this data:`;
 
@@ -167,6 +169,7 @@ export async function analyzeSalesData(transactions?: Transaction[]): Promise<Sa
         const jsonMatch = result.content.match(/\{[\s\S]*?"lowPerforming"[\s\S]*?\}/);
         if (jsonMatch) {
           try {
+            console.log("JSON match:", jsonMatch[0]);
             const extractedJson = JSON.parse(jsonMatch[0]);
             if (extractedJson.lowPerforming) {
               return extractedJson;

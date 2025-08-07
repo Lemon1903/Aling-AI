@@ -1,8 +1,19 @@
-import { useState } from 'react';
-import { VoiceRecorder } from '@/components/VoiceRecorder';
-import { VoiceCommandResult } from '@/components/VoiceCommandResult';
-import { processVoiceCommand } from '@/services/voice-command-api';
-import type { AIPromptResponse } from '@/types/voice-command';
+import { VoiceCommandResult } from "@/components/VoiceCommandResult";
+import { VoiceRecorder } from "@/components/VoiceRecorder";
+import { db } from "@/lib/firebase";
+import { processVoiceCommand } from "@/services/voice-command-api";
+import type { AIPromptResponse } from "@/types/voice-command";
+import { useMutation } from "@tanstack/react-query";
+import {
+  collection,
+  doc,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+} from "firebase/firestore";
+import { useEffect, useState } from "react";
 
 export function VoiceCommandPage() {
   const [isProcessing, setIsProcessing] = useState(false);
@@ -10,28 +21,49 @@ export function VoiceCommandPage() {
   const [error, setError] = useState<string | null>(null);
   const [savedCommands, setSavedCommands] = useState<AIPromptResponse[]>([]);
 
+  useEffect(() => {
+    const q = query(collection(db, "transactions"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {});
+    return () => unsubscribe();
+  }, []);
+
   const handleRecordingComplete = async (audioBlob: Blob) => {
     setIsProcessing(true);
     setError(null);
-    
+
     try {
       const commandResult = await processVoiceCommand(audioBlob);
       setResult(commandResult);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to process voice command');
+      setError(err instanceof Error ? err.message : "Failed to process voice command");
     } finally {
       setIsProcessing(false);
     }
   };
 
-  const handleConfirm = () => {
-    if (result) {
-      setSavedCommands(prev => [...prev, result]);
-      setResult(null);
-      // Here you would typically save to your database
-      console.log('Saving to database:', result);
-    }
-  };
+  // const handleConfirm = () => {
+  //   if (result) {
+  //     // setSavedCommands(prev => [...prev, result]);
+
+  //     setResult(null);
+  //     // Here you would typically save to your database
+  //     console.log("Saving to database:", result);
+  //   }
+  // };
+
+  const saveMutation = useMutation({
+    mutationFn: async (newCommand: AIPromptResponse) => {
+      if (result) {
+        setResult(null);
+        await setDoc(doc(collection(db, "transactions")), {
+          items: result.items,
+          createdAt: serverTimestamp(),
+          include: result.operation === "SUBTRACT",
+        });
+        console.log("Saving to database:", newCommand);
+      }
+    },
+  });
 
   const handleCancel = () => {
     setResult(null);
@@ -43,31 +75,27 @@ export function VoiceCommandPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 py-8 px-4">
-      <div className="max-w-4xl mx-auto">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-gray-900 mb-2">
-            Voice Command Inventory
-          </h1>
-          <p className="text-gray-600">
-            Record voice commands to log sales and restocking
-          </p>
+    <div className="min-h-screen bg-gray-50 px-4 py-8">
+      <div className="mx-auto max-w-4xl">
+        <div className="mb-8 text-center">
+          <h1 className="mb-2 text-3xl font-bold text-gray-900">Voice Command Inventory</h1>
+          <p className="text-gray-600">Record voice commands to log sales and restocking</p>
         </div>
 
         <div className="mb-8">
           {!result ? (
-            <div className="bg-white rounded-lg shadow-lg p-8">
+            <div className="rounded-lg bg-white p-8 shadow-lg">
               <VoiceRecorder
                 onRecordingComplete={handleRecordingComplete}
                 isProcessing={isProcessing}
               />
-              
+
               {error && (
-                <div className="mt-6 p-4 bg-red-50 border border-red-200 rounded-md">
-                  <p className="text-red-700 text-center">{error}</p>
+                <div className="mt-6 rounded-md border border-red-200 bg-red-50 p-4">
+                  <p className="text-center text-red-700">{error}</p>
                   <button
                     onClick={handleReset}
-                    className="mt-2 w-full text-red-600 hover:text-red-800 text-sm underline"
+                    className="mt-2 w-full text-sm text-red-600 underline hover:text-red-800"
                   >
                     Try Again
                   </button>
@@ -77,27 +105,27 @@ export function VoiceCommandPage() {
           ) : (
             <VoiceCommandResult
               result={result}
-              onConfirm={handleConfirm}
+              onConfirm={() => saveMutation.mutate(result)}
               onCancel={handleCancel}
             />
           )}
         </div>
 
         {/* Examples section */}
-        <div className="bg-white rounded-lg shadow-lg p-6 mb-8">
-          <h2 className="text-xl font-semibold mb-4">Example Commands</h2>
-          <div className="grid md:grid-cols-2 gap-4">
+        <div className="mb-8 rounded-lg bg-white p-6 shadow-lg">
+          <h2 className="mb-4 text-xl font-semibold">Example Commands</h2>
+          <div className="grid gap-4 md:grid-cols-2">
             <div>
-              <h3 className="font-medium text-green-700 mb-2">Restocking (ADD)</h3>
-              <ul className="text-sm space-y-1 text-gray-600">
+              <h3 className="mb-2 font-medium text-green-700">Restocking (ADD)</h3>
+              <ul className="space-y-1 text-sm text-gray-600">
                 <li>"Bumili ako ng tatlong dosena ng itlog"</li>
                 <li>"I bought 5 packs of rice today"</li>
                 <li>"May bagong stock ng 10 sardinas"</li>
               </ul>
             </div>
             <div>
-              <h3 className="font-medium text-blue-700 mb-2">Sales (SUBTRACT)</h3>
-              <ul className="text-sm space-y-1 text-gray-600">
+              <h3 className="mb-2 font-medium text-blue-700">Sales (SUBTRACT)</h3>
+              <ul className="space-y-1 text-sm text-gray-600">
                 <li>"Tatlong Coke binenta ko ngayon"</li>
                 <li>"Sold 2 breads and 1 milk"</li>
                 <li>"Nabenta ko yung dalawang kape"</li>
@@ -108,32 +136,37 @@ export function VoiceCommandPage() {
 
         {/* Recent commands */}
         {savedCommands.length > 0 && (
-          <div className="bg-white rounded-lg shadow-lg p-6">
-            <h2 className="text-xl font-semibold mb-4">Recent Commands</h2>
+          <div className="rounded-lg bg-white p-6 shadow-lg">
+            <h2 className="mb-4 text-xl font-semibold">Recent Commands</h2>
             <div className="space-y-3">
-              {savedCommands.slice(-5).reverse().map((command, index) => (
-                <div key={index} className="p-3 bg-gray-50 rounded-md">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <span className={`inline-block px-2 py-1 text-xs rounded-full font-medium ${
-                        command.operation.toLowerCase() === 'add' 
-                          ? 'bg-green-100 text-green-800' 
-                          : 'bg-blue-100 text-blue-800'
-                      }`}>
-                        {command.operation.toLowerCase() === 'add' ? 'RESTOCK' : 'SOLD'}
-                      </span>
-                      <div className="mt-2">
-                        {command.items.map((item, itemIndex) => (
-                          <span key={itemIndex} className="text-sm text-gray-700">
-                            {item.quantity}x {item.name}
-                            {itemIndex < command.items.length - 1 ? ', ' : ''}
-                          </span>
-                        ))}
+              {savedCommands
+                .slice(-5)
+                .reverse()
+                .map((command, index) => (
+                  <div key={index} className="rounded-md bg-gray-50 p-3">
+                    <div className="flex items-start justify-between">
+                      <div>
+                        <span
+                          className={`inline-block rounded-full px-2 py-1 text-xs font-medium ${
+                            command.operation.toLowerCase() === "add"
+                              ? "bg-green-100 text-green-800"
+                              : "bg-blue-100 text-blue-800"
+                          }`}
+                        >
+                          {command.operation.toLowerCase() === "add" ? "RESTOCK" : "SOLD"}
+                        </span>
+                        <div className="mt-2">
+                          {command.items.map((item, itemIndex) => (
+                            <span key={itemIndex} className="text-sm text-gray-700">
+                              {item.quantity}x {item.name}
+                              {itemIndex < command.items.length - 1 ? ", " : ""}
+                            </span>
+                          ))}
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              ))}
+                ))}
             </div>
           </div>
         )}
