@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
-import { TrendingUp, TrendingDown, Lightbulb, ShoppingCart, Star, AlertTriangle } from 'lucide-react'
+import { TrendingUp, TrendingDown, Lightbulb, ShoppingCart, Star, AlertTriangle, Loader2 } from 'lucide-react'
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
 import { analyzeSalesDataWithCustomTransactions } from "@/services/sales-analysis-api"
@@ -19,7 +19,7 @@ const transactions = [
             { name: 'bread', quantity: 1, price: 45.00 }
         ],
         createdAt: new Date(),
-        include: true
+        operation: "subtract" as const
     },
     {
         items: [
@@ -27,21 +27,21 @@ const transactions = [
             { name: 'eggs', quantity: 1, price: 72.00 }
         ],
         createdAt: new Date(),
-        include: false
+        operation: "add" as const
     },
     {
         items: [
             { name: 'bread', quantity: 3, price: 44.00 }
         ],
         createdAt: new Date(),
-        include: true
+        operation: "subtract" as const
     },
     {
         items: [
             { name: 'milk', quantity: 1, price: 58.00 }
         ],
         createdAt: new Date(),
-        include: false
+        operation: "add" as const
     },
     {
         items: [
@@ -49,7 +49,7 @@ const transactions = [
             { name: 'butter', quantity: 1, price: 112.50 }
         ],
         createdAt: new Date(),
-        include: true //if it is true meaning it is sell, if false it is restock
+        operation: "subtract" as const //if it is "subtract" meaning it is sell, if "add" it is restock
     }
 ];
 
@@ -65,7 +65,7 @@ const calculateSalesData = () => {
   let restockTransactions = 0
   
   transactions.forEach(transaction => {
-    if (transaction.include) {
+    if (transaction.operation === "subtract") {
       // Sales transactions
       salesTransactions++
       transaction.items.forEach(item => {
@@ -123,6 +123,7 @@ const salesData = calculateSalesData();
 export default function InsightsPage() {
   const [aiAnalysis, setAiAnalysis] = useState<any>(null)
   const [analysisError, setAnalysisError] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   // Load AI analysis on component mount
   useEffect(() => {
@@ -130,6 +131,7 @@ export default function InsightsPage() {
   }, [])
 
   const loadAiAnalysis = async () => {
+    setIsLoading(true)
     setAnalysisError(null)
     try {
       console.log('Sending transactions for analysis:', transactions)
@@ -139,6 +141,8 @@ export default function InsightsPage() {
     } catch (error) {
       console.error('Failed to load AI analysis:', error)
       setAnalysisError(error instanceof Error ? error.message : 'Failed to analyze sales data')
+    } finally {
+      setIsLoading(false)
     }
   }
 
@@ -158,6 +162,21 @@ export default function InsightsPage() {
           </header>
 
           <main className="p-4 space-y-6">
+            {/* Loading State */}
+            {isLoading && (
+              <Card className="bg-blue-50 border-blue-200">
+                <CardContent className="p-8 text-center">
+                  <Loader2 className="h-8 w-8 text-blue-500 mx-auto mb-4 animate-spin" />
+                  <div className="text-lg font-semibold text-blue-800 mb-2">
+                    Analyzing Your Sales Data...
+                  </div>
+                  <div className="text-sm text-blue-600">
+                    AI is processing your transactions to provide insights
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* AI Analysis Section */}
             {analysisError && (
               <Card className="bg-red-50 border-red-200">
@@ -171,9 +190,17 @@ export default function InsightsPage() {
                   <p className="text-red-700 mb-3">{analysisError}</p>
                   <Button 
                     onClick={loadAiAnalysis}
-                    className="bg-red-600 hover:bg-red-700 text-white"
+                    disabled={isLoading}
+                    className="bg-red-600 hover:bg-red-700 text-white disabled:opacity-50"
                   >
-                    Retry Analysis
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Analyzing...
+                      </>
+                    ) : (
+                      'Retry Analysis'
+                    )}
                   </Button>
                 </CardContent>
               </Card>

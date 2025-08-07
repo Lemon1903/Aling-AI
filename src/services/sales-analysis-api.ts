@@ -7,7 +7,7 @@ interface TransactionItem {
 interface Transaction {
   items: TransactionItem[];
   createdAt: Date;
-  include: boolean;
+  operation: "subtract" | "add";
 }
 
 interface LowPerformingProduct {
@@ -32,10 +32,10 @@ items: array of purchased items (name, quantity, price)
 
 createdAt: date of transaction
 
-include: boolean flag (true means it's a sale; false means it's a restock and must be ignored)
+operation: string flag ("subtract" means it's a sale; "add" means it's a restock and must be ignored)
 
 Tasks:
-Only analyze transactions where include: true.
+Only analyze transactions where operation: "subtract".
 
 Count total units sold per product.
 
@@ -89,7 +89,7 @@ const SAMPLE_TRANSACTIONS = `const transactions = [
       { name: 'bread', quantity: 1, price: 12 }
     ],
     createdAt: new Date('2025-08-01'),
-    include: true
+    operation: "subtract"
   },
   {
     items: [
@@ -97,7 +97,7 @@ const SAMPLE_TRANSACTIONS = `const transactions = [
       { name: 'bread', quantity: 1, price: 12 }
     ],
     createdAt: new Date('2025-08-02'),
-    include: true
+    operation: "subtract"
   },
   {
     items: [
@@ -105,14 +105,14 @@ const SAMPLE_TRANSACTIONS = `const transactions = [
       { name: 'butter', quantity: 1, price: 25 }
     ],
     createdAt: new Date('2025-08-03'),
-    include: true
+    operation: "subtract"
   },
   {
     items: [
       { name: 'milk', quantity: 1, price: 18 }
     ],
     createdAt: new Date('2025-08-04'),
-    include: true
+    operation: "subtract"
   }
 ];`;
 
