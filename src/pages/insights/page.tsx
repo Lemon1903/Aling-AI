@@ -1,21 +1,81 @@
 "use client"
 
+import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts"
-import { TrendingUp, TrendingDown, Lightbulb, Target, ShoppingCart, Star } from 'lucide-react'
+import { TrendingUp, TrendingDown, Lightbulb, Target, ShoppingCart, Star, AlertTriangle } from 'lucide-react'
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
 import { AppSidebar } from "@/components/app-sidebar"
+import { analyzeSalesDataWithCustomTransactions } from "@/services/sales-analysis-api"
 
-const salesData = [
-  { name: "Coke", sales: 45, revenue: 675 },
-  { name: "Lucky Me", sales: 32, revenue: 384 },
-  { name: "Kopiko", sales: 28, revenue: 224 },
-  { name: "Piattos", sales: 15, revenue: 375 },
-  { name: "Skyflakes", sales: 12, revenue: 216 },
-  { name: "Nescafe", sales: 18, revenue: 180 },
-]
+// Transaction data
+const transactions = [
+    {
+        items: [
+            { name: 'milk', quantity: 1, price: 56.50 },
+            { name: 'bread', quantity: 1, price: 45.00 }
+        ],
+        createdAt: new Date(),
+        include: true
+    },
+    {
+        items: [
+            { name: 'milk', quantity: 2, price: 55.75 },
+            { name: 'eggs', quantity: 1, price: 72.00 }
+        ],
+        createdAt: new Date(),
+        include: false
+    },
+    {
+        items: [
+            { name: 'bread', quantity: 3, price: 44.00 }
+        ],
+        createdAt: new Date(),
+        include: true
+    },
+    {
+        items: [
+            { name: 'milk', quantity: 1, price: 58.00 }
+        ],
+        createdAt: new Date(),
+        include: false
+    },
+    {
+        items: [
+            { name: 'eggs', quantity: 2, price: 70.00 },
+            { name: 'butter', quantity: 1, price: 112.50 }
+        ],
+        createdAt: new Date(),
+        include: true
+    }
+];
+
+// Calculate sales data from transactions
+const calculateSalesData = () => {
+  const salesMap: { [key: string]: { sales: number, revenue: number } } = {}
+  
+  transactions.forEach(transaction => {
+    if (transaction.include) {
+      transaction.items.forEach(item => {
+        if (!salesMap[item.name]) {
+          salesMap[item.name] = { sales: 0, revenue: 0 }
+        }
+        salesMap[item.name].sales += item.quantity
+        salesMap[item.name].revenue += item.quantity * item.price
+      })
+    }
+  })
+  
+  return Object.entries(salesMap).map(([name, data]) => ({
+    name,
+    sales: data.sales,
+    revenue: Math.round(data.revenue * 100) / 100
+  })).sort((a, b) => b.sales - a.sales)
+}
+
+const salesData = calculateSalesData();
 
 const aiSuggestions = [
   {
@@ -80,31 +140,28 @@ const marketingTips = [
 ]
 
 export default function InsightsPage() {
-  const getImpactColor = (impact: string) => {
-    switch (impact) {
-      case "Mataas":
-        return "bg-green-100 text-green-800"
-      case "Katamtaman":
-        return "bg-yellow-100 text-yellow-800"
-      case "Mababa":
-        return "bg-blue-100 text-blue-800"
-      default:
-        return "bg-gray-100 text-gray-800"
-    }
-  }
+  const [aiAnalysis, setAiAnalysis] = useState<any>(null)
+  const [analysisError, setAnalysisError] = useState<string | null>(null)
+  const [rawApiResponse, setRawApiResponse] = useState<any>(null)
+  const [showDebug, setShowDebug] = useState(false)
 
-  const getSuggestionIcon = (type: string) => {
-    switch (type) {
-      case "bundle":
-        return <ShoppingCart className="h-5 w-5 text-blue-500" />
-      case "discount":
-        return <TrendingDown className="h-5 w-5 text-red-500" />
-      case "restock":
-        return <TrendingUp className="h-5 w-5 text-green-500" />
-      case "promotion":
-        return <Star className="h-5 w-5 text-yellow-500" />
-      default:
-        return <Lightbulb className="h-5 w-5 text-orange-500" />
+  // Load AI analysis on component mount
+  useEffect(() => {
+    loadAiAnalysis()
+  }, [])
+
+  const loadAiAnalysis = async () => {
+    setAnalysisError(null)
+    setRawApiResponse(null)
+    try {
+      console.log('Sending transactions for analysis:', transactions)
+      const analysis = await analyzeSalesDataWithCustomTransactions(transactions)
+      console.log('Received analysis:', analysis)
+      setAiAnalysis(analysis)
+      setRawApiResponse(analysis)
+    } catch (error) {
+      console.error('Failed to load AI analysis:', error)
+      setAnalysisError(error instanceof Error ? error.message : 'Failed to analyze sales data')
     }
   }
 
@@ -124,6 +181,53 @@ export default function InsightsPage() {
           </header>
 
           <main className="p-4 space-y-6">
+            {/* AI Analysis Section */}
+
+            {/* Alternative display if AI analysis exists but no lowPerforming data */}
+            {aiAnalysis && !aiAnalysis.lowPerforming && (
+              <Card className="bg-yellow-50 border-yellow-200">
+                <CardHeader>
+                  <CardTitle className="text-yellow-800 flex items-center gap-2">
+                    <Lightbulb className="h-5 w-5" />
+                    AI Analysis Result
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-3">
+                    <p className="text-yellow-800 mb-3">
+                      AI analysis completed, but no specific low-performing product insights were generated.
+                    </p>
+                    
+                    {/* Try to display any available data */}
+                    {typeof aiAnalysis === 'string' && (
+                      <div className="p-3 bg-white rounded border">
+                        <h4 className="font-medium mb-2">AI Response:</h4>
+                        <p className="text-sm text-gray-700 whitespace-pre-wrap">{aiAnalysis}</p>
+                      </div>
+                    )}
+                    
+                    {typeof aiAnalysis === 'object' && Object.keys(aiAnalysis).length > 0 && (
+                      <div className="p-3 bg-white rounded border">
+                        <h4 className="font-medium mb-2">Available Data:</h4>
+                        <div className="text-xs text-gray-600">
+                          <pre className="whitespace-pre-wrap max-h-48 overflow-auto">
+                            {JSON.stringify(aiAnalysis, null, 2)}
+                          </pre>
+                        </div>
+                      </div>
+                    )}
+                    
+                    <Button 
+                      onClick={loadAiAnalysis}
+                      className="bg-yellow-600 hover:bg-yellow-700 text-white"
+                    >
+                      Retry Analysis
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Sales Chart */}
             <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
               <CardHeader>
@@ -205,91 +309,107 @@ export default function InsightsPage() {
               </Card>
             </div>
 
-            {/* AI Suggestions */}
-            <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
-              <CardHeader>
-                <CardTitle className="text-orange-800 flex items-center gap-2">
-                  <Lightbulb className="h-5 w-5" />
-                  Mga Payo ng AI
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {aiSuggestions.map((suggestion) => (
-                  <div key={suggestion.id} className="p-4 bg-white rounded-lg border border-orange-100 hover:shadow-md transition-shadow">
-                    <div className="flex items-start gap-4">
-                      <div className="flex-shrink-0 mt-1">
-                        {getSuggestionIcon(suggestion.type)}
-                      </div>
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <h3 className="font-semibold text-orange-800">{suggestion.title}</h3>
-                          <Badge className={getImpactColor(suggestion.impact)}>
-                            {suggestion.impact} Impact
+            {aiAnalysis && aiAnalysis.lowPerforming && Array.isArray(aiAnalysis.lowPerforming) && aiAnalysis.lowPerforming.length > 0 && (
+              <Card className="bg-gradient-to-r from-orange-100 to-red-100 border-orange-200">
+                <CardHeader>
+                  <CardTitle className="text-orange-800 flex items-center gap-2">
+                    <AlertTriangle className="h-5 w-5" />
+                    AI Strategic Analysis: Low-Performing Products ({aiAnalysis.lowPerforming.length})
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="max-h-96 overflow-y-auto space-y-4 pr-2">
+                    {aiAnalysis.lowPerforming.map((product: any, index: number) => (
+                      <div key={index} className="bg-white p-4 rounded-lg border border-orange-200">
+                        <div className="flex items-center justify-between mb-3">
+                          <h3 className="text-lg font-semibold text-orange-800">
+                            #{index + 1}: {product.product}
+                          </h3>
+                          <Badge className="bg-red-100 text-red-800">
+                            {product.totalSales} units sold
                           </Badge>
                         </div>
-                        <p className="text-gray-700 mb-2">{suggestion.description}</p>
-                        <p className="text-sm text-gray-600 italic">{suggestion.reason}</p>
-                      </div>
-                      <Button size="sm" className="bg-orange-500 hover:bg-orange-600">
-                        Gawin
-                      </Button>
-                    </div>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            {/* Smart Marketing Coach */}
-            <Card className="bg-gradient-to-r from-purple-100 to-pink-100 border-purple-200">
-              <CardHeader>
-                <CardTitle className="text-purple-800 flex items-center gap-2">
-                  <Target className="h-5 w-5" />
-                  Smart Marketing Coach
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                {marketingTips.map((tip) => (
-                  <div key={tip.id} className="p-4 bg-white rounded-lg border border-purple-100">
-                    <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-2">
-                          <h3 className="font-semibold text-purple-800">{tip.title}</h3>
-                          <Badge className="bg-purple-100 text-purple-800">{tip.category}</Badge>
+                        
+                        <div className="space-y-3">
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-1">Market Insight</h4>
+                            <p className="text-gray-700 text-sm">{product.insight}</p>
+                          </div>
+                          
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-1">Suggested Strategy</h4>
+                            <p className="text-gray-700 text-sm">{product.suggestedStrategy}</p>
+                          </div>
+                          
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-1">Bundle Opportunity</h4>
+                            <p className="text-gray-700 text-sm bg-blue-50 p-2 rounded border border-blue-200">
+                              {product.possibleBundle}
+                            </p>
+                          </div>
+                          
+                          <div>
+                            <h4 className="font-medium text-gray-800 mb-2">Marketing Action Plan</h4>
+                            <div className="space-y-2 max-h-32 overflow-y-auto">
+                              {Array.isArray(product.howToMarket) ? (
+                                product.howToMarket.map((step: string, stepIndex: number) => (
+                                  <div key={stepIndex} className="flex items-start gap-2">
+                                    <div className="bg-orange-500 text-white rounded-full w-5 h-5 flex items-center justify-center text-xs font-bold mt-0.5 flex-shrink-0">
+                                      {stepIndex + 1}
+                                    </div>
+                                    <p className="text-sm text-gray-700">{step}</p>
+                                  </div>
+                                ))
+                              ) : (
+                                <p className="text-sm text-gray-700 p-2 bg-gray-50 rounded">
+                                  {product.howToMarket || 'No marketing steps provided'}
+                                </p>
+                              )}
+                            </div>
+                          </div>
                         </div>
-                        <p className="text-gray-700">{tip.description}</p>
+                        
+                        <div className="mt-4 pt-3 border-t border-orange-200">
+                          <Button className="bg-orange-600 hover:bg-orange-700 text-white">
+                            Implement Strategy for {product.product}
+                          </Button>
+                        </div>
                       </div>
-                      <Button size="sm" variant="outline" className="border-purple-200 hover:bg-purple-50 ml-4">
-                        Subukan
-                      </Button>
-                    </div>
+                    ))}
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            )}
 
             {/* Quick Stats Summary */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <Card className="bg-blue-50 border-blue-200">
                 <CardContent className="p-4 text-center">
                   <TrendingUp className="h-8 w-8 text-blue-500 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-blue-800">₱1,254</div>
-                  <div className="text-sm text-blue-600">Kita Ngayong Araw</div>
+                  <div className="text-2xl font-bold text-blue-800">
+                    ₱{salesData.reduce((sum, item) => sum + item.revenue, 0).toFixed(2)}
+                  </div>
+                  <div className="text-sm text-blue-600">Total Sales Revenue</div>
                 </CardContent>
               </Card>
               
               <Card className="bg-green-50 border-green-200">
                 <CardContent className="p-4 text-center">
                   <ShoppingCart className="h-8 w-8 text-green-500 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-green-800">87</div>
-                  <div className="text-sm text-green-600">Items na Nabenta</div>
+                  <div className="text-2xl font-bold text-green-800">
+                    {salesData.reduce((sum, item) => sum + item.sales, 0)}
+                  </div>
+                  <div className="text-sm text-green-600">Total Items Sold</div>
                 </CardContent>
               </Card>
               
               <Card className="bg-yellow-50 border-yellow-200">
                 <CardContent className="p-4 text-center">
                   <Star className="h-8 w-8 text-yellow-500 mx-auto mb-2" />
-                  <div className="text-2xl font-bold text-yellow-800">4.2</div>
-                  <div className="text-sm text-yellow-600">AI Confidence Score</div>
+                  <div className="text-2xl font-bold text-yellow-800">
+                    {transactions.filter(t => t.include).length}
+                  </div>
+                  <div className="text-sm text-yellow-600">Sales Transactions</div>
                 </CardContent>
               </Card>
             </div>
