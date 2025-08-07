@@ -88,7 +88,7 @@ export default function HomePage() {
       setLowAlertCount(
         snapshot.docs.filter((doc) => {
           const data = doc.data();
-          return data.quantity <= 6 && data.quantity > 0;
+          return data.quantity < 6 && data.quantity > 0;
         }).length,
       );
     });
