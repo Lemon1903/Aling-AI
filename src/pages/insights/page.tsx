@@ -1,4 +1,4 @@
-"use client"
+"use client";
 
 import { useState, useEffect } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -11,99 +11,64 @@ import { AppSidebar } from "@/components/app-sidebar"
 import { useTheme } from "@/contexts/theme-context"
 import { analyzeSalesDataWithCustomTransactions } from "@/services/sales-analysis-api"
 import { MiniThemeToggle } from "@/components/mini-theme-toggle"
-
-// Transaction data
-const transactions = [
-    {
-        items: [
-            { name: 'milk', quantity: 1, price: 56.50 },
-            { name: 'bread', quantity: 1, price: 45.00 }
-        ],
-        createdAt: new Date(),
-        operation: "subtract" as const
-    },
-    {
-        items: [
-            { name: 'milk', quantity: 2, price: 55.75 },
-            { name: 'eggs', quantity: 1, price: 72.00 }
-        ],
-        createdAt: new Date(),
-        operation: "add" as const
-    },
-    {
-        items: [
-            { name: 'bread', quantity: 3, price: 44.00 }
-        ],
-        createdAt: new Date(),
-        operation: "subtract" as const
-    },
-    {
-        items: [
-            { name: 'milk', quantity: 1, price: 58.00 }
-        ],
-        createdAt: new Date(),
-        operation: "add" as const
-    },
-    {
-        items: [
-            { name: 'eggs', quantity: 2, price: 70.00 },
-            { name: 'butter', quantity: 1, price: 112.50 }
-        ],
-        createdAt: new Date(),
-        operation: "subtract" as const //if it is "subtract" meaning it is sell, if "add" it is restock
-    }
-];
+import { type Transaction } from '@/services/sales-analysis-api';
+import { db } from "@/lib/firebase";
+import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 
 // Calculate comprehensive sales data from transactions
-const calculateSalesData = () => {
-  const salesMap: { [key: string]: { sales: number, revenue: number } } = {}
-  const stockMap: { [key: string]: { restocked: number, cost: number } } = {}
-  let totalRevenue = 0
-  let totalItems = 0
-  let salesTransactions = 0
-  let totalRestocked = 0
-  let totalRestockCost = 0
-  let restockTransactions = 0
-  
-  transactions.forEach(transaction => {
+const calculateSalesData = (transactions: Transaction[]) => {
+  const salesMap: { [key: string]: { sales: number; revenue: number } } = {};
+  const stockMap: { [key: string]: { restocked: number; cost: number } } = {};
+  let totalRevenue = 0;
+  let totalItems = 0;
+  let salesTransactions = 0;
+  let totalRestocked = 0;
+  let totalRestockCost = 0;
+  let restockTransactions = 0;
+
+  transactions.forEach((transaction) => {
     if (transaction.operation === "subtract") {
       // Sales transactions
-      salesTransactions++
-      transaction.items.forEach(item => {
+      salesTransactions++;
+      transaction.items.forEach((item) => {
         if (!salesMap[item.name]) {
-          salesMap[item.name] = { sales: 0, revenue: 0 }
+          salesMap[item.name] = { sales: 0, revenue: 0 };
         }
-        salesMap[item.name].sales += item.quantity
-        salesMap[item.name].revenue += item.quantity * item.price
-        totalItems += item.quantity
-        totalRevenue += item.quantity * item.price
-      })
+        salesMap[item.name].sales += item.quantity;
+        salesMap[item.name].revenue += item.quantity * item.price;
+        totalItems += item.quantity;
+        totalRevenue += item.quantity * item.price;
+      });
     } else {
       // Restock transactions
-      restockTransactions++
-      transaction.items.forEach(item => {
+      restockTransactions++;
+      transaction.items.forEach((item) => {
         if (!stockMap[item.name]) {
-          stockMap[item.name] = { restocked: 0, cost: 0 }
+          stockMap[item.name] = { restocked: 0, cost: 0 };
         }
-        stockMap[item.name].restocked += item.quantity
-        stockMap[item.name].cost += item.quantity * item.price
-        totalRestocked += item.quantity
-        totalRestockCost += item.quantity * item.price
-      })
+        stockMap[item.name].restocked += item.quantity;
+        stockMap[item.name].cost += item.quantity * item.price;
+        totalRestocked += item.quantity;
+        totalRestockCost += item.quantity * item.price;
+      });
     }
-  })
-  
-  const productData = Object.entries(salesMap).map(([name, data]) => ({
-    name,
-    sales: data.sales,
-    revenue: Math.round(data.revenue * 100) / 100
-  })).sort((a, b) => b.sales - a.sales)
+  });
 
-  const stockData = Object.entries(stockMap).map(([name, data]) => ({
-    name,
-    restocked: data.restocked,
-    cost: Math.round(data.cost * 100) / 100
-  })).sort((a, b) => b.restocked - a.restocked)
+  const productData = Object.entries(salesMap)
+    .map(([name, data]) => ({
+      name,
+      sales: data.sales,
+      revenue: Math.round(data.revenue * 100) / 100,
+    }))
+    .sort((a, b) => b.sales - a.sales);
+
+  const stockData = Object.entries(stockMap)
+    .map(([name, data]) => ({
+      name,
+      restocked: data.restocked,
+      cost: Math.round(data.cost * 100) / 100,
+    }))
+    .sort((a, b) => b.restocked - a.restocked);
 
   return {
     products: productData,
@@ -114,39 +79,48 @@ const calculateSalesData = () => {
       salesTransactions,
       totalRestocked,
       totalRestockCost: Math.round(totalRestockCost * 100) / 100,
-      restockTransactions
-    }
-  }
-}
+      restockTransactions,
+    },
+  };
+};
 
-const salesData = calculateSalesData();
+// const salesData = calculateSalesData();
 
 export default function InsightsPage() {
   const { theme } = useTheme()
-  const [aiAnalysis, setAiAnalysis] = useState<any>(null)
-  const [analysisError, setAnalysisError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [aiAnalysis, setAiAnalysis] = useState<any>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [transactions, setTransactions] = useState<Transaction[]>([]);
+
+  const salesData = calculateSalesData(transactions);
 
   // Load AI analysis on component mount
   useEffect(() => {
-    loadAiAnalysis()
-  }, [])
+    const q = query(collection(db, "transactions"), orderBy("createdAt", "desc"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const transactions = snapshot.docs.map((doc) => doc.data() as Transaction);
+      setTransactions(transactions);
+      loadAiAnalysis(transactions);
+    });
+    return () => unsubscribe();
+  }, []);
 
-  const loadAiAnalysis = async () => {
-    setIsLoading(true)
-    setAnalysisError(null)
+  const loadAiAnalysis = async (transactions: Transaction[]) => {
+    setIsLoading(true);
+    setAnalysisError(null);
     try {
-      console.log('Sending transactions for analysis:', transactions)
-      const analysis = await analyzeSalesDataWithCustomTransactions(transactions)
-      console.log('Received analysis:', analysis)
-      setAiAnalysis(analysis)
+      console.log("Sending transactions for analysis:", transactions);
+      const analysis = await analyzeSalesDataWithCustomTransactions(transactions);
+      console.log("Received analysis:", analysis);
+      setAiAnalysis(analysis);
     } catch (error) {
-      console.error('Failed to load AI analysis:', error)
-      setAnalysisError(error instanceof Error ? error.message : 'Failed to analyze sales data')
+      console.error("Failed to load AI analysis:", error);
+      setAnalysisError(error instanceof Error ? error.message : "Failed to analyze sales data");
     } finally {
-      setIsLoading(false)
+      setIsLoading(false);
     }
-  }
+  };
 
   return (
     <SidebarProvider>
@@ -182,7 +156,7 @@ export default function InsightsPage() {
             </div>
           </header>
 
-          <main className="p-4 space-y-6">
+          <main className="space-y-6 p-4">
             {/* Loading State */}
             {isLoading && (
               <Card className={`border ${
@@ -238,13 +212,13 @@ export default function InsightsPage() {
                   >
                     {isLoading ? (
                       <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                         Analyzing...
                       </>
                     ) : (
-                      'Retry Analysis'
+                      "Retry Analysis"
                     )}
-                  </Button>
+                  </Button> 
                 </CardContent>
               </Card>
             )}
@@ -270,10 +244,10 @@ export default function InsightsPage() {
                       <CartesianGrid strokeDasharray="3 3" />
                       <XAxis dataKey="name" />
                       <YAxis />
-                      <Tooltip 
+                      <Tooltip
                         formatter={(value, name) => [
-                          name === 'sales' ? `${value} pcs` : `₱${value}`,
-                          name === 'sales' ? 'Nabenta' : 'Kita'
+                          name === "sales" ? `${value} pcs` : `₱${value}`,
+                          name === "sales" ? "Nabenta" : "Kita",
                         ]}
                       />
                       <Bar dataKey="sales" fill={theme === 'dark' ? '#06b6d4' : '#8b5cf6'} name="sales" />
@@ -422,7 +396,7 @@ export default function InsightsPage() {
                       theme === 'dark' ? 'bg-slate-700' : 'bg-white'
                     }`}>
                       <div className="flex items-center gap-3">
-                        <div className="bg-green-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm font-bold">
+                        <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-sm font-bold text-white">
                           {index + 1}
                         </div>
                         <span className={`font-medium ${
@@ -498,20 +472,33 @@ export default function InsightsPage() {
                 <div className="space-y-3">
                   {(() => {
                     // Calculate inventory turnover for products that have both sales and stock data
-                    const turnoverData = salesData.products.map(product => {
-                      const stockItem = salesData.stock.find(stock => stock.name === product.name);
-                      if (stockItem) {
-                        const turnoverRatio = stockItem.restocked > 0 ? (product.sales / stockItem.restocked * 100) : 0;
-                        return {
-                          name: product.name,
-                          sold: product.sales,
-                          restocked: stockItem.restocked,
-                          turnoverRatio: Math.round(turnoverRatio * 100) / 100,
-                          status: turnoverRatio > 80 ? 'High Turnover' : turnoverRatio > 50 ? 'Medium Turnover' : 'Low Turnover'
-                        };
-                      }
-                      return null;
-                    }).filter(Boolean).sort((a, b) => (b?.turnoverRatio || 0) - (a?.turnoverRatio || 0));
+                    const turnoverData = salesData.products
+                      .map((product) => {
+                        const stockItem = salesData.stock.find(
+                          (stock) => stock.name === product.name,
+                        );
+                        if (stockItem) {
+                          const turnoverRatio =
+                            stockItem.restocked > 0
+                              ? (product.sales / stockItem.restocked) * 100
+                              : 0;
+                          return {
+                            name: product.name,
+                            sold: product.sales,
+                            restocked: stockItem.restocked,
+                            turnoverRatio: Math.round(turnoverRatio * 100) / 100,
+                            status:
+                              turnoverRatio > 80
+                                ? "High Turnover"
+                                : turnoverRatio > 50
+                                  ? "Medium Turnover"
+                                  : "Low Turnover",
+                          };
+                        }
+                        return null;
+                      })
+                      .filter(Boolean)
+                      .sort((a, b) => (b?.turnoverRatio || 0) - (a?.turnoverRatio || 0));
 
                     return turnoverData.length > 0 ? (
                       <div className="space-y-3">
@@ -525,10 +512,15 @@ export default function InsightsPage() {
                             theme === 'dark' ? 'bg-slate-700 border-slate-600' : 'bg-gray-50 border-gray-200'
                           } rounded-lg border`}>
                             <div className="flex items-center gap-3">
-                              <div className={`rounded-full w-6 h-6 flex items-center justify-center text-xs font-bold text-white ${
-                                item?.status === 'High Turnover' ? 'bg-green-500' : 
-                                item?.status === 'Medium Turnover' ? 'bg-yellow-500' : 'bg-red-500'
-                              }`}>
+                              <div
+                                className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-white ${
+                                  item?.status === "High Turnover"
+                                    ? "bg-green-500"
+                                    : item?.status === "Medium Turnover"
+                                      ? "bg-yellow-500"
+                                      : "bg-red-500"
+                                }`}
+                              >
                                 {index + 1}
                               </div>
                               <div>
@@ -623,5 +615,5 @@ export default function InsightsPage() {
         </div>
       </SidebarInset>
     </SidebarProvider>
-  )
+  );
 }
