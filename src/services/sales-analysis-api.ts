@@ -57,7 +57,7 @@ Suggested bundle using a top-selling item
 
 Be strict on comparison on prices. Compare all to get the accurate value starting from loweset to highest. If a product has no sales, it should be included as well with 0 total sales (with ratio to stocks).
 
-Make sure to return at least 3 low-performing products in the analysis. Please follow the given format below correctly without notes.
+Make sure to return at least 3 low-performing products in the analysis and please no escape characters. Please follow the given format below correctly without notes.
 
 Output Format:
 Return your response as a JSON object with this structure:
