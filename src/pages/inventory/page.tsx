@@ -72,7 +72,7 @@ export default function InventoryPage() {
     <SidebarProvider>
       <AppSidebar />
       <SidebarInset>
-        <div className="min-h-screen bg-gradient-to-br from-orange-50 to-yellow-50">
+        <div className="min-h-screen bg-gradient-to-br from-orange-50 to-yellow-50 md:ml-44 ml-0">
           <header className="bg-white/80 backdrop-blur-sm border-b border-orange-100 p-4">
             <div className="flex items-center gap-4">
               <SidebarTrigger />
