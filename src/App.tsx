@@ -17,8 +17,6 @@ import { useEffect, useState } from "react";
 import { db } from "@/lib/firebase";
 import InsightsPage from "@/pages/insights/page";
 import InventoryPage from "@/pages/inventory/page";
-import NotificationsPage from "@/pages/notifications/page";
-import SettingsPage from "@/pages/settings/page";
 import {
   collection,
   doc,
@@ -40,20 +38,49 @@ export default function HomePage() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [recentCommands, setRecentCommands] = useState<AIPromptResponse[]>([]);
   const [loading, setLoading] = useState(true);
+  const [itemsCount, setItemsCount] = useState<number | null>(null);
+  const [soldCount, setSoldCount] = useState<number | null>(null);
+  const [lowAlertCount, setLowAlertCount] = useState<number | null>(null);
 
   const { startRecording, stopRecording, error: recordingError } = useVoiceRecording();
 
   useEffect(() => {
-    const q = query(collection(db, "transactions"), orderBy("createdAt", "desc"));
-    const unsubscribe = onSnapshot(q, (snapshot) => {
+    const qTransaction = query(collection(db, "transactions"), orderBy("createdAt", "desc"));
+    const unsubscribeTransactions = onSnapshot(qTransaction, (snapshot) => {
       setLoading(false);
       setRecentCommands(
         snapshot.docs.map((doc) => {
           return doc.data() as AIPromptResponse;
         }),
       );
+      setSoldCount(
+        snapshot.docs.reduce((total, transaction) => {
+          const transactionData = transaction.data() as AIPromptResponse;
+          return (
+            total +
+            (transactionData.operation.toLowerCase() === "subtract"
+              ? transactionData.items.reduce((sum, item) => sum + item.quantity, 0)
+              : 0)
+          );
+        }, 0),
+      );
     });
-    return () => unsubscribe();
+
+    const qItems = query(collection(db, "items"));
+    const unsubscribeItems = onSnapshot(qItems, (snapshot) => {
+      setItemsCount(snapshot.docs.filter((doc) => doc.data().quantity).length);
+      setLowAlertCount(
+        snapshot.docs.filter((doc) => {
+          const data = doc.data();
+          return data.quantity <= 6 && data.quantity > 0;
+        }).length,
+      );
+    });
+
+    return () => {
+      unsubscribeTransactions();
+      unsubscribeItems();
+    };
   }, []);
 
   const currentDate = new Date().toLocaleDateString("fil-PH", {
@@ -74,10 +101,15 @@ export default function HomePage() {
         const audioBlob = await stopRecording();
         if (audioBlob) {
           const commandResult = await processVoiceCommand(audioBlob);
-          // if (commandResult.operation === "SUBTRACT") {
-          //   const price = await getDoc(doc(db, ""))
-          // }
-          setVoiceResult(commandResult);
+          const modifiedItems = [];
+          for (const item of commandResult.items) {
+            const itemDoc = await getDoc(doc(db, "items", item.name));
+            modifiedItems.push({
+              ...item,
+              price: itemDoc.exists() ? itemDoc.data().price : item.price,
+            });
+          }
+          setVoiceResult({ ...commandResult, items: modifiedItems });
         }
       } catch (err) {
         setVoiceError(err instanceof Error ? err.message : "Failed to process voice command");
@@ -91,15 +123,6 @@ export default function HomePage() {
       await startRecording();
     }
   };
-
-  // const handleConfirmVoiceCommand = () => {
-  //   if (voiceResult) {
-  //     setRecentCommands((prev) => [...prev, voiceResult]);
-  //     setVoiceResult(null);
-  //     // Here you would typically save to your database
-  //     console.log("Saving to database:", voiceResult);
-  //   }
-  // };
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -127,7 +150,7 @@ export default function HomePage() {
               // Add to inventory (restock)
               await updateDoc(itemDocRef, {
                 quantity: increment(item.quantity),
-                price: item.price, // Update price in case it changed
+                price: item.price > 0 ? item.price : currentData.price,
                 lastUpdated: serverTimestamp(),
               });
             } else if (voiceResult.operation.toUpperCase() === "SUBTRACT") {
@@ -137,6 +160,12 @@ export default function HomePage() {
                 quantity: newQuantity,
                 lastUpdated: serverTimestamp(),
               });
+              if (newQuantity === 0) {
+                setItemsCount((prevCount) => {
+                  console.log("Previous Count:", prevCount);
+                  return prevCount !== null ? prevCount - 1 : null;
+                });
+              }
             }
           } else {
             // Item doesn't exist
@@ -185,12 +214,12 @@ export default function HomePage() {
     switch (currentRoute) {
       case "/inventory":
         return <InventoryPage />;
-      case "/notifications":
-        return <NotificationsPage />;
+      // case "/notifications":
+      //   return <NotificationsPage />;
       case "/insights":
         return <InsightsPage />;
-      case "/settings":
-        return <SettingsPage />;
+      // case "/settings":
+      //   return <SettingsPage />;
       default:
         return (
           <div className="ml-0 min-h-screen bg-gradient-to-br from-orange-50 to-yellow-50 md:ml-44">
@@ -218,7 +247,7 @@ export default function HomePage() {
                 <Card className="border-orange-200 bg-white/70 backdrop-blur-sm">
                   <CardContent className="p-4 text-center">
                     <Package className="mx-auto mb-2 h-8 w-8 text-orange-500" />
-                    <div className="text-2xl font-bold text-orange-800">247</div>
+                    <div className="text-2xl font-bold text-orange-800">{itemsCount ?? "--"}</div>
                     <div className="text-sm text-orange-600">Kabuuang Items</div>
                   </CardContent>
                 </Card>
@@ -226,7 +255,7 @@ export default function HomePage() {
                 <Card className="border-green-200 bg-white/70 backdrop-blur-sm">
                   <CardContent className="p-4 text-center">
                     <TrendingUp className="mx-auto mb-2 h-8 w-8 text-green-500" />
-                    <div className="text-2xl font-bold text-green-800">32</div>
+                    <div className="text-2xl font-bold text-green-800">{soldCount ?? "--"}</div>
                     <div className="text-sm text-green-600">Nabenta Ngayong Araw</div>
                   </CardContent>
                 </Card>
@@ -234,7 +263,7 @@ export default function HomePage() {
                 <Card className="border-red-200 bg-white/70 backdrop-blur-sm">
                   <CardContent className="p-4 text-center">
                     <AlertTriangle className="mx-auto mb-2 h-8 w-8 text-red-500" />
-                    <div className="text-2xl font-bold text-red-800">8</div>
+                    <div className="text-2xl font-bold text-red-800">{lowAlertCount ?? "--"}</div>
                     <div className="text-sm text-red-600">Mauubos Na</div>
                   </CardContent>
                 </Card>

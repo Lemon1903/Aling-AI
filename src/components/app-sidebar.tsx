@@ -1,6 +1,5 @@
 "use client"
 
-import { Home, Package, Bell, BarChart3, Settings, Store } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -11,7 +10,8 @@ import {
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
-} from "@/components/ui/sidebar"
+} from "@/components/ui/sidebar";
+import { BarChart3, Home, Package, Store } from 'lucide-react';
 
 const menuItems = [
   {
@@ -26,24 +26,24 @@ const menuItems = [
     icon: Package,
     label: "Mga Produkto"
   },
-  {
-    title: "Notifications",
-    url: "/notifications",
-    icon: Bell,
-    label: "Mga Abiso"
-  },
+  // {
+  //   title: "Notifications",
+  //   url: "/notifications",
+  //   icon: Bell,
+  //   label: "Mga Abiso"
+  // },
   {
     title: "AI Insights",
     url: "/insights",
     icon: BarChart3,
     label: "Mga Payo"
   },
-  {
-    title: "Settings",
-    url: "/settings",
-    icon: Settings,
-    label: "Mga Setting"
-  }
+  // {
+  //   title: "Settings",
+  //   url: "/settings",
+  //   icon: Settings,
+  //   label: "Mga Setting"
+  // }
 ]
 
 export function AppSidebar() {
