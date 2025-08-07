@@ -30,7 +30,7 @@ export function VoiceCommandResult({ result, onConfirm, onCancel }: VoiceCommand
               <p className="font-medium text-gray-900">{item.name}</p>
               <p className="text-sm text-gray-600">Quantity: {item.quantity}</p>
             </div>
-            {item.price > 0 && (
+            {item.price >= 0 && (
               <div className="text-right">
                 <p className="text-sm font-medium text-gray-900">₱{item.price.toFixed(2)}</p>
               </div>

@@ -9,6 +9,10 @@ import { Sidebar, SidebarContent, SidebarProvider, SidebarTrigger } from "@/comp
 import { AppSidebar } from "@/components/app-sidebar"
 import { SidebarInset } from "@/components/ui/sidebar" 
 import { VoiceCommandPage } from "@/pages/VoiceCommandPage"
+import { processVoiceCommand } from '@/services/voice-command-api'
+import { useVoiceRecording } from '@/hooks/useVoiceRecording'
+import { VoiceCommandResult } from '@/components/VoiceCommandResult'
+import type { AIPromptResponse } from '@/types/voice-command'
 
 // Import the existing page components
 import InventoryPage from "@/pages/inventory/page"
@@ -19,6 +23,16 @@ import SettingsPage from "@/pages/settings/page"
 export default function HomePage() {
   const [isListening, setIsListening] = useState(false)
   const [currentRoute, setCurrentRoute] = useState(window.location.pathname)
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [voiceResult, setVoiceResult] = useState<AIPromptResponse | null>(null)
+  const [voiceError, setVoiceError] = useState<string | null>(null)
+  const [recentCommands, setRecentCommands] = useState<AIPromptResponse[]>([])
+  
+  const { 
+    startRecording, 
+    stopRecording, 
+    error: recordingError 
+  } = useVoiceRecording()
   
   const currentDate = new Date().toLocaleDateString('fil-PH', {
     weekday: 'long',
@@ -27,9 +41,43 @@ export default function HomePage() {
     day: 'numeric'
   })
 
-  const handleVoiceInput = () => {
-    setIsListening(!isListening)
-    // Voice input logic would go here
+  const handleVoiceInput = async () => {
+    if (isListening) {
+      // Stop recording and process
+      setIsListening(false)
+      setIsProcessing(true)
+      setVoiceError(null)
+      
+      try {
+        const audioBlob = await stopRecording()
+        if (audioBlob) {
+          const commandResult = await processVoiceCommand(audioBlob)
+          setVoiceResult(commandResult)
+        }
+      } catch (err) {
+        setVoiceError(err instanceof Error ? err.message : 'Failed to process voice command')
+      } finally {
+        setIsProcessing(false)
+      }
+    } else {
+      // Start recording
+      setIsListening(true)
+      setVoiceError(null)
+      await startRecording()
+    }
+  }
+
+  const handleConfirmVoiceCommand = () => {
+    if (voiceResult) {
+      setRecentCommands(prev => [...prev, voiceResult])
+      setVoiceResult(null)
+      // Here you would typically save to your database
+      console.log('Saving to database:', voiceResult)
+    }
+  }
+
+  const handleCancelVoiceCommand = () => {
+    setVoiceResult(null)
   }
 
   // Listen for navigation events from sidebar
@@ -116,24 +164,55 @@ export default function HomePage() {
                 <CardContent className="p-6 text-center">
                   <Button
                     onClick={handleVoiceInput}
+                    disabled={isProcessing}
                     size="lg"
                     className={`w-full h-16 text-lg font-semibold transition-all duration-300 ${
-                      isListening 
+                      isProcessing
+                        ? 'bg-gray-400 cursor-not-allowed'
+                        : isListening 
                         ? 'bg-red-500 hover:bg-red-600 animate-pulse' 
                         : 'bg-orange-500 hover:bg-orange-600'
                     }`}
                   >
                     <Mic className="h-6 w-6 mr-3" />
-                    {isListening ? 'Nakikinig...' : 'Mag-log gamit ang boses'}
+                    {isProcessing 
+                      ? 'Pinoproseso...' 
+                      : isListening 
+                      ? 'Nakikinig... (Click para itigil)' 
+                      : 'Mag-log gamit ang boses'
+                    }
                   </Button>
                   <p className="text-sm text-orange-600 mt-3">
                     Sabihin lang: "Dagdag 10 Coke" o "Nabenta 5 Lucky Me"
                   </p>
+                  
+                  {voiceError && (
+                    <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                      <p className="text-red-700 text-sm">{voiceError}</p>
+                    </div>
+                  )}
+                  
+                  {recordingError && (
+                    <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-md">
+                      <p className="text-red-700 text-sm">Recording Error: {recordingError}</p>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
+              {/* Voice Command Result Modal */}
+              {voiceResult && (
+                <div className="fixed inset-0 h-full bg-black/30 bg-opacity-50 flex items-center justify-center z-50 p-4">
+                  <VoiceCommandResult
+                    result={voiceResult}
+                    onConfirm={handleConfirmVoiceCommand}
+                    onCancel={handleCancelVoiceCommand}
+                  />
+                </div>
+              )}
+
               {/* Manual Logging */}
-              <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
+              {/* <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
                 <CardHeader>
                   <CardTitle className="text-orange-800 flex items-center gap-2">
                     <Plus className="h-5 w-5" />
@@ -154,7 +233,7 @@ export default function HomePage() {
                     Mag-restock
                   </Button>
                 </CardContent>
-              </Card>
+              </Card> */}
 
               {/* Recent Activity */}
               <Card className="bg-white/70 backdrop-blur-sm border-orange-200">
@@ -162,29 +241,75 @@ export default function HomePage() {
                   <CardTitle className="text-orange-800">Kamakailang Aktibidad</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
-                    <div>
-                      <p className="font-medium text-green-800">Nabenta: 3x Coke</p>
-                      <p className="text-sm text-green-600">2 minuto na ang nakalipas</p>
-                    </div>
-                    <Badge className="bg-green-100 text-green-800">+₱45</Badge>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
-                    <div>
-                      <p className="font-medium text-blue-800">Nag-restock: Lucky Me</p>
-                      <p className="text-sm text-blue-600">15 minuto na ang nakalipas</p>
-                    </div>
-                    <Badge className="bg-blue-100 text-blue-800">+20 pcs</Badge>
-                  </div>
-                  
-                  <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
-                    <div>
-                      <p className="font-medium text-orange-800">Bagong item: Piattos</p>
-                      <p className="text-sm text-orange-600">1 oras na ang nakalipas</p>
-                    </div>
-                    <Badge className="bg-orange-100 text-orange-800">Bago</Badge>
-                  </div>
+                  {recentCommands.length > 0 ? (
+                    recentCommands.slice(-3).reverse().map((command, index) => (
+                      <div key={index} className={`flex items-center justify-between p-3 rounded-lg ${
+                        command.operation.toLowerCase() === 'add' 
+                          ? 'bg-blue-50' 
+                          : 'bg-green-50'
+                      }`}>
+                        <div>
+                          <p className={`font-medium ${
+                            command.operation.toLowerCase() === 'add' 
+                              ? 'text-blue-800' 
+                              : 'text-green-800'
+                          }`}>
+                            {/* {command.operation.toLowerCase() === 'add' ? 'Nag-restock: ' : 'Nabenta: '} */}
+                            {command.items.map((item, itemIndex) => (
+                              <span key={itemIndex}>
+                                {item.name} - ₱{item.price}
+                                {itemIndex < command.items.length - 1 ? ', ' : ''}
+                              </span>
+                            ))}
+                          </p>
+                          <p className={`text-sm ${
+                            command.operation.toLowerCase() === 'add' 
+                              ? 'text-blue-600' 
+                              : 'text-green-600'
+                          }`}>
+                            "{command.transcribedText || 'No transcription available'}"
+                          </p>
+                        </div>
+                        <Badge className={`space-x-2 ${
+                          command.operation.toLowerCase() === 'add' 
+                            ? 'bg-blue-100 text-blue-800' 
+                            : 'bg-green-100 text-green-800'
+                        }`}>
+                          {command.items.map((item, itemIndex) => (
+                            <span key={itemIndex}>
+                                {command.operation.toLowerCase() === 'add' ? `Restock - ${item.quantity}x` : `Sold - ${item.quantity}x`} 
+                              </span>
+                          ))}
+                        </Badge>
+                      </div>
+                    ))
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                        <div>
+                          <p className="font-medium text-green-800">Nabenta: 3x Coke</p>
+                          <p className="text-sm text-green-600">2 minuto na ang nakalipas</p>
+                        </div>
+                        <Badge className="bg-green-100 text-green-800">+₱45</Badge>
+                      </div>
+                      
+                      <div className="flex items-center justify-between p-3 bg-blue-50 rounded-lg">
+                        <div>
+                          <p className="font-medium text-blue-800">Nag-restock: Lucky Me</p>
+                          <p className="text-sm text-blue-600">15 minuto na ang nakalipas</p>
+                        </div>
+                        <Badge className="bg-blue-100 text-blue-800">+20 pcs</Badge>
+                      </div>
+                      
+                      <div className="flex items-center justify-between p-3 bg-orange-50 rounded-lg">
+                        <div>
+                          <p className="font-medium text-orange-800">Bagong item: Piattos</p>
+                          <p className="text-sm text-orange-600">1 oras na ang nakalipas</p>
+                        </div>
+                        <Badge className="bg-orange-100 text-orange-800">Bago</Badge>
+                      </div>
+                    </>
+                  )}
                 </CardContent>
               </Card>
             </main>
