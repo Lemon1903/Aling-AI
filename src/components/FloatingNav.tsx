@@ -67,7 +67,7 @@ export function FloatingNav() {
                     </div>
                     <span
                       className={cn(
-                        "mt-1 text-xs font-medium transition-all duration-200",
+                        "mt-1 text-xs font-medium text-nowrap transition-all duration-200",
                         isActive
                           ? theme === "dark"
                             ? "text-cyan-400"
