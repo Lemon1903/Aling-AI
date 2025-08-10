@@ -1,0 +1,21 @@
+"use client";
+
+import { Route, BrowserRouter as Router, Routes } from "react-router";
+
+import FloatingNav from "@/components/FloatingNav";
+import HomePage from "@/pages/home/page";
+import InsightsPage from "@/pages/insights/page";
+import InventoryPage from "@/pages/inventory/page";
+
+export default function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/inventory" element={<InventoryPage />} />
+        <Route path="/insights" element={<InsightsPage />} />
+      </Routes>
+      <FloatingNav />
+    </Router>
+  );
+}
