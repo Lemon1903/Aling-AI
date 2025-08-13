@@ -1,7 +1,8 @@
-import { MiniThemeToggle } from "@/components/mini-theme-toggle";
+import { useLocation } from "react-router";
+
+import { MiniThemeToggle } from "@/components/MiniThemeToggle";
 import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
-import { useLocation } from "react-router";
 
 type Headings = {
   [key: string]: { title: string; description: string };
