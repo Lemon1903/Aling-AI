@@ -1,12 +1,12 @@
 "use client"
 
-import { useState } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { AppSidebar } from "@/components/FloatingNav"
 import { Badge } from "@/components/ui/badge"
-import { Bell, AlertTriangle, Clock, X, AlarmClockIcon as Snooze } from 'lucide-react'
-import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar"
-import { AppSidebar } from "@/components/app-sidebar"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+import { AlertTriangle, Bell, Clock, AlarmClockIcon as Snooze, X } from 'lucide-react'
+import { useState } from "react"
 
 const notifications = [
   {

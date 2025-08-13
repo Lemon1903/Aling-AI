@@ -20,7 +20,7 @@ export interface AIPromptRequest {
 }
 
 export interface AIPromptResponse {
-  operation: "ADD" | "SUBTRACT";
+  operation: "add" | "subtract";
   items: Item[];
   transcribedText?: string; // Add optional field for the original transcribed text
 }
