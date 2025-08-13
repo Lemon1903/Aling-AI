@@ -15,6 +15,7 @@ import {
   updateDoc,
 } from "firebase/firestore";
 import { Mic } from "lucide-react";
+import { CancelButton } from "@/components/ui/cancel-button";
 import { useEffect, useState } from "react";
 
 function VoiceRecorder() {
@@ -39,35 +40,40 @@ function VoiceRecorder() {
 
   const handleVoiceInput = async () => {
     if (isListening) {
-      // Stop recording and process
-      setIsListening(false);
-      setIsProcessing(true);
-      setVoiceError(null);
-
-      try {
-        const audioBlob = await stopRecording();
-        if (audioBlob) {
-          const commandResult = await processVoiceCommand(audioBlob);
-          const modifiedItems = [];
-          for (const item of commandResult.items) {
-            const itemDoc = await getDoc(doc(db, "items", item.name));
-            modifiedItems.push({
-              ...item,
-              price: itemDoc.exists() ? itemDoc.data().price : item.price,
-            });
-          }
-          setVoiceResult({ ...commandResult, items: modifiedItems });
-        }
-      } catch (err) {
-        setVoiceError(err instanceof Error ? err.message : "Failed to process voice command");
-      } finally {
-        setIsProcessing(false);
-      }
+      await handleStopAndProcess();
     } else {
-      // Start recording
-      setIsListening(true);
-      setVoiceError(null);
-      await startRecording();
+      await handleStartRecording();
+    }
+  };
+
+  const handleStartRecording = async () => {
+    setIsListening(true);
+    setVoiceError(null);
+    await startRecording();
+  };
+
+  const handleStopAndProcess = async () => {
+    setIsListening(false);
+    setIsProcessing(true);
+    setVoiceError(null);
+    try {
+      const audioBlob = await stopRecording();
+      if (audioBlob) {
+        const commandResult = await processVoiceCommand(audioBlob);
+        const modifiedItems = [];
+        for (const item of commandResult.items) {
+          const itemDoc = await getDoc(doc(db, "items", item.name));
+          modifiedItems.push({
+            ...item,
+            price: itemDoc.exists() ? itemDoc.data().price : item.price,
+          });
+        }
+        setVoiceResult({ ...commandResult, items: modifiedItems });
+      }
+    } catch (err) {
+      setVoiceError(err instanceof Error ? err.message : "Failed to process voice command");
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -138,7 +144,7 @@ function VoiceRecorder() {
 
   return (
     <div className="order-1 flex flex-col items-center justify-center max-lg:mb-4 lg:order-2">
-      <div className="flex flex-col items-center space-y-8">
+      <div className="relative flex w-full flex-col items-center space-y-8">
         {/* Animated Voice Circle */}
         <div className="relative">
           {/* Outer glow ring */}
@@ -205,6 +211,18 @@ function VoiceRecorder() {
           </div>
         </div>
 
+        {/* Cancel Button (static, below mic, professional style) */}
+        {isListening && !isProcessing && (
+          <div className="z-10 mt-4 flex w-full justify-center">
+            <CancelButton
+              onClick={async (e) => {
+                e.stopPropagation();
+                setIsListening(false);
+                await stopRecording();
+              }}
+            />
+          </div>
+        )}
         {/* Location and Status */}
         <div className="space-y-2 text-center">
           <h2 className="text-xl font-bold text-gray-900 md:text-2xl dark:text-white">
