@@ -24,3 +24,8 @@ export interface AIPromptResponse {
   items: Item[];
   transcribedText?: string; // Add optional field for the original transcribed text
 }
+
+export interface Transaction extends AIPromptResponse {
+  id: string;
+  createdAt: Date;
+}

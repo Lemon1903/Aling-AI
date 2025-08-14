@@ -1,5 +1,9 @@
 "use client";
 
+import { doc, updateDoc } from "firebase/firestore";
+import { AlertTriangle, CheckCircle, Edit, XCircle } from "lucide-react";
+import { useState } from "react";
+
 import Header from "@/components/Header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,19 +11,12 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useTheme } from "@/contexts/theme-context";
+import useRealtimeData from "@/hooks/useRealtimeData";
 import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 import type { Item } from "@/types/voice-command";
-import { collection, doc, onSnapshot, query, updateDoc } from "firebase/firestore";
-import { AlertTriangle, CheckCircle, Edit, Plus, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
 
 export default function InventoryPage() {
-  const { theme } = useTheme();
-  // const [searchTerm, setSearchTerm] = useState("");
-  // const [filterStatus, setFilterStatus] = useState("all");
-  const [items, setItems] = useState<Item[]>([]);
   const [editingItem, setEditingItem] = useState<(Item & { id?: string }) | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -28,16 +25,13 @@ export default function InventoryPage() {
     price: 0,
   });
 
-  useEffect(() => {
-    const qItems = query(collection(db, "items"));
-    const unsubscribeItems = onSnapshot(qItems, (snapshot) => {
-      setItems(
-        snapshot.docs.map((doc) => ({ id: doc.id, ...doc.data() }) as Item & { id: string }),
-      );
-    });
-
-    return () => unsubscribeItems();
-  }, []);
+  const {
+    data: items,
+    isLoading,
+    error,
+  } = useRealtimeData<Item>({
+    collectionName: "items",
+  });
 
   const handleEditClick = (item: Item & { id?: string }) => {
     setEditingItem(item);
@@ -75,21 +69,11 @@ export default function InventoryPage() {
   const getStatusIcon = (status: string) => {
     switch (status) {
       case "In Stock":
-        return (
-          <CheckCircle
-            className={cn("h-4 w-4", theme === "dark" ? "text-green-400" : "text-green-500")}
-          />
-        );
+        return <CheckCircle className="size-4 text-green-500 dark:text-green-400" />;
       case "Low Stock":
-        return (
-          <AlertTriangle
-            className={cn("h-4 w-4", theme === "dark" ? "text-yellow-400" : "text-yellow-500")}
-          />
-        );
+        return <AlertTriangle className="size-4 text-yellow-500 dark:text-yellow-400" />;
       case "Out of Stock":
-        return (
-          <XCircle className={cn("h-4 w-4", theme === "dark" ? "text-red-400" : "text-red-500")} />
-        );
+        return <XCircle className="size-4 text-red-500 dark:text-red-400" />;
       default:
         return null;
     }
@@ -98,17 +82,11 @@ export default function InventoryPage() {
   const getStatusBadge = (status: string) => {
     const variants = {
       "In Stock":
-        theme === "dark"
-          ? "bg-green-900/30 text-green-300 border-green-500/50"
-          : "bg-green-100 text-green-800 border-green-200",
+        "bg-green-100 text-green-800 border-green-200 dark:bg-green-900/30 dark:text-green-300 dark:border-green-500/50",
       "Low Stock":
-        theme === "dark"
-          ? "bg-yellow-900/30 text-yellow-300 border-yellow-500/50"
-          : "bg-yellow-100 text-yellow-800 border-yellow-200",
+        "bg-yellow-100 text-yellow-800 border-yellow-200 dark:bg-yellow-900/30 dark:text-yellow-300 dark:border-yellow-500/50",
       "Out of Stock":
-        theme === "dark"
-          ? "bg-red-900/30 text-red-300 border-red-500/50"
-          : "bg-red-100 text-red-800 border-red-200",
+        "bg-red-100 text-red-800 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-500/50",
     };
 
     const labels = {
@@ -134,213 +112,93 @@ export default function InventoryPage() {
     }
   }
 
-  // const filteredItems = inventoryItems.filter((item) => {
-  //   const matchesSearch = item.name.toLowerCase().includes(searchTerm.toLowerCase());
-  //   const matchesFilter =
-  //     filterStatus === "all" ||
-  //     (filterStatus === "low" && item.status === "Low Stock") ||
-  //     (filterStatus === "out" && item.status === "Out of Stock") ||
-  //     (filterStatus === "in" && item.status === "In Stock");
-
-  //   return matchesSearch && matchesFilter;
-  // });
-
   return (
-    <div
-      className={cn(
-        "mb-36 min-h-screen",
-        theme === "dark"
-          ? "bg-gradient-to-br from-slate-900 to-slate-800"
-          : "bg-gradient-to-br from-gray-50 to-white",
-      )}
-    >
+    <div className="mb-36 min-h-screen bg-gradient-to-br from-gray-50 to-white dark:from-slate-900 dark:to-slate-800">
       <Header />
       <main className="space-y-6 p-4">
-        {/* Search and Filter */}
-        {/* <Card className="border-orange-200 bg-white/70 backdrop-blur-sm">
-          <CardContent className="p-4">
-            <div className="flex flex-col gap-4 md:flex-row">
-              <div className="relative flex-1">
-                <Search className="absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 transform text-orange-400" />
-                <Input
-                  placeholder="Hanapin ang produkto..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="border-orange-200 pl-10 focus:border-orange-400"
-                />
-              </div>
-              <Select value={filterStatus} onValueChange={setFilterStatus}>
-                <SelectTrigger className="w-full border-orange-200 md:w-48">
-                  <Filter className="mr-2 h-4 w-4" />
-                  <SelectValue placeholder="Filter" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Lahat ng Items</SelectItem>
-                  <SelectItem value="in">May Stock</SelectItem>
-                  <SelectItem value="low">Mauubos Na</SelectItem>
-                  <SelectItem value="out">Ubos Na</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          </CardContent>
-        </Card> */}
-
-        {/* Add New Item Button */}
-        <Button
-          className={cn(
-            "w-full text-white md:w-auto",
-            theme === "dark"
-              ? "bg-purple-600 hover:bg-purple-700"
-              : "bg-purple-500 hover:bg-purple-600",
-          )}
-          onClick={() => (window.location.pathname = `/`)}
-        >
-          <Plus className="mr-2 h-4 w-4" />
-          Magdagdag ng Bagong Produkto
-        </Button>
-
         {/* Inventory List */}
         <div className="grid gap-4">
-          {items.map((item) => (
-            <Card
-              key={item.name}
-              className={cn(
-                "border backdrop-blur-sm transition-all duration-300 hover:shadow-md",
-                theme === "dark"
-                  ? "border-slate-600/30 bg-slate-800/50 hover:bg-slate-800/70"
-                  : "border-gray-200 bg-white/70 hover:bg-white/90",
-              )}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="mb-2 flex items-center gap-2">
-                      {getStatusIcon(getItemStatus(item.quantity))}
-                      <h3
-                        className={cn(
-                          "font-semibold",
-                          theme === "dark" ? "text-white" : "text-gray-800",
-                        )}
-                      >
-                        {item.name}
-                      </h3>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
-                      <div>
-                        <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-                          Stock:
-                        </p>
-                        <p
-                          className={cn(
-                            "font-semibold",
-                            theme === "dark" ? "text-cyan-300" : "text-purple-800",
-                          )}
-                        >
-                          {item.quantity} pcs
-                        </p>
-                      </div>
-                      <div>
-                        <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-                          Min Stock:
-                        </p>
-                        <p
-                          className={cn(
-                            "font-semibold",
-                            theme === "dark" ? "text-cyan-300" : "text-purple-800",
-                          )}
-                        >
-                          6 pcs
-                        </p>
-                      </div>
-                      <div>
-                        <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-                          Presyo:
-                        </p>
-                        <p
-                          className={cn(
-                            "font-semibold",
-                            theme === "dark" ? "text-cyan-300" : "text-purple-800",
-                          )}
-                        >
-                          ₱{item.price}
-                        </p>
-                      </div>
-                      <div>
-                        <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-                          Status:
-                        </p>
-                        {getStatusBadge(getItemStatus(item.quantity))}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="ml-4 flex flex-col gap-2">
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className={cn(
-                        "border transition-colors duration-300",
-                        theme === "dark"
-                          ? "border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-600/70 hover:text-white"
-                          : "border-purple-200 bg-purple-50/50 text-purple-700 hover:bg-purple-100 hover:text-purple-800",
-                      )}
-                      onClick={() => handleEditClick(item as Item & { id?: string })}
-                    >
-                      <Edit className="mr-1 h-4 w-4" />
-                      Edit
-                    </Button>
-                    {/* <Button
-                          size="sm"
-                          className="bg-green-500 hover:bg-green-600"
-                          onClick={() => (window.location.pathname = `/`)}
-                        >
-                          <Plus className="mr-1 h-4 w-4" />
-                          Restock
-                        </Button> */}
-                  </div>
-                </div>
+          {isLoading ? (
+            <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400">
+              Nagloload ang mga items...
+            </div>
+          ) : error ? (
+            <div className="text-center text-red-500 max-md:text-sm dark:text-red-400">
+              May error na nangyari sa pag-load ng mga items.
+            </div>
+          ) : items?.length === 0 ? (
+            <Card className="border border-gray-200 bg-white/70 backdrop-blur-sm dark:border-slate-600/30 dark:bg-slate-800/50">
+              <CardContent className="p-8 text-center">
+                <p className="text-gray-600 dark:text-slate-400">Walang nakitang produkto.</p>
               </CardContent>
             </Card>
-          ))}
-        </div>
+          ) : (
+            items?.map((item) => (
+              <Card
+                key={item.name}
+                className="border border-gray-200 bg-white/70 backdrop-blur-sm transition-all duration-300 hover:bg-white/90 hover:shadow-md dark:border-slate-600/30 dark:bg-slate-800/50 dark:hover:bg-slate-800/70"
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="mb-2 flex items-center gap-2">
+                        {getStatusIcon(getItemStatus(item.quantity))}
+                        <h3 className="font-semibold text-gray-800 dark:text-white">{item.name}</h3>
+                      </div>
 
-        {items.length === 0 && (
-          <Card
-            className={cn(
-              "border backdrop-blur-sm",
-              theme === "dark"
-                ? "border-slate-600/30 bg-slate-800/50"
-                : "border-gray-200 bg-white/70",
-            )}
-          >
-            <CardContent className="p-8 text-center">
-              <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-                Walang nakitang produkto.
-              </p>
-            </CardContent>
-          </Card>
-        )}
+                      <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
+                        <div>
+                          <p className="text-gray-600 dark:text-slate-400">Stock:</p>
+                          <p className="font-semibold text-purple-800 dark:text-cyan-300">
+                            {item.quantity} pcs
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-gray-600 dark:text-slate-400">Min Stock:</p>
+                          <p className="font-semibold text-purple-800 dark:text-cyan-300">6 pcs</p>
+                        </div>
+                        <div>
+                          <p className="text-gray-600 dark:text-slate-400">Presyo:</p>
+                          <p className="font-semibold text-purple-800 dark:text-cyan-300">
+                            ₱{item.price}
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-gray-600 dark:text-slate-400">Status:</p>
+                          {getStatusBadge(getItemStatus(item.quantity))}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="ml-4 flex flex-col gap-2">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="border border-purple-200 bg-purple-50/50 text-purple-700 transition-colors duration-300 hover:bg-purple-100 hover:text-purple-800 dark:border-slate-600 dark:bg-slate-700/50 dark:text-slate-300 dark:hover:bg-slate-600/70 dark:hover:text-white"
+                        onClick={() => handleEditClick(item as Item & { id?: string })}
+                      >
+                        <Edit className="mr-1 h-4 w-4" />
+                        Edit
+                      </Button>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+            ))
+          )}
+        </div>
 
         {/* Edit Item Dialog */}
         <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
-          <DialogContent
-            className={cn(
-              "sm:max-w-md",
-              theme === "dark" ? "border-slate-700 bg-slate-800" : "border-gray-200 bg-white",
-            )}
-          >
+          <DialogContent className="border-gray-200 bg-white sm:max-w-md dark:border-slate-700 dark:bg-slate-800">
             <DialogHeader>
-              <DialogTitle className={cn(theme === "dark" ? "text-white" : "text-gray-900")}>
-                Edit Item
+              <DialogTitle className="text-gray-900 dark:text-white">
+                I-edit ang Produkto
               </DialogTitle>
             </DialogHeader>
             <div className="space-y-4">
               <div>
-                <Label
-                  htmlFor="edit-name"
-                  className={cn(theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                >
+                <Label htmlFor="edit-name" className="text-gray-700 dark:text-slate-300">
                   Pangalan ng Produkto
                 </Label>
                 <Input
@@ -348,18 +206,11 @@ export default function InventoryPage() {
                   value={editForm.name}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, name: e.target.value }))}
                   placeholder="Pangalan ng produkto"
-                  className={cn(
-                    theme === "dark"
-                      ? "border-slate-600 bg-slate-700 text-white placeholder:text-slate-400"
-                      : "border-gray-300 bg-white text-gray-900 placeholder:text-gray-500",
-                  )}
+                  className="border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:placeholder:text-slate-400"
                 />
               </div>
               <div>
-                <Label
-                  htmlFor="edit-quantity"
-                  className={cn(theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                >
+                <Label htmlFor="edit-quantity" className="text-gray-700 dark:text-slate-300">
                   Dami
                 </Label>
                 <Input
@@ -373,18 +224,11 @@ export default function InventoryPage() {
                     }))
                   }
                   placeholder="Dami"
-                  className={cn(
-                    theme === "dark"
-                      ? "border-slate-600 bg-slate-700 text-white placeholder:text-slate-400"
-                      : "border-gray-300 bg-white text-gray-900 placeholder:text-gray-500",
-                  )}
+                  className="border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:placeholder:text-slate-400"
                 />
               </div>
               <div>
-                <Label
-                  htmlFor="edit-price"
-                  className={cn(theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                >
+                <Label htmlFor="edit-price" className="text-gray-700 dark:text-slate-300">
                   Presyo
                 </Label>
                 <Input
@@ -396,34 +240,20 @@ export default function InventoryPage() {
                     setEditForm((prev) => ({ ...prev, price: parseFloat(e.target.value) || 0 }))
                   }
                   placeholder="Presyo"
-                  className={cn(
-                    theme === "dark"
-                      ? "border-slate-600 bg-slate-700 text-white placeholder:text-slate-400"
-                      : "border-gray-300 bg-white text-gray-900 placeholder:text-gray-500",
-                  )}
+                  className="border-gray-300 bg-white text-gray-900 placeholder:text-gray-500 dark:border-slate-600 dark:bg-slate-700 dark:text-white dark:placeholder:text-slate-400"
                 />
               </div>
               <div className="flex gap-2 pt-4">
                 <Button
                   onClick={handleEditSave}
-                  className={cn(
-                    "flex-1 text-white",
-                    theme === "dark"
-                      ? "bg-purple-600 hover:bg-purple-700"
-                      : "bg-purple-500 hover:bg-purple-600",
-                  )}
+                  className="flex-1 bg-purple-500 text-white hover:bg-purple-600 dark:bg-purple-600 dark:hover:bg-purple-700"
                 >
                   I-save
                 </Button>
                 <Button
                   onClick={handleEditCancel}
                   variant="outline"
-                  className={cn(
-                    "flex-1",
-                    theme === "dark"
-                      ? "border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-600/70"
-                      : "border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100",
-                  )}
+                  className="flex-1 border-gray-300 bg-gray-50 text-gray-700 hover:bg-gray-100 dark:border-slate-600 dark:bg-slate-700/50 dark:text-slate-300 dark:hover:bg-slate-600/70"
                 >
                   Cancel
                 </Button>

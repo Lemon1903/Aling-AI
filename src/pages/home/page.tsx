@@ -1,6 +1,5 @@
-import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
+import { orderBy } from "firebase/firestore";
 import { AlertTriangle, Package, TrendingUp } from "lucide-react";
-import { useEffect, useState } from "react";
 
 import Header from "@/components/Header";
 import ActivityCard from "@/components/home/ActivityCard";
@@ -8,75 +7,50 @@ import type { StatisticCardProps } from "@/components/home/StatisticCard";
 import StatisticCard from "@/components/home/StatisticCard";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { db } from "@/lib/firebase";
-import type { AIPromptResponse } from "@/types/voice-command";
+import useRealtimeData from "@/hooks/useRealtimeData";
+import type { Item, Transaction } from "@/types/voice-command";
 
 function HomePage() {
-  const [recentCommands, setRecentCommands] = useState<AIPromptResponse[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [itemsCount, setItemsCount] = useState<number>();
-  const [soldCount, setSoldCount] = useState<number>();
-  const [lowAlertCount, setLowAlertCount] = useState<number>();
+  const {
+    data: transactions,
+    isLoading,
+    error,
+  } = useRealtimeData<Transaction>({
+    collectionName: "transactions",
+    queryConstraints: [orderBy("createdAt", "desc")],
+  });
+
+  const { data: items } = useRealtimeData<Item>({
+    collectionName: "items",
+  });
 
   const statistics: StatisticCardProps[] = [
     {
       title: "Kabuuang Items",
-      value: itemsCount,
+      value: items?.filter((item) => item.quantity > 0).length,
       Icon: Package,
       variant: "total",
     },
     {
       title: "Nabenta Ngayong Araw",
-      value: soldCount,
+      value: transactions?.reduce(
+        (total, transaction) =>
+          total +
+          (transaction.operation === "subtract"
+            ? transaction.items.reduce((sum, item) => sum + item.quantity, 0)
+            : 0),
+        0,
+      ),
       Icon: TrendingUp,
       variant: "salesToday",
     },
     {
       title: "Mauubos Na",
-      value: lowAlertCount,
+      value: items?.filter((item) => item.quantity < 6 && item.quantity > 0).length,
       Icon: AlertTriangle,
       variant: "alert",
     },
   ];
-
-  useEffect(() => {
-    const qTransaction = query(collection(db, "transactions"), orderBy("createdAt", "desc"));
-    const unsubscribeTransactions = onSnapshot(qTransaction, (snapshot) => {
-      setLoading(false);
-      setRecentCommands(
-        snapshot.docs.map((doc) => {
-          return doc.data() as AIPromptResponse;
-        }),
-      );
-      setSoldCount(
-        snapshot.docs.reduce((total, transaction) => {
-          const transactionData = transaction.data() as AIPromptResponse;
-          return (
-            total +
-            (transactionData.operation === "subtract"
-              ? transactionData.items.reduce((sum, item) => sum + item.quantity, 0)
-              : 0)
-          );
-        }, 0),
-      );
-    });
-
-    const qItems = query(collection(db, "items"));
-    const unsubscribeItems = onSnapshot(qItems, (snapshot) => {
-      setItemsCount(snapshot.docs.filter((doc) => doc.data().quantity).length);
-      setLowAlertCount(
-        snapshot.docs.filter((doc) => {
-          const data = doc.data();
-          return data.quantity < 6 && data.quantity > 0;
-        }).length,
-      );
-    });
-
-    return () => {
-      unsubscribeTransactions();
-      unsubscribeItems();
-    };
-  }, []);
 
   return (
     <div className="relative flex min-h-screen flex-col bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-slate-950 dark:text-white">
@@ -127,17 +101,21 @@ function HomePage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
-                  {loading ? (
+                  {isLoading ? (
                     <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400">
                       Naglo-load ng mga aktibidad...
                     </div>
-                  ) : recentCommands.length === 0 ? (
+                  ) : error ? (
+                    <div className="text-center text-red-500 max-md:text-sm dark:text-red-400">
+                      {error.message}
+                    </div>
+                  ) : transactions?.length === 0 ? (
                     <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400">
                       Walang kamakailang aktibidad
                     </div>
                   ) : (
                     <div className="space-y-3 overflow-y-auto lg:max-h-[320px]">
-                      {recentCommands.slice(0, 3).map((command, index) => (
+                      {transactions?.slice(0, 3).map((command, index) => (
                         <ActivityCard key={index} command={command} />
                       ))}
                     </div>
