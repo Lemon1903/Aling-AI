@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { db } from "@/lib/firebase";
@@ -14,8 +15,7 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { Mic } from "lucide-react";
-import { CancelButton } from "@/components/ui/cancel-button";
+import { Mic, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 function VoiceRecorder() {
@@ -50,6 +50,12 @@ function VoiceRecorder() {
     setIsListening(true);
     setVoiceError(null);
     await startRecording();
+  };
+
+  const handleCancelRecording = async () => {
+    setIsListening(false);
+    setVoiceError(null);
+    await stopRecording();
   };
 
   const handleStopAndProcess = async () => {
@@ -144,7 +150,7 @@ function VoiceRecorder() {
 
   return (
     <div className="order-1 flex flex-col items-center justify-center max-lg:mb-4 lg:order-2">
-      <div className="relative flex w-full flex-col items-center space-y-8">
+      <div className="relative flex w-full flex-col items-center gap-y-8">
         {/* Animated Voice Circle */}
         <div className="relative">
           {/* Outer glow ring */}
@@ -211,20 +217,18 @@ function VoiceRecorder() {
           </div>
         </div>
 
-        {/* Cancel Button (static, below mic, professional style) */}
-        {isListening && !isProcessing && (
-          <div className="z-10 mt-4 flex w-full justify-center">
-            <CancelButton
-              onClick={async (e) => {
-                e.stopPropagation();
-                setIsListening(false);
-                await stopRecording();
-              }}
-            />
-          </div>
-        )}
         {/* Location and Status */}
         <div className="space-y-2 text-center">
+          {/* Cancel Button (static, below mic, professional style) */}
+          {isListening && !isProcessing && (
+            <div className="z-10 mt-4 flex w-full justify-center">
+              <Button onClick={handleCancelRecording} variant="destructive">
+                <XCircle className="h-5 w-5 md:h-6 md:w-6" />
+                <span className="text-sm font-bold md:text-base">Cancel</span>
+              </Button>
+            </div>
+          )}
+
           <h2 className="text-xl font-bold text-gray-900 md:text-2xl dark:text-white">
             Parang tsismisan lang
           </h2>
