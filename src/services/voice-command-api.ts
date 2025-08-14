@@ -5,9 +5,6 @@ import type {
   VoiceCommandResult,
 } from "@/types/voice-command";
 
-const API_BASE_URL = "https://ai-tools.rev21labs.com/api/v1";
-const API_KEY = "NWRmMGU0NWItZjYyMy00YjYyLTkxMTYtZDBiOTBhMjNhZDQ0"; // Replace with your actual API key
-
 const DEFAULT_PROMPT = `Create a digital data based on this content passed. Make sure that I can use this in my table. Group every data by item. Add separate property named operation (if purchased by me ADD / if bought by customer SUBTRACT) alongside item key that depends on the verb (if not english translate to english). Example:
 
 {
@@ -78,10 +75,10 @@ export async function speechToText(audioBlob: Blob): Promise<SpeechToTextRespons
     cleanedMimeType: mimeType,
   });
 
-  const response = await fetch(`${API_BASE_URL}/speech/speech-to-text`, {
+  const response = await fetch(`${import.meta.env.VITE_AI_API_URL}/speech/speech-to-text`, {
     method: "POST",
     headers: {
-      "x-api-key": API_KEY,
+      "x-api-key": import.meta.env.VITE_AI_API_KEY,
     },
     body: formData,
   });
@@ -104,11 +101,11 @@ export async function textToStructuredData(text: string): Promise<AIPromptRespon
     expected_output: EXPECTED_OUTPUT,
   };
 
-  const response = await fetch(`${API_BASE_URL}/ai/prompt`, {
+  const response = await fetch(`${import.meta.env.VITE_AI_API_URL}/ai/prompt`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
-      "x-api-key": API_KEY,
+      "x-api-key": import.meta.env.VITE_AI_API_KEY,
     },
     body: JSON.stringify(request),
   });

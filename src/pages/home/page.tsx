@@ -52,8 +52,6 @@ function HomePage() {
     },
   ];
 
-  console.log("Home rendered")
-
   return (
     <div className="relative flex min-h-screen flex-col bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-slate-950 dark:text-white">
       <Header />
