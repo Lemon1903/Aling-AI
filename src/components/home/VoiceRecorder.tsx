@@ -119,26 +119,22 @@ function VoiceRecorder() {
                 quantity: newQuantity,
                 lastUpdated: serverTimestamp(),
               });
-              // if (newQuantity === 0) {
-              //   setItemsCount((prevCount) => {
-              //     return prevCount ? prevCount - 1 : prevCount;
-              //   });
-              // }
             }
-          } else {
-            // Item doesn't exist
-            if (voiceResult.operation === "add") {
-              // Create new item only if operation is ADD
-              await setDoc(itemDocRef, {
-                name: item.name,
-                quantity: item.quantity,
-                price: item.price,
-                createdAt: serverTimestamp(),
-                lastUpdated: serverTimestamp(),
-              });
-            }
-            // If operation is SUBTRACT and item doesn't exist, do nothing
+            return;
           }
+
+          // Item doesn't exist
+          if (voiceResult.operation === "add") {
+            // Create new item only if operation is ADD
+            await setDoc(itemDocRef, {
+              name: item.name,
+              quantity: item.quantity,
+              price: item.price,
+              createdAt: serverTimestamp(),
+              lastUpdated: serverTimestamp(),
+            });
+          }
+          // If operation is SUBTRACT and item doesn't exist, do nothing
         }
       }
     },

@@ -1,7 +1,6 @@
+import { db } from "@/lib/firebase";
 import { collection, FirestoreError, onSnapshot, query, QueryConstraint } from "firebase/firestore";
 import { useEffect, useState } from "react";
-
-import { db } from "@/lib/firebase";
 
 interface RealtimeDataProps {
   collectionName: string;
@@ -36,7 +35,7 @@ function useRealtimeData<T>({ collectionName, queryConstraints }: RealtimeDataPr
       },
     );
     return () => unsubscribe();
-  }, [collectionName, queryConstraints]);
+  }, []);
 
   return { data, isLoading, error };
 }

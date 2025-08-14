@@ -27,12 +27,14 @@ function HomePage() {
   const statistics: StatisticCardProps[] = [
     {
       title: "Kabuuang Items",
-      value: items?.filter((item) => item.quantity > 0).length,
-      Icon: Package,
       variant: "total",
+      Icon: Package,
+      value: items?.filter((item) => item.quantity > 0).length,
     },
     {
       title: "Nabenta Ngayong Araw",
+      variant: "salesToday",
+      Icon: TrendingUp,
       value: transactions?.reduce(
         (total, transaction) =>
           total +
@@ -41,16 +43,16 @@ function HomePage() {
             : 0),
         0,
       ),
-      Icon: TrendingUp,
-      variant: "salesToday",
     },
     {
       title: "Mauubos Na",
-      value: items?.filter((item) => item.quantity < 6 && item.quantity > 0).length,
-      Icon: AlertTriangle,
       variant: "alert",
+      Icon: AlertTriangle,
+      value: items?.filter((item) => item.quantity < 6 && item.quantity > 0).length,
     },
   ];
+
+  console.log("Home rendered")
 
   return (
     <div className="relative flex min-h-screen flex-col bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-slate-950 dark:text-white">
