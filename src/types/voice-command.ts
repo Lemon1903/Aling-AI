@@ -9,7 +9,7 @@ export interface Item {
 }
 
 export interface VoiceCommandResult {
-  operation: "ADD" | "SUBTRACT" | "string";
+  operation: "string";
   items: Item[];
 }
 
@@ -20,7 +20,7 @@ export interface AIPromptRequest {
 }
 
 export interface AIPromptResponse {
-  operation: "add" | "subtract";
+  operation: VoiceCommandOperation;
   items: Item[];
   transcribedText?: string; // Add optional field for the original transcribed text
 }
@@ -29,3 +29,5 @@ export interface Transaction extends AIPromptResponse {
   id: string;
   createdAt: Date;
 }
+
+export type VoiceCommandOperation = "add" | "subtract";

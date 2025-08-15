@@ -1,22 +1,14 @@
+import { useMutation } from "@tanstack/react-query";
+import { Mic, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
-import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
+import { addItem, addTransaction, getItem, updateItem } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import type { AIPromptResponse } from "@/types/voice-command";
-import { useMutation } from "@tanstack/react-query";
-import {
-  collection,
-  doc,
-  getDoc,
-  increment,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from "firebase/firestore";
-import { Mic, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
 
 function VoiceRecorder() {
   const [isListening, setIsListening] = useState(false);
@@ -66,15 +58,18 @@ function VoiceRecorder() {
       const audioBlob = await stopRecording();
       if (audioBlob) {
         const commandResult = await processVoiceCommand(audioBlob);
-        const modifiedItems = [];
-        for (const item of commandResult.items) {
-          const itemDoc = await getDoc(doc(db, "items", item.name));
-          modifiedItems.push({
-            ...item,
-            price: itemDoc.exists() ? itemDoc.data().price : item.price,
-          });
-        }
-        setVoiceResult({ ...commandResult, items: modifiedItems });
+        setVoiceResult({
+          ...commandResult,
+          items: await Promise.all(
+            commandResult.items.map(async (item) => {
+              const { item: foundItem } = await getItem(item.name);
+              return {
+                ...item,
+                price: foundItem ? foundItem.price : item.price,
+              };
+            }),
+          ),
+        });
       }
     } catch (err) {
       setVoiceError(err instanceof Error ? err.message : "Failed to process voice command");
@@ -85,57 +80,22 @@ function VoiceRecorder() {
 
   const saveMutation = useMutation({
     mutationFn: async () => {
-      if (voiceResult) {
-        console.log("Saving to database:", voiceResult);
-        setVoiceResult(null);
-
-        // Save transaction record
-        await setDoc(doc(collection(db, "transactions")), {
-          ...voiceResult,
-          createdAt: serverTimestamp(),
-        });
-
+      console.log("Saving to database:", voiceResult);
+      try {
+        await addTransaction(voiceResult);
         // Process each item in the voice result
-        for (const item of voiceResult.items) {
-          const itemDocRef = doc(db, "items", item.name);
-          const itemDoc = await getDoc(itemDocRef);
-
-          if (itemDoc.exists()) {
-            // Item exists - update quantity based on operation
-            const currentData = itemDoc.data();
-            const currentQuantity = currentData.quantity || 0;
-
-            if (voiceResult.operation === "add") {
-              // Add to inventory (restock)
-              await updateDoc(itemDocRef, {
-                quantity: increment(item.quantity),
-                price: item.price > 0 ? item.price : currentData.price,
-                lastUpdated: serverTimestamp(),
-              });
-            } else if (voiceResult.operation === "subtract") {
-              // Subtract from inventory (sale)
-              const newQuantity = Math.max(0, currentQuantity - item.quantity);
-              await updateDoc(itemDocRef, {
-                quantity: newQuantity,
-                lastUpdated: serverTimestamp(),
-              });
-            }
-            return;
+        voiceResult?.items.forEach(async (item) => {
+          try {
+            const updated = await updateItem(item, voiceResult.operation);
+            if (!updated) await addItem(item);
+          } catch (error) {
+            console.error("Error updating item:", error);
           }
-
-          // Item doesn't exist
-          if (voiceResult.operation === "add") {
-            // Create new item only if operation is ADD
-            await setDoc(itemDocRef, {
-              name: item.name,
-              quantity: item.quantity,
-              price: item.price,
-              createdAt: serverTimestamp(),
-              lastUpdated: serverTimestamp(),
-            });
-          }
-          // If operation is SUBTRACT and item doesn't exist, do nothing
-        }
+        });
+      } catch (error) {
+        console.error("Error saving voice result:", error);
+      } finally {
+        setVoiceResult(null);
       }
     },
   });
