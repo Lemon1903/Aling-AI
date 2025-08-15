@@ -6,11 +6,13 @@ import ActivityCard from "@/components/home/ActivityCard";
 import type { StatisticCardProps } from "@/components/home/StatisticCard";
 import StatisticCard from "@/components/home/StatisticCard";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
+import { useLiveMode } from "@/contexts/live/hooks";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import type { Item, Transaction } from "@/types/voice-command";
 
 function HomePage() {
+  const { isLive, setIsLive } = useLiveMode();
   const {
     data: transactions,
     isLoading,
@@ -56,10 +58,32 @@ function HomePage() {
     <div className="relative flex min-h-screen flex-col bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-slate-950 dark:text-white">
       <Header />
 
+      {/* Live Mode Banner Example */}
+      <div className="pointer-events-none fixed top-0 left-0 z-50 flex w-full justify-center">
+        <div
+          className={
+            isLive
+              ? "pointer-events-auto mt-2 rounded-lg bg-green-600 px-4 py-2 font-semibold text-white shadow-lg"
+              : "pointer-events-auto mt-2 rounded-lg bg-gray-300 px-4 py-2 font-semibold text-gray-700 shadow"
+          }
+        >
+          Live Mode: {isLive ? "ON" : "OFF"}
+          <button
+            className="ml-4 rounded border border-white/30 bg-white/20 px-3 py-1 text-xs font-bold text-inherit transition hover:bg-white/40"
+            onClick={() => setIsLive(!isLive)}
+          >
+            Toggle
+          </button>
+        </div>
+      </div>
+
       {/* Main Content - Responsive Layout */}
       <main className="flex flex-1 items-center justify-center px-6 pb-32">
         <div className="w-full max-w-7xl">
           {/* Desktop Layout - 3 Columns */}
+          {isLive && (
+            <div className="mt-4 text-center text-lg font-bold text-green-600">You are LIVE!</div>
+          )}
           <div className="grid gap-4 lg:grid-cols-3 lg:gap-8">
             {/* Left Column - Stats Cards */}
             <div className="order-2 space-y-6 lg:order-1">
@@ -70,7 +94,6 @@ function HomePage() {
               </div>
             </div>
 
-            {/* Middle Column - Voice Visualizer */}
             <VoiceRecorder />
 
             {/* Right Column - Date and Activities */}

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useTheme } from "@/contexts/theme-context";
+import { useLiveMode } from "@/contexts/live/hooks";
 import { db } from "@/lib/firebase";
 import {
   // analyzeSalesDataWithCustomTransactions,
@@ -88,6 +89,7 @@ const calculateSalesData = (transactions: Transaction[]) => {
 // const salesData = calculateSalesData();
 
 export default function InsightsPage() {
+  const { isLive, setIsLive } = useLiveMode();
   const { theme } = useTheme();
   const [aiAnalysis, setAiAnalysis] = useState<any>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
