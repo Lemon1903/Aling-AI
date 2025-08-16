@@ -77,8 +77,8 @@ export interface StatisticCardProps {
 
 function StatisticCard({ Icon, value, title, variant }: StatisticCardProps) {
   return (
-    <Card className={cardVariant({ variant })}>
-      <CardContent className="p-3 text-center lg:p-4">
+    <Card className={`${cardVariant({ variant })} lg:h-full lg:flex lg:flex-col`}>
+      <CardContent className="p-3 text-center lg:p-4 lg:flex lg:flex-col lg:justify-center lg:flex-1">
         <Icon className={iconVariant({ variant })} />
         <div className={valueVariant({ variant })}>{value ?? "--"}</div>
         <div className={labelVariant({ variant })}>{title}</div>

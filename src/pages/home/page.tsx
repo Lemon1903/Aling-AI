@@ -1,5 +1,5 @@
 import { orderBy } from "firebase/firestore";
-import { AlertTriangle, Package, TrendingUp } from "lucide-react";
+import { AlertTriangle, Clock, Package, TrendingUp } from "lucide-react";
 
 import Header from "@/components/Header";
 import ActivityCard from "@/components/home/ActivityCard";
@@ -160,12 +160,14 @@ function HomePage() {
         ) : (
           /* Normal Mode Layout */
           <div className="w-full max-w-7xl">
-            <div className="grid gap-4 lg:grid-cols-3 lg:gap-8">
+            <div className="grid gap-4 lg:grid-cols-3 lg:gap-8 lg:items-stretch lg:min-h-[600px]">
               {/* Left Column - Stats Cards */}
-              <div className="order-2 space-y-6 lg:order-1">
-                <div className="grid grid-cols-3 gap-4 lg:grid-cols-1">
+              <div className="order-2 flex flex-col lg:order-1 lg:h-full">
+                <div className="grid grid-cols-3 gap-1 lg:grid-cols-1 lg:flex lg:flex-col lg:flex-1 lg:space-y-4">
                   {statistics.map((stat) => (
-                    <StatisticCard key={stat.title} {...stat} />
+                    <div key={stat.title} className="lg:flex-1">
+                      <StatisticCard {...stat} />
+                    </div>
                   ))}
                 </div>
               </div>
@@ -174,7 +176,7 @@ function HomePage() {
               <VoiceRecorder />
 
               {/* Right Column - Date and Activities */}
-              <div className="order-3 space-y-4">
+              <div className="order-3 flex flex-col space-y-4 lg:h-full">
                 {/* Date Card */}
                 <Card className={cardBaseStyles}>
                   <CardContent className="p-4 text-center md:p-6">
@@ -194,27 +196,28 @@ function HomePage() {
                 </Card>
 
                 {/* Activities Panel */}
-                <Card className={cardBaseStyles}>
-                  <CardHeader>
+                <Card className={`${cardBaseStyles} flex-1 lg:flex lg:flex-col`}>
+                  <CardHeader className="lg:flex-shrink-0">
                     <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white">
-                      ⭐ Kamakailang Aktibidad
+                      <Clock className="h-5 w-5" />
+                      Kamakailang Aktibidad
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="lg:flex-1 lg:flex lg:flex-col lg:min-h-0">
                     {isLoading ? (
-                      <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400">
+                      <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400 lg:flex lg:items-center lg:justify-center lg:flex-1">
                         Naglo-load ng mga aktibidad...
                       </div>
                     ) : error ? (
-                      <div className="text-center text-red-500 max-md:text-sm dark:text-red-400">
+                      <div className="text-center text-red-500 max-md:text-sm dark:text-red-400 lg:flex lg:items-center lg:justify-center lg:flex-1">
                         {error.message}
                       </div>
                     ) : transactions?.length === 0 ? (
-                      <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400">
+                      <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400 lg:flex lg:items-center lg:justify-center lg:flex-1">
                         Walang kamakailang aktibidad
                       </div>
                     ) : (
-                      <div className="space-y-3 overflow-y-auto lg:max-h-[320px]">
+                      <div className="space-y-3 overflow-y-auto lg:flex-1 lg:max-h-none">
                         {transactions?.slice(0, 3).map((command, index) => (
                           <ActivityCard key={index} command={command} />
                         ))}
