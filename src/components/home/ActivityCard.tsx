@@ -1,9 +1,9 @@
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import type { AIPromptResponse } from "@/types/voice-command";
+import type { VoiceCommandOutput } from "@/types/voice-command";
 
 interface ActivityCardProps {
-  command: AIPromptResponse;
+  command: VoiceCommandOutput;
 }
 
 function ActivityCard({ command }: ActivityCardProps) {

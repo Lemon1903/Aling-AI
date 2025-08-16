@@ -8,12 +8,12 @@ import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { cn } from "@/lib/utils";
 import { addItem, addTransaction, getItem, updateItem } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
-import type { AIPromptResponse } from "@/types/voice-command";
+import type { VoiceCommandOutput } from "@/types/voice-command";
 
 function VoiceRecorder() {
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [voiceResult, setVoiceResult] = useState<AIPromptResponse | null>(null);
+  const [voiceResult, setVoiceResult] = useState<VoiceCommandOutput | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [amplitude, setAmplitude] = useState(0.3);
   const { startRecording, stopRecording, error: recordingError } = useVoiceRecording();

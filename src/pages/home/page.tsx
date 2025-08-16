@@ -3,10 +3,12 @@ import { AlertTriangle, Package, TrendingUp } from "lucide-react";
 
 import Header from "@/components/Header";
 import ActivityCard from "@/components/home/ActivityCard";
+import BulkActionDialog from "@/components/home/BulkActionDialog";
 import type { StatisticCardProps } from "@/components/home/StatisticCard";
 import StatisticCard from "@/components/home/StatisticCard";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import BulkActionProvider from "@/contexts/bulk-action-context";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import type { Item, Transaction } from "@/types/voice-command";
 
@@ -68,6 +70,9 @@ function HomePage() {
                   <StatisticCard key={stat.title} {...stat} />
                 ))}
               </div>
+              <BulkActionProvider>
+                <BulkActionDialog />
+              </BulkActionProvider>
             </div>
 
             {/* Middle Column - Voice Visualizer */}

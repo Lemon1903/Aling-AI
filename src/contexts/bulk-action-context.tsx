@@ -1,0 +1,95 @@
+import { processDocumentsScan } from "@/services/document-scanner-api";
+import type { ItemData } from "@/types/global";
+import React, { createContext, useState, type ReactNode } from "react";
+
+type DialogStep = "upload" | "results";
+
+interface BulkActionState {
+  uploadedFiles: File[];
+  scanResults: ItemData[];
+  currentStep: DialogStep;
+  isProcessing: boolean;
+}
+
+interface BulkActionActions {
+  handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  handleScanDocument: () => Promise<void>;
+  handleRescan: () => void;
+  resetDialog: () => void;
+  removeFile: (index: number) => void;
+}
+
+const BulkActionContext = createContext<(BulkActionState & BulkActionActions) | null>(null);
+
+function BulkActionProvider({ children }: { children: ReactNode }) {
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
+  const [scanResults, setScanResults] = useState<ItemData[]>([]);
+  const [currentStep, setCurrentStep] = useState<DialogStep>("upload");
+
+  const handleRescan = () => {
+    setScanResults([]);
+    setCurrentStep("upload");
+  };
+
+  const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (files) {
+      const newFiles = Array.from(files);
+      setUploadedFiles((prev) => [...prev, ...newFiles]);
+    }
+  };
+
+  const handleScanDocument = async () => {
+    console.log("Files uploaded:", uploadedFiles);
+    setIsProcessing(true);
+    try {
+      const scanResults = await processDocumentsScan(uploadedFiles);
+      setScanResults(scanResults);
+      setCurrentStep("results");
+    } catch (error) {
+      console.error("Error scanning documents:", error);
+    } finally {
+      setIsProcessing(false);
+    }
+  };
+
+  const removeFile = (index: number) => {
+    setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const resetDialog = () => {
+    setUploadedFiles([]);
+    setScanResults([]);
+    setCurrentStep("upload");
+    setIsProcessing(false);
+  };
+
+  return (
+    <BulkActionContext.Provider
+      value={{
+        uploadedFiles,
+        scanResults,
+        currentStep,
+        isProcessing,
+        handleRescan,
+        resetDialog,
+        removeFile,
+        handleFileUpload,
+        handleScanDocument,
+      }}
+    >
+      {children}
+    </BulkActionContext.Provider>
+  );
+}
+
+export function useBulkAction() {
+  const context = React.useContext(BulkActionContext);
+  if (!context) {
+    throw new Error("useBulkAction must be used within a BulkActionProvider");
+  }
+  return context;
+}
+
+export default BulkActionProvider;

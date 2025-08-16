@@ -8,24 +8,16 @@ export interface Item {
   price: number;
 }
 
-export interface VoiceCommandResult {
-  operation: "string";
-  items: Item[];
-}
-
-export interface AIPromptRequest {
-  prompt: string;
-  content: string;
-  expected_output: VoiceCommandResult;
-}
-
-export interface AIPromptResponse {
+export interface VoiceCommandExpectedOutput {
   operation: VoiceCommandOperation;
   items: Item[];
-  transcribedText?: string; // Add optional field for the original transcribed text
 }
 
-export interface Transaction extends AIPromptResponse {
+export interface VoiceCommandOutput extends VoiceCommandExpectedOutput {
+  transcribedText: string;
+}
+
+export interface Transaction extends VoiceCommandOutput {
   id: string;
   createdAt: Date;
 }

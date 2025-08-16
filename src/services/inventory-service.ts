@@ -1,18 +1,18 @@
 import {
-  addDoc,
-  collection,
-  getDocs,
-  increment,
-  query,
-  serverTimestamp,
-  updateDoc,
-  where,
+    addDoc,
+    collection,
+    getDocs,
+    increment,
+    query,
+    serverTimestamp,
+    updateDoc,
+    where,
 } from "firebase/firestore";
 
 import { db } from "@/lib/firebase";
-import type { AIPromptResponse, Item, VoiceCommandOperation } from "@/types/voice-command";
+import type { Item, VoiceCommandOperation, VoiceCommandOutput } from "@/types/voice-command";
 
-export async function addTransaction(voiceResult: AIPromptResponse | null) {
+export async function addTransaction(voiceResult: VoiceCommandOutput | null) {
   if (!voiceResult) {
     throw new Error("Voice result is required to add a transaction.");
   }
