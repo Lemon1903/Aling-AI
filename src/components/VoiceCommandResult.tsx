@@ -1,8 +1,8 @@
-import type { AIPromptResponse } from "@/types/voice-command";
+import type { VoiceCommandOutput } from "@/types/voice-command";
 import { CheckCircle, Package, ShoppingCart, XCircle } from "lucide-react";
 
 interface VoiceCommandResultProps {
-  result: AIPromptResponse;
+  result: VoiceCommandOutput;
   isPending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
@@ -24,7 +24,9 @@ export function VoiceCommandResult({
         ) : (
           <ShoppingCart className="h-6 w-6 text-blue-600" />
         )}
-        <h3 className="text-lg font-semibold dark:text-black">{isAddOperation ? "Restock Items" : "Items Sold"}</h3>
+        <h3 className="text-lg font-semibold dark:text-black">
+          {isAddOperation ? "Restock Items" : "Items Sold"}
+        </h3>
       </div>
 
       <div className="mb-6 space-y-3">

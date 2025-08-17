@@ -1,11 +1,13 @@
+import { SAMPLE_ITEM_DATA } from "@/lib/constants";
+import { textToStructuredData } from "@/services/custom-prompt-api";
 import type {
-  AIPromptRequest,
-  AIPromptResponse,
   SpeechToTextResponse,
-  VoiceCommandResult,
+  VoiceCommandExpectedOutput,
+  VoiceCommandOutput,
 } from "@/types/voice-command";
 
-const DEFAULT_PROMPT = `Create a digital data based on this content passed. Make sure that I can use this in my table. Group every data by item. Add separate property named operation (if purchased by me ADD / if bought by customer SUBTRACT) alongside item key that depends on the verb (if not english translate to english). Example:
+const PROMPT = `
+Create a digital data based on this content passed. Make sure that I can use this in my table. Group every data by item. Add separate property named operation (if purchased by me ADD / if bought by customer SUBTRACT) alongside item key that depends on the verb (if not english translate to english). Example:
 
 {
   "operation": "subtract",
@@ -13,30 +15,37 @@ const DEFAULT_PROMPT = `Create a digital data based on this content passed. Make
     {
       "name": "itlog",
       "quantity": 6,
-      "price": 0
+      "price": 0,
+      "brand": null,
+      "category": "Other",
+      "variant": "regular",
+      "size": "large",
     },
     {
       "name": "tuyo",
       "quantity": 2,
-      "price": 0
+      "price": 0,
+      "brand": null,
+      "category": "Other",
+      "variant": "regular",
+      "size": "large",
     },
     {
       "name": "Tang juice",
       "quantity": 1,
-      "price": 0
+      "price": 0,
+      "brand": "Tang",
+      "category": "Powdered Drinks",
+      "variant": "Orange",
+      "size": "20g",
     }
   ]
-}`;
+}
+`;
 
-const EXPECTED_OUTPUT: VoiceCommandResult = {
-  operation: "string",
-  items: [
-    {
-      name: "string",
-      quantity: 0,
-      price: 0,
-    },
-  ],
+const EXPECTED_OUTPUT: VoiceCommandExpectedOutput = {
+  operation: "add",
+  items: [SAMPLE_ITEM_DATA],
 };
 
 export async function speechToText(audioBlob: Blob): Promise<SpeechToTextResponse> {
@@ -94,36 +103,13 @@ export async function speechToText(audioBlob: Blob): Promise<SpeechToTextRespons
   return response.json();
 }
 
-export async function textToStructuredData(text: string): Promise<AIPromptResponse> {
-  const request: AIPromptRequest = {
-    prompt: DEFAULT_PROMPT,
-    content: text,
-    expected_output: EXPECTED_OUTPUT,
-  };
-
-  const response = await fetch(`${import.meta.env.VITE_AI_API_URL}/ai/prompt`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": import.meta.env.VITE_AI_API_KEY,
-    },
-    body: JSON.stringify(request),
-  });
-
-  if (!response.ok) {
-    throw new Error(`AI prompt failed: ${response.statusText}`);
-  }
-
-  return response.json();
-}
-
-export async function processVoiceCommand(audioBlob: Blob): Promise<AIPromptResponse> {
+export async function processVoiceCommand(audioBlob: Blob): Promise<VoiceCommandOutput> {
   try {
     // Step 1: Convert speech to text
     const speechResult = await speechToText(audioBlob);
 
     // Step 2: Convert text to structured data
-    const structuredData = await textToStructuredData(speechResult.text);
+    const structuredData = await textToStructuredData(PROMPT, speechResult.text, EXPECTED_OUTPUT);
 
     // Step 3: Add the transcribed text to the response
     return {

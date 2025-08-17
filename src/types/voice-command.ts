@@ -1,33 +1,16 @@
+import type { ItemInput } from "@/types/global";
+
 export interface SpeechToTextResponse {
   text: string;
 }
 
-export interface Item {
-  name: string;
-  quantity: number;
-  price: number;
-}
-
-export interface VoiceCommandResult {
-  operation: "string";
-  items: Item[];
-}
-
-export interface AIPromptRequest {
-  prompt: string;
-  content: string;
-  expected_output: VoiceCommandResult;
-}
-
-export interface AIPromptResponse {
+export interface VoiceCommandExpectedOutput {
   operation: VoiceCommandOperation;
-  items: Item[];
-  transcribedText?: string; // Add optional field for the original transcribed text
+  items: ItemInput[];
 }
 
-export interface Transaction extends AIPromptResponse {
-  id: string;
-  createdAt: Date;
+export interface VoiceCommandOutput extends VoiceCommandExpectedOutput {
+  transcribedText?: string;
 }
 
 export type VoiceCommandOperation = "add" | "subtract";

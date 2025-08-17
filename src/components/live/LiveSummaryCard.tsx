@@ -1,25 +1,24 @@
 import {
-  Brain,
+  AlertTriangle,
+  DollarSign,
   Eye,
+  Package,
+  TrendingUp,
   Users,
   Zap,
-  TrendingUp,
-  Package,
-  DollarSign,
-  AlertTriangle,
   X,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { Button } from "@/components/ui/button";
-import type { Item, Transaction } from "@/types/voice-command";
 
-interface LiveStats {
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+
+export interface LiveStats {
   totalMined: number;
   totalAudience: number;
   totalViews: number;
   aiInsights: string;
   totalProfit: number;
+  todayProfit: number;
   todaySales: number;
   totalStock: number;
   outOfStock: number;
@@ -27,41 +26,16 @@ interface LiveStats {
 
 interface LiveSummaryCardProps {
   liveStats: LiveStats;
-  cardBaseStyles: string;
-  minedItems: Item[];
-  transactions: Transaction[];
   onToggleLive?: () => void;
 }
 
 export function LiveSummaryCard({
   liveStats,
-  cardBaseStyles,
-  minedItems,
-  transactions,
   onToggleLive,
 }: LiveSummaryCardProps) {
-  // Calculate today's profit from transactions
-  const todayProfit =
-    transactions
-      ?.filter((transaction) => {
-        const today = new Date();
-        const transactionDate =
-          transaction.createdAt instanceof Date
-            ? transaction.createdAt
-            : new Date(transaction.createdAt);
-        return transactionDate.toDateString() === today.toDateString();
-      })
-      .reduce((total, transaction) => {
-        if (transaction.operation === "subtract") {
-          return (
-            total + transaction.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
-          );
-        }
-        return total;
-      }, 0) || 0;
 
   return (
-    <Card className={cardBaseStyles}>
+    <Card>
       <CardHeader>
         <div className="flex items-center justify-between">
           <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
@@ -130,7 +104,7 @@ export function LiveSummaryCard({
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-600 dark:text-gray-400">Today's Profit:</span>
             <span className="flex items-center gap-1 font-semibold text-green-600 dark:text-green-400">
-              <DollarSign className="h-4 w-4" />₱{todayProfit.toFixed(2)}
+              <DollarSign className="h-4 w-4" />₱{liveStats.todayProfit.toFixed(2)}
             </span>
           </div>
         </div>

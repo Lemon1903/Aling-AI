@@ -1,0 +1,25 @@
+import { type FirestoreDataConverter } from "firebase/firestore";
+
+import type { Item } from "@/types/global";
+
+export const itemConverter: FirestoreDataConverter<Item> = {
+  toFirestore(item) {
+    return item;
+  },
+
+  fromFirestore(snapshot, options): Item {
+    const data = snapshot.data(options);
+    return {
+      id: snapshot.id,
+      name: data.name,
+      quantity: data.quantity,
+      price: data.price,
+      brand: data.brand,
+      category: data.category,
+      variant: data.variant,
+      size: data.size,
+      createdAt: data.createdAt.toDate(),
+      lastUpdated: data.lastUpdated.toDate(),
+    };
+  },
+};

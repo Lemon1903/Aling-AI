@@ -1,13 +1,13 @@
 import { Badge } from "@/components/ui/badge";
 import { ShoppingCart, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { Transaction } from "@/types/voice-command";
+import type { Transaction } from "@/types/global";
 
 interface ActivityCardProps {
-  command: Transaction;
+  transaction: Transaction;
 }
 
-function ActivityCard({ command }: ActivityCardProps) {
+function ActivityCard({transaction }: ActivityCardProps) {
   // Format timestamp
   const formatTime = (timestamp: any) => {
     const date = timestamp instanceof Date ? timestamp : new Date(timestamp);
@@ -24,12 +24,12 @@ function ActivityCard({ command }: ActivityCardProps) {
       <div
         className={cn(
           "flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full flex-shrink-0",
-          command.operation === "add"
+          transaction.operation === "add"
             ? "bg-purple-500"
             : "bg-green-500",
         )}
       >
-        {command.operation === "add" ? (
+        {transaction.operation === "add" ? (
           <Package className="h-4 w-4 md:h-5 md:w-5 text-white" />
         ) : (
           <ShoppingCart className="h-4 w-4 md:h-5 md:w-5 text-white" />
@@ -43,33 +43,33 @@ function ActivityCard({ command }: ActivityCardProps) {
           <Badge
             className={cn(
               "text-xs px-1.5 py-0.5 h-4 md:h-5",
-              command.operation === "add"
+              transaction.operation === "add"
                 ? "bg-purple-100 text-purple-800 border-purple-200 dark:bg-purple-500/20 dark:text-purple-300 dark:border-purple-500/30"
                 : "bg-green-100 text-green-800 border-green-200 dark:bg-green-500/20 dark:text-green-300 dark:border-green-500/30",
             )}
           >
-            {command.operation === "add" ? "Restock" : "Sold"}
+            {transaction.operation === "add" ? "Restock" : "Sold"}
           </Badge>
         </div>
         
         {/* Transaction Details */}
         <p className="text-xs md:text-sm font-medium text-gray-900 dark:text-white mb-1 truncate">
-          {command.items.map((item, itemIndex) => (
+          {transaction.items.map((item, itemIndex) => (
             <span key={itemIndex}>
               {item.quantity}x {item.name} - ₱{(item.price * item.quantity).toFixed(2)}
-              {itemIndex < command.items.length - 1 ? ", " : ""}
+              {itemIndex < transaction.items.length - 1 ? ", " : ""}
             </span>
           ))}
         </p>
 
         {/* Transcribed Text */}
         <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 line-clamp-1">
-          "{command.transcribedText || "No transcription available"}"
+          "{transaction.transcribedText || "No transcription available"}"
         </p>
 
         {/* Timestamp */}
         <p className="text-xs text-gray-400 dark:text-gray-500">
-          {formatTime(command.createdAt)}
+          {formatTime(transaction.createdAt)}
         </p>
       </div>
     </div>
