@@ -1,4 +1,5 @@
 import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 import { cva } from "class-variance-authority";
 import type { LucideProps } from "lucide-react";
@@ -16,9 +17,9 @@ const cardVariant = cva<StatisticVariantConfig>(
   {
     variants: {
       variant: {
-        total: "border-purple-200 bg-white/70 dark:border-purple-500/20 dark:bg-slate-800/50",
-        salesToday: "border-cyan-200 bg-white/70 dark:border-cyan-500/20 dark:bg-slate-800/50",
-        alert: "border-red-200 bg-white/70 dark:border-red-500/20 dark:bg-slate-800/50",
+        total: "border-purple-200 dark:border-purple-500/20",
+        salesToday: "border-cyan-200 dark:border-cyan-500/20",
+        alert: "border-red-200 dark:border-red-500/20",
       },
     },
     defaultVariants: {
@@ -73,12 +74,13 @@ export interface StatisticCardProps {
   >;
   value?: number;
   variant: keyof StatisticVariantConfig["variant"];
+  className?: string;
 }
 
-function StatisticCard({ Icon, value, title, variant }: StatisticCardProps) {
+function StatisticCard({ Icon, value, title, variant, className }: StatisticCardProps) {
   return (
-    <Card className={`${cardVariant({ variant })} lg:h-full lg:flex lg:flex-col`}>
-      <CardContent className="p-3 text-center lg:p-4 lg:flex lg:flex-col lg:justify-center lg:flex-1">
+    <Card className={cn("lg:grid lg:h-full", cardVariant({ variant }), className)}>
+      <CardContent className="p-3 text-center lg:flex lg:flex-col lg:justify-center lg:p-4">
         <Icon className={iconVariant({ variant })} />
         <div className={valueVariant({ variant })}>{value ?? "--"}</div>
         <div className={labelVariant({ variant })}>{title}</div>

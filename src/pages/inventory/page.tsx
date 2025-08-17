@@ -12,10 +12,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useLiveMode } from "@/contexts/live/hooks";
+import { itemConverter } from "@/converters/item-converter";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
-import type { Item } from "@/types/voice-command";
+import type { Item } from "@/types/global";
 
 export default function InventoryPage() {
   const { isLive, setIsLive } = useLiveMode();
@@ -33,6 +34,7 @@ export default function InventoryPage() {
     error,
   } = useRealtimeData<Item>({
     collectionName: "items",
+    converter: itemConverter,
   });
 
   const handleEditClick = (item: Item & { id?: string }) => {
