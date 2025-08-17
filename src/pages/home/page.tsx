@@ -1,19 +1,18 @@
 import Header from "@/components/Header";
 import { useLiveMode } from "@/contexts/live/hooks";
-import { cn } from "@/lib/utils";
 import Live from "@/pages/home/live";
 import Main from "@/pages/home/main";
 
 function HomePage() {
-  const { isLive, setIsLive } = useLiveMode();
+  const { isLive } = useLiveMode();
 
   return (
     <div className="relative flex min-h-screen flex-col bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-slate-950 dark:text-white">
       <Header />
 
       {/* Main Content */}
-      <main className="flex flex-1 items-center justify-center px-6 pb-32">
-        <div className="w-full max-w-7xl">{isLive ? <Live /> : <Main />}</div>
+      <main className="flex flex-1 items-start justify-center px-2 sm:px-3 md:px-4 lg:px-6 pb-20 sm:pb-24 md:pb-32 pt-4 sm:pt-6">
+        <div className="w-full max-w-sm sm:max-w-2xl md:max-w-4xl lg:max-w-6xl xl:max-w-7xl">{isLive ? <Live /> : <Main />}</div>
       </main>
     </div>
   );

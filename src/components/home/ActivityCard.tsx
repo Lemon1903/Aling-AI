@@ -19,11 +19,11 @@ function ActivityCard({transaction }: ActivityCardProps) {
   };
 
   return (
-    <div className="flex items-start gap-2 md:gap-2.5 p-2 md:p-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors duration-200">
+    <div className="flex w-full items-start gap-1.5 sm:gap-2 md:gap-2.5 p-1.5 sm:p-2 md:p-2.5 rounded-lg hover:bg-gray-50 dark:hover:bg-slate-800/50 transition-colors duration-200">
       {/* Circular Icon */}
       <div
         className={cn(
-          "flex items-center justify-center w-8 h-8 md:w-10 md:h-10 rounded-full flex-shrink-0",
+          "flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 rounded-full flex-shrink-0",
           transaction.operation === "add"
             ? "bg-purple-500"
             : "bg-green-500",
@@ -39,7 +39,7 @@ function ActivityCard({transaction }: ActivityCardProps) {
       {/* Content */}
       <div className="flex-1 min-w-0">
         {/* Badge and Main Text */}
-        <div className="flex items-center gap-2 mb-1">
+        <div className="flex items-center gap-1.5 sm:gap-2 mb-0.5 sm:mb-1">
           <Badge
             className={cn(
               "text-xs px-1.5 py-0.5 h-4 md:h-5",
@@ -53,7 +53,7 @@ function ActivityCard({transaction }: ActivityCardProps) {
         </div>
         
         {/* Transaction Details */}
-        <p className="text-xs md:text-sm font-medium text-gray-900 dark:text-white mb-1 truncate">
+        <p className="text-xs sm:text-sm font-medium text-gray-900 dark:text-white mb-0.5 sm:mb-1 truncate">
           {transaction.items.map((item, itemIndex) => (
             <span key={itemIndex}>
               {item.quantity}x {item.name} - ₱{(item.price * item.quantity).toFixed(2)}
@@ -63,7 +63,7 @@ function ActivityCard({transaction }: ActivityCardProps) {
         </p>
 
         {/* Transcribed Text */}
-        <p className="text-xs text-gray-500 dark:text-gray-400 mb-1 line-clamp-1">
+        <p className="text-xs text-gray-500 dark:text-gray-400 mb-0.5 sm:mb-1 line-clamp-1">
           "{transaction.transcribedText || "No transcription available"}"
         </p>
 
