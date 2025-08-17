@@ -6,16 +6,22 @@ import FloatingNav from "@/components/FloatingNav";
 import HomePage from "@/pages/home/page";
 import InsightsPage from "@/pages/insights/page";
 import InventoryPage from "@/pages/inventory/page";
+import TextToSpeechTest from "@/components/TextToSpeechTest";
+import { LiveModeProvider } from "./contexts/live/LiveMode";
 
 export default function App() {
   return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<HomePage />} />
-        <Route path="/inventory" element={<InventoryPage />} />
-        <Route path="/insights" element={<InsightsPage />} />
-      </Routes>
-      <FloatingNav />
-    </Router>
+    <LiveModeProvider>
+      <Router>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/inventory" element={<InventoryPage />} />
+          <Route path="/insights" element={<InsightsPage />} />
+          {/* Sample only below heheh for test,  */}
+          <Route path="/tts-test" element={<TextToSpeechTest />} />
+        </Routes>
+        <FloatingNav />
+      </Router>
+    </LiveModeProvider>
   );
 }

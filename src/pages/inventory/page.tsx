@@ -11,12 +11,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useLiveMode } from "@/contexts/live/hooks";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import { db } from "@/lib/firebase";
 import { cn } from "@/lib/utils";
 import type { Item } from "@/types/voice-command";
 
 export default function InventoryPage() {
+  const { isLive, setIsLive } = useLiveMode();
   const [editingItem, setEditingItem] = useState<(Item & { id?: string }) | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState({
