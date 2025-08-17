@@ -1,6 +1,6 @@
 "use client";
 
-import { Brain, Radio, Target, TrendingUp, Users, Zap } from "lucide-react";
+import { Brain, Radio, TrendingUp, Users, Zap } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,6 @@ function Live({ theme }: LiveProps) {
       viewers: 87,
       sales: 23,
       revenue: 12450.5,
-      engagement: 78.5,
     },
     {
       date: "2025-08-15",
@@ -25,7 +24,6 @@ function Live({ theme }: LiveProps) {
       viewers: 65,
       sales: 18,
       revenue: 9320.75,
-      engagement: 65.2,
     },
     {
       date: "2025-08-14",
@@ -33,7 +31,6 @@ function Live({ theme }: LiveProps) {
       viewers: 102,
       sales: 31,
       revenue: 18750.25,
-      engagement: 82.1,
     },
   ];
 
@@ -46,7 +43,7 @@ function Live({ theme }: LiveProps) {
   return (
     <div className="space-y-6">
       {/* Live Performance Metrics */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card
           className={cn(
             "border-2 border-[var(--color-insights-red-border-light)]",
@@ -166,50 +163,6 @@ function Live({ theme }: LiveProps) {
             </div>
           </CardContent>
         </Card>
-
-        <Card
-          className={cn(
-            "border-2 border-[var(--color-insights-purple-border-light)]",
-            theme === "dark"
-              ? "bg-[var(--color-insights-purple-bg-dark)]/30"
-              : "bg-[var(--color-insights-purple-bg-light)]",
-          )}
-        >
-          <CardContent className="p-4 text-center">
-            <Target
-              className={cn(
-                "mx-auto mb-2 h-8 w-8",
-                theme === "dark"
-                  ? "text-[var(--color-insights-purple-dark)]"
-                  : "text-[var(--color-insights-purple-light)]",
-              )}
-            />
-            <div
-              className={cn(
-                "text-2xl font-bold",
-                theme === "dark"
-                  ? "text-[var(--color-insights-purple-text-dark)]"
-                  : "text-[var(--color-insights-purple-text-light)]",
-              )}
-            >
-              {(
-                liveSessionsData.reduce((sum, session) => sum + session.engagement, 0) /
-                liveSessionsData.length
-              ).toFixed(1)}
-              %
-            </div>
-            <div
-              className={cn(
-                "text-sm",
-                theme === "dark"
-                  ? "text-[var(--color-insights-purple-dark)]"
-                  : "text-[var(--color-insights-purple-light)]",
-              )}
-            >
-              Avg Engagement
-            </div>
-          </CardContent>
-        </Card>
       </div>
 
       {/* Live Sessions History */}
@@ -295,16 +248,6 @@ function Live({ theme }: LiveProps) {
                   >
                     Revenue
                   </th>
-                  <th
-                    className={cn(
-                      "p-3 text-left",
-                      theme === "dark"
-                        ? "text-[var(--color-insights-gray-dark)]"
-                        : "text-[var(--color-insights-gray-text-light)]",
-                    )}
-                  >
-                    Engagement
-                  </th>
                 </tr>
               </thead>
               <tbody>
@@ -367,16 +310,6 @@ function Live({ theme }: LiveProps) {
                       )}
                     >
                       ₱{session.revenue.toFixed(2)}
-                    </td>
-                    <td
-                      className={cn(
-                        "p-3",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-purple-dark)]"
-                          : "text-[var(--color-insights-purple-light)]",
-                      )}
-                    >
-                      {session.engagement}%
                     </td>
                   </tr>
                 ))}
@@ -518,7 +451,7 @@ function Live({ theme }: LiveProps) {
                       : "text-[var(--color-insights-gray-text-light)]",
                   )}
                 >
-                  • Optimal session length: 2-3 hours for max engagement
+                  • Optimal session length: 2-3 hours for max sales
                 </p>
                 <p
                   className={cn(
@@ -536,7 +469,7 @@ function Live({ theme }: LiveProps) {
                       : "text-[var(--color-insights-gray-text-light)]",
                   )}
                 >
-                  • Peak engagement: First 30 mins and last 15 mins
+                  • Peak performance: First 30 mins and last 15 mins
                 </p>
               </div>
             </div>
@@ -559,7 +492,7 @@ function Live({ theme }: LiveProps) {
                       : "text-[var(--color-insights-gray-text-light)]",
                   )}
                 >
-                  • Start with high-engagement products (phones, accessories)
+                  • Start with high-performing products (phones, accessories)
                 </p>
                 <p
                   className={cn(
