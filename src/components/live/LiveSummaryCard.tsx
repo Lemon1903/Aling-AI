@@ -7,9 +7,11 @@ import {
   Package,
   DollarSign,
   AlertTriangle,
+  X,
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Button } from "@/components/ui/button";
 import type { Item, Transaction } from "@/types/voice-command";
 
 interface LiveStats {
@@ -28,6 +30,7 @@ interface LiveSummaryCardProps {
   cardBaseStyles: string;
   minedItems: Item[];
   transactions: Transaction[];
+  onToggleLive?: () => void;
 }
 
 export function LiveSummaryCard({
@@ -35,6 +38,7 @@ export function LiveSummaryCard({
   cardBaseStyles,
   minedItems,
   transactions,
+  onToggleLive,
 }: LiveSummaryCardProps) {
   // Calculate today's profit from transactions
   const todayProfit =
@@ -59,10 +63,23 @@ export function LiveSummaryCard({
   return (
     <Card className={cardBaseStyles}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
-          <Zap className="h-5 w-5" />
-          Live Summary
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+            <Zap className="h-5 w-5" />
+            Live Summary
+          </CardTitle>
+          {onToggleLive && (
+            <Button
+              onClick={onToggleLive}
+              variant="outline"
+              size="sm"
+              className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-300"
+            >
+              <X className="h-4 w-4 mr-1" />
+              Exit Live Mode
+            </Button>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Live Stats Row 1 */}
@@ -118,57 +135,6 @@ export function LiveSummaryCard({
           </div>
         </div>
 
-        {/* Mined Items Section */}
-        {minedItems.length > 0 && (
-          <div className="border-t border-gray-200 pt-3 dark:border-slate-600">
-            <div className="mb-3 flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-                Low Stock Items ({minedItems.length})
-              </h4>
-              <span className="text-xs font-medium text-red-600 dark:text-red-400">
-                Mined Items
-              </span>
-            </div>
-            <ScrollArea className="h-[120px] pr-2">
-              <div className="space-y-2">
-                {minedItems.slice(0, 5).map((item, index) => (
-                  <div
-                    key={item.name || index}
-                    className="flex items-center justify-between text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-gray-900 dark:text-white">
-                        {item.name}
-                      </p>
-                      <p className="text-gray-500 dark:text-gray-400">
-                        ₱{item.price} • Qty: {item.quantity}
-                      </p>
-                    </div>
-                    <div className="font-medium text-red-600 dark:text-red-400">Low</div>
-                  </div>
-                ))}
-                {minedItems.length > 5 && (
-                  <div className="pt-2 text-center text-xs text-gray-500 dark:text-gray-400">
-                    +{minedItems.length - 5} more items
-                  </div>
-                )}
-              </div>
-            </ScrollArea>
-          </div>
-        )}
-
-        {/* AI Insights */}
-        <div className="border-t pt-3 dark:border-slate-600">
-          <div className="flex items-start gap-2">
-            <Brain className="mt-0.5 h-4 w-4 text-blue-500 dark:text-blue-400" />
-            <div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">AI Insights:</p>
-              <p className="text-sm font-medium text-gray-900 dark:text-white">
-                {liveStats.aiInsights}
-              </p>
-            </div>
-          </div>
-        </div>
       </CardContent>
     </Card>
   );

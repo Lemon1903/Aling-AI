@@ -25,7 +25,7 @@ export function InventoryTabContent({
         </CardTitle>
       </CardHeader>
       <CardContent>
-        <ScrollArea className="h-[400px] pr-4">
+        <ScrollArea className="h-[140px] pr-4">
           <div className="space-y-3">
             {items.map((item, index) => (
               <div

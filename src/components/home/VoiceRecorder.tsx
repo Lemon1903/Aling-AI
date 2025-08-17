@@ -105,14 +105,14 @@ function VoiceRecorder() {
   };
 
   return (
-    <div className="order-1 flex flex-col items-center justify-center max-lg:mb-4 lg:order-2 lg:min-h-0 lg:flex-1">
-      <div className="relative flex w-full flex-col items-center gap-y-8">
+    <div className="flex flex-col items-center justify-center">
+      <div className="relative flex w-full flex-col items-center gap-y-3 md:gap-y-6">
         {/* Animated Voice Circle */}
         <div className="relative">
           {/* Outer glow ring */}
           <div
             className={cn(
-              "absolute inset-0 top-1/2 left-1/2 mt-[-100px] ml-[-100px] size-[200px] rounded-full blur-xl transition-all duration-300 md:mt-[-140px] md:ml-[-140px] md:size-[280px]",
+              "absolute inset-0 top-1/2 left-1/2 mt-[-90px] ml-[-90px] size-[180px] rounded-full blur-xl transition-all duration-300 sm:mt-[-100px] sm:ml-[-100px] sm:size-[200px] md:mt-[-140px] md:ml-[-140px] md:size-[280px]",
               isListening || isProcessing
                 ? "bg-gradient-to-r from-cyan-500/40 to-purple-500/40"
                 : "bg-gray-300/30 dark:bg-slate-600/20",
@@ -123,7 +123,7 @@ function VoiceRecorder() {
           {/* Main circle */}
           <div
             className={cn(
-              "relative size-48 cursor-pointer rounded-full border-4 transition-all duration-300 md:size-64",
+              "relative size-44 cursor-pointer rounded-full border-4 transition-all duration-300 sm:size-48 md:size-64",
               isListening || isProcessing
                 ? "border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 shadow-2xl shadow-cyan-500/20"
                 : "border-gray-300 bg-white/80 shadow-lg hover:border-gray-400 dark:border-slate-600 dark:bg-slate-800/50 dark:hover:border-slate-500",
@@ -134,7 +134,7 @@ function VoiceRecorder() {
             onClick={handleVoiceInput}
           >
             {/* Inner animated waves */}
-            <div className="absolute inset-4 overflow-hidden rounded-full">
+            <div className="absolute inset-3 sm:inset-4 md:inset-4 overflow-hidden rounded-full">
               <div
                 className={cn(
                   "absolute inset-0 rounded-full transition-all duration-150",
@@ -165,7 +165,7 @@ function VoiceRecorder() {
             <div className="absolute inset-0 flex items-center justify-center">
               <Mic
                 className={cn(
-                  "size-8 transition-colors duration-300 md:size-10",
+                  "size-7 transition-colors duration-300 sm:size-8 md:size-10",
                   isListening || isProcessing ? "text-white" : "text-gray-500 dark:text-slate-400",
                 )}
               />
@@ -174,18 +174,18 @@ function VoiceRecorder() {
         </div>
 
         {/* Location and Status */}
-        <div className="space-y-2 text-center">
+        <div className="space-y-1.5 md:space-y-2 text-center px-4">
           {/* Cancel Button (static, below mic, professional style) */}
           {isListening && !isProcessing && (
-            <div className="z-10 mt-4 flex w-full justify-center">
-              <Button onClick={handleCancelRecording} variant="destructive">
-                <XCircle className="h-5 w-5 md:h-6 md:w-6" />
-                <span className="text-sm font-bold md:text-base">Cancel</span>
+            <div className="z-10 flex w-full justify-center">
+              <Button onClick={handleCancelRecording} variant="destructive" size="sm">
+                <XCircle className="h-4 w-4" />
+                <span className="text-sm font-bold">Cancel</span>
               </Button>
             </div>
           )}
 
-          <h2 className="text-xl font-bold text-gray-900 md:text-2xl dark:text-white">
+          <h2 className="text-lg font-bold text-gray-900 sm:text-xl md:text-2xl dark:text-white">
             Parang tsismisan lang
           </h2>
           <div
@@ -218,13 +218,13 @@ function VoiceRecorder() {
 
         {/* Error Messages */}
         {voiceError && (
-          <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300">
+          <div className="mx-4 rounded-md border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300">
             <p className="text-sm">{voiceError}</p>
           </div>
         )}
 
         {recordingError && (
-          <div className="mt-4 rounded-md border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300">
+          <div className="mx-4 rounded-md border border-red-200 bg-red-50 p-3 text-red-700 dark:border-red-500/30 dark:bg-red-950/50 dark:text-red-300">
             <p className="text-sm">Recording Error: {recordingError}</p>
           </div>
         )}

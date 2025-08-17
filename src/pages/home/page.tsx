@@ -1,19 +1,16 @@
 import { orderBy } from "firebase/firestore";
-import { AlertTriangle, Clock, Package, TrendingUp } from "lucide-react";
 
 import Header from "@/components/Header";
-import ActivityCard from "@/components/home/ActivityCard";
-import type { StatisticCardProps } from "@/components/home/StatisticCard";
-import StatisticCard from "@/components/home/StatisticCard";
+import LeftColumnCard from "@/components/home/LeftColumnCard";
+import RightColumnCard from "@/components/home/RightColumnCard";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { useLiveMode } from "@/contexts/live/hooks";
-import { LiveSummaryCard, LiveIndicator, InventoryTabs } from "@/components/live";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { LiveSummaryCard, InventoryTabs, AIInsights } from "@/components/live";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import type { Item, Transaction } from "@/types/voice-command";
 
 function HomePage() {
-  const { isLive, setIsLive } = useLiveMode();
+  const { isLive, toggleLive } = useLiveMode();
   const {
     data: transactions,
     isLoading,
@@ -32,34 +29,7 @@ function HomePage() {
   const unsoldItems = items?.filter((item) => item.quantity === 0) || [];
   const storedItems = items?.filter((item) => item.quantity >= 6) || [];
 
-  // Calculate statistics for normal mode
-  const statistics: StatisticCardProps[] = [
-    {
-      title: "Kabuuang Items",
-      variant: "total",
-      Icon: Package,
-      value: items?.filter((item) => item.quantity > 0).length,
-    },
-    {
-      title: "Nabenta Ngayong Araw",
-      variant: "salesToday",
-      Icon: TrendingUp,
-      value: transactions?.reduce(
-        (total, transaction) =>
-          total +
-          (transaction.operation === "subtract"
-            ? transaction.items.reduce((sum, item) => sum + item.quantity, 0)
-            : 0),
-        0,
-      ),
-    },
-    {
-      title: "Mauubos Na",
-      variant: "alert",
-      Icon: AlertTriangle,
-      value: items?.filter((item) => item.quantity < 6 && item.quantity > 0).length,
-    },
-  ];
+
 
   // Calculate live mode statistics
   const liveStats = {
@@ -98,57 +68,33 @@ function HomePage() {
     <div className="relative flex min-h-screen flex-col bg-gray-50 text-gray-900 transition-colors duration-300 dark:bg-slate-950 dark:text-white">
       <Header />
 
-      {/* Live Mode Banner */}
-      <div className="pointer-events-none fixed top-0 left-0 z-50 flex w-full justify-center">
-        <div
-          className="pointer-events-auto mt-2 rounded-lg px-4 py-2 font-semibold shadow-lg transition-all duration-300"
-          style={{
-            background: isLive ? "var(--color-green-600)" : "var(--color-gray-300)",
-            color: isLive ? "var(--color-white)" : "var(--color-gray-700)",
-          }}
-        >
-          Live Mode: {isLive ? "ON" : "OFF"}
-          <button
-            className="ml-4 rounded border px-3 py-1 text-xs font-bold text-inherit transition-all duration-200 hover:scale-105"
-            style={{
-              borderColor: "rgba(255,255,255,0.3)",
-              background: "var(--color-white-20)",
-            }}
-            onMouseOver={(e) => (e.currentTarget.style.background = "var(--color-white-40)")}
-            onMouseOut={(e) => (e.currentTarget.style.background = "var(--color-white-20)")}
-            onClick={() => setIsLive(!isLive)}
-          >
-            Toggle
-          </button>
-        </div>
-      </div>
+
 
       {/* Main Content */}
-      <main className="flex flex-1 items-center justify-center px-6 pb-32">
+      <main className="flex flex-1 px-3 py-4 md:items-center md:justify-center md:px-6 md:pb-32">
         {isLive ? (
-          /* Live Mode Layout */
+          /* Live Mode Layout - 2 Column */
           <div className="w-full max-w-7xl">
-            <div className="grid items-start gap-16 lg:grid-cols-[1fr_auto_1fr]">
-              {/* Left Column - Live Summary */}
-              <div className="space-y-6">
+            <div className="grid items-start gap-4 md:gap-8 lg:grid-cols-2">
+              {/* Left Column - Voice Recorder & AI Insights */}
+              <div className="flex flex-col items-center space-y-4 md:space-y-6">
+                <div className="w-full max-w-lg flex items-center justify-center min-h-[300px] md:min-h-[400px]">
+                  <VoiceRecorder />
+                </div>
+                <div className="w-full max-w-lg">
+                  <AIInsights aiInsights={liveStats.aiInsights} />
+                </div>
+              </div>
+
+              {/* Right Column - Live Summary & Inventory Tabs */}
+              <div className="space-y-4 md:space-y-6">
                 <LiveSummaryCard
                   liveStats={liveStats}
                   cardBaseStyles={cardBaseStyles}
                   minedItems={minedItems}
                   transactions={transactions || []}
+                  onToggleLive={toggleLive}
                 />
-              </div>
-
-              {/* Center Column - Voice Recorder & Live Indicator */}
-              <div className="flex flex-col items-center space-y-6">
-                <LiveIndicator />
-                <div className="w-full max-w-sm">
-                  <VoiceRecorder />
-                </div>
-              </div>
-
-              {/* Right Column - Inventory Tabs */}
-              <div className="space-y-4">
                 <InventoryTabs
                   inStockItems={storedItems}
                   lowStockItems={minedItems}
@@ -160,71 +106,28 @@ function HomePage() {
         ) : (
           /* Normal Mode Layout */
           <div className="w-full max-w-7xl">
-            <div className="grid gap-4 lg:grid-cols-3 lg:gap-8 lg:items-stretch lg:min-h-[600px]">
-              {/* Left Column - Stats Cards */}
-              <div className="order-2 flex flex-col lg:order-1 lg:h-full">
-                <div className="grid grid-cols-3 gap-1 lg:grid-cols-1 lg:flex lg:flex-col lg:flex-1 lg:space-y-4">
-                  {statistics.map((stat) => (
-                    <div key={stat.title} className="lg:flex-1">
-                      <StatisticCard {...stat} />
-                    </div>
-                  ))}
-                </div>
+            <div className="flex flex-col space-y-3 md:grid md:gap-6 md:space-y-0 lg:grid-cols-3 lg:gap-8 lg:items-stretch">
+              {/* Voice Recorder - First on Mobile */}
+              <div className="order-1 md:order-2 lg:order-2 flex items-center justify-center min-h-[400px] md:min-h-[500px]">
+                <VoiceRecorder />
               </div>
 
-              {/* Center Column - Voice Recorder */}
-              <VoiceRecorder />
+              {/* Left Column - Daily Summary */}
+              <div className="order-2 md:order-1 lg:order-1 lg:h-full">
+                <LeftColumnCard 
+                  transactions={transactions || []}
+                  lowStockItems={minedItems}
+                />
+              </div>
 
-              {/* Right Column - Date and Activities */}
-              <div className="order-3 flex flex-col space-y-4 lg:h-full">
-                {/* Date Card */}
-                <Card className={cardBaseStyles}>
-                  <CardContent className="p-4 text-center md:p-6">
-                    <h3 className="mb-1 text-lg font-semibold text-gray-900 md:mb-2 dark:text-white">
-                      {new Date().toLocaleDateString("fil-PH", {
-                        month: "long",
-                        day: "numeric",
-                        year: "numeric",
-                      })}
-                    </h3>
-                    <p className="text-sm text-gray-500 dark:text-slate-400">
-                      {new Date().toLocaleDateString("fil-PH", {
-                        weekday: "long",
-                      })}
-                    </p>
-                  </CardContent>
-                </Card>
-
-                {/* Activities Panel */}
-                <Card className={`${cardBaseStyles} flex-1 lg:flex lg:flex-col`}>
-                  <CardHeader className="lg:flex-shrink-0">
-                    <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white">
-                      <Clock className="h-5 w-5" />
-                      Kamakailang Aktibidad
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="lg:flex-1 lg:flex lg:flex-col lg:min-h-0">
-                    {isLoading ? (
-                      <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400 lg:flex lg:items-center lg:justify-center lg:flex-1">
-                        Naglo-load ng mga aktibidad...
-                      </div>
-                    ) : error ? (
-                      <div className="text-center text-red-500 max-md:text-sm dark:text-red-400 lg:flex lg:items-center lg:justify-center lg:flex-1">
-                        {error.message}
-                      </div>
-                    ) : transactions?.length === 0 ? (
-                      <div className="text-center text-gray-500 max-md:text-sm dark:text-slate-400 lg:flex lg:items-center lg:justify-center lg:flex-1">
-                        Walang kamakailang aktibidad
-                      </div>
-                    ) : (
-                      <div className="space-y-3 overflow-y-auto lg:flex-1 lg:max-h-none">
-                        {transactions?.slice(0, 3).map((command, index) => (
-                          <ActivityCard key={index} command={command} />
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
+              {/* Right Column - Activities and Features */}
+              <div className="order-3 lg:h-full">
+                <RightColumnCard
+                  transactions={transactions || []}
+                  isLoading={isLoading}
+                  error={error}
+                  cardBaseStyles={cardBaseStyles}
+                />
               </div>
             </div>
           </div>
