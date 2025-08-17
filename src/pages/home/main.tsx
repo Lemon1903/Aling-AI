@@ -2,9 +2,11 @@ import { orderBy } from "firebase/firestore";
 import { AlertTriangle, Clock, Package, TrendingUp } from "lucide-react";
 
 import ActivityCard from "@/components/home/ActivityCard";
+import BulkActionDialog from "@/components/home/BulkActionDialog";
 import StatisticCard, { type StatisticCardProps } from "@/components/home/StatisticCard";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import BulkActionProvider from "@/contexts/bulk-action-context";
 import { itemConverter } from "@/converters/item-converter";
 import { transactionConverter } from "@/converters/transaction-converter";
 import useRealtimeData from "@/hooks/useRealtimeData";
@@ -64,7 +66,13 @@ function Main() {
       </div>
 
       {/* Center Column - Voice Recorder */}
-      <VoiceRecorder />
+      <div className="order-1 flex flex-col items-center justify-center gap-4 max-lg:mb-4 lg:order-2">
+        <VoiceRecorder />
+        {/* temporary placement lang muna */}
+        <BulkActionProvider>
+          <BulkActionDialog />
+        </BulkActionProvider>
+      </div>
 
       {/* Right Column - Date and Activities */}
       <div className="order-3 flex flex-col space-y-4 lg:h-full">

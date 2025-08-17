@@ -84,7 +84,8 @@ function VoiceRecorder() {
   };
 
   return (
-    <div className="order-1 flex flex-col items-center justify-center max-lg:mb-4 lg:order-2 lg:min-h-0 lg:flex-1">
+    // <div className="order-1 flex flex-col items-center justify-center max-lg:mb-4 lg:order-2 lg:min-h-0 lg:flex-1">
+    <div className="flex flex-col items-center justify-center">
       <div className="relative flex w-full flex-col items-center gap-y-8">
         {/* Animated Voice Circle */}
         <div className="relative">
