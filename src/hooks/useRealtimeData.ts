@@ -1,32 +1,30 @@
-import { db } from "@/lib/firebase";
+import type { FirestoreDataConverter } from "firebase/firestore";
 import { collection, FirestoreError, onSnapshot, query, QueryConstraint } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
-interface RealtimeDataProps {
+import { db } from "@/lib/firebase";
+
+interface RealtimeDataProps<T> {
   collectionName: string;
   queryConstraints?: QueryConstraint[];
+  converter: FirestoreDataConverter<T>;
 }
 
-function useRealtimeData<T>({ collectionName, queryConstraints }: RealtimeDataProps) {
+function useRealtimeData<T>({ collectionName, queryConstraints, converter }: RealtimeDataProps<T>) {
   const [data, setData] = useState<T[]>();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<FirestoreError | null>(null);
 
   useEffect(() => {
-    const q = query(collection(db, collectionName), ...(queryConstraints || []));
+    const q = query(
+      collection(db, collectionName).withConverter(converter),
+      ...(queryConstraints || []),
+    );
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
         setIsLoading(false);
-        setData(
-          snapshot.docs.map(
-            (doc) =>
-              ({
-                ...doc.data(),
-                id: doc.id,
-              }) as T,
-          ),
-        );
+        setData(snapshot.docs.map((doc) => doc.data()));
       },
       (error) => {
         setIsLoading(false);
