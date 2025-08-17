@@ -1,13 +1,14 @@
 import { orderBy } from "firebase/firestore";
 
 import VoiceRecorder from "@/components/home/VoiceRecorder";
-import { InventoryTabs, LiveIndicator, LiveSummaryCard } from "@/components/live";
+import { AIInsights, InventoryTabs, LiveIndicator, LiveSummaryCard } from "@/components/live";
 import type { LiveStats } from "@/components/live/LiveSummaryCard";
 import { itemConverter } from "@/converters/item-converter";
 import { transactionConverter } from "@/converters/transaction-converter";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import { getProfit, getSaledToday, getTransactionsToday } from "@/lib/utils";
 import type { Item, Transaction } from "@/types/global";
+import { useLiveMode } from "@/contexts/live/hooks";
 
 function Live() {
   const { data: transactions } = useRealtimeData<Transaction>({
@@ -20,7 +21,7 @@ function Live() {
     collectionName: "items",
     converter: itemConverter,
   });
-
+  const { toggleLive} = useLiveMode();
   // Calculate inventory data
   const minedItems = items?.filter((item) => item.quantity < 6 && item.quantity > 0) || [];
   const unsoldItems = items?.filter((item) => item.quantity === 0) || [];
@@ -42,27 +43,31 @@ function Live() {
   };
 
   return (
-    <div className="grid items-start gap-16 lg:grid-cols-[1fr_auto_1fr]">
-      {/* Left Column - Live Summary */}
-      <div className="space-y-6">
-        <LiveSummaryCard liveStats={liveStats} minedItems={minedItems} />
-      </div>
-
-      {/* Center Column - Voice Recorder & Live Indicator */}
-      <div className="flex flex-col items-center space-y-6">
-        <LiveIndicator />
-        <div className="w-full max-w-sm">
-          <VoiceRecorder />
+      /* Live Mode Layout - 2 Column */
+      <div className="w-full max-w-7xl">
+      <div className="grid items-start gap-4 md:gap-8 lg:grid-cols-2">
+        {/* Left Column - Voice Recorder & AI Insights */}
+        <div className="flex flex-col items-center space-y-4 md:space-y-6">
+          <div className="w-full max-w-lg flex items-center justify-center min-h-[300px] md:min-h-[400px]">
+            <VoiceRecorder />
+          </div>
+          <div className="w-full max-w-lg">
+            <AIInsights aiInsights={liveStats.aiInsights} />
+          </div>
         </div>
-      </div>
 
-      {/* Right Column - Inventory Tabs */}
-      <div className="space-y-4">
-        <InventoryTabs
-          inStockItems={storedItems}
-          lowStockItems={minedItems}
-          outOfStockItems={unsoldItems}
-        />
+        {/* Right Column - Live Summary & Inventory Tabs */}
+        <div className="space-y-4 md:space-y-6">
+          <LiveSummaryCard
+            liveStats={liveStats}
+            onToggleLive={toggleLive}
+          />
+          <InventoryTabs
+            inStockItems={storedItems}
+            lowStockItems={minedItems}
+            outOfStockItems={unsoldItems}
+          />
+        </div>
       </div>
     </div>
   );

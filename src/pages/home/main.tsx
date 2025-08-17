@@ -13,6 +13,8 @@ import useRealtimeData from "@/hooks/useRealtimeData";
 import { MIN_QUANTITY } from "@/lib/constants";
 import { getSaledToday, getTransactionsToday } from "@/lib/utils";
 import type { Item, Transaction } from "@/types/global";
+import LeftColumnCard from "@/components/home/LeftColumnCard";
+import RightColumnCard from "@/components/home/RightColumnCard";
 
 function Main() {
   const {
@@ -53,77 +55,30 @@ function Main() {
       value: items?.filter((item) => item.quantity < MIN_QUANTITY && item.quantity > 0).length,
     },
   ];
-
+  const minedItems = items?.filter((item) => item.quantity < 6 && item.quantity > 0) || [];
   return (
     <div className="grid gap-4 lg:min-h-[600px] lg:grid-cols-3 lg:items-stretch lg:gap-8">
-      {/* Left Column - Stats Cards */}
-      <div className="order-2 flex flex-col lg:order-1 lg:h-full">
-        <div className="grid grid-cols-3 gap-4 lg:flex lg:flex-1 lg:grid-cols-1 lg:flex-col">
-          {statistics.map((stat) => (
-            <StatisticCard key={stat.title} {...stat} />
-          ))}
-        </div>
+      {/* Left Column - Daily Summary */}
+      <div className="order-2 md:order-1 lg:order-1 lg:h-full">
+        <LeftColumnCard
+          transactions={transactions || []}
+          lowStockItems={minedItems}
+        />
       </div>
 
       {/* Center Column - Voice Recorder */}
       <div className="order-1 flex flex-col items-center justify-center gap-4 max-lg:mb-4 lg:order-2">
         <VoiceRecorder />
         {/* temporary placement lang muna */}
-        <BulkActionProvider>
-          <BulkActionDialog />
-        </BulkActionProvider>
+
       </div>
-
-      {/* Right Column - Date and Activities */}
-      <div className="order-3 flex flex-col space-y-4 lg:h-full">
-        {/* Date Card */}
-        <Card>
-          <CardContent className="p-4 text-center md:p-6">
-            <h3 className="mb-1 text-lg font-semibold text-gray-900 md:mb-2 dark:text-white">
-              {new Date().toLocaleDateString("fil-PH", {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              })}
-            </h3>
-            <p className="text-sm text-gray-500 dark:text-slate-400">
-              {new Date().toLocaleDateString("fil-PH", {
-                weekday: "long",
-              })}
-            </p>
-          </CardContent>
-        </Card>
-
-        {/* Activities Panel */}
-        <Card className="flex-1 lg:flex lg:flex-col">
-          <CardHeader className="lg:flex-shrink-0">
-            <CardTitle className="flex items-center gap-2 text-gray-900 dark:text-white">
-              <Clock className="h-5 w-5" />
-              Kamakailang Aktibidad
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="lg:flex lg:min-h-0 lg:flex-1 lg:flex-col">
-            {isLoading ? (
-              <div className="text-center text-gray-500 max-md:text-sm lg:flex lg:flex-1 lg:items-center lg:justify-center dark:text-slate-400">
-                Naglo-load ng mga aktibidad...
-              </div>
-            ) : error ? (
-              <div className="text-center text-red-500 max-md:text-sm lg:flex lg:flex-1 lg:items-center lg:justify-center dark:text-red-400">
-                {error.message}
-              </div>
-            ) : transactions?.length === 0 ? (
-              <div className="text-center text-gray-500 max-md:text-sm lg:flex lg:flex-1 lg:items-center lg:justify-center dark:text-slate-400">
-                Walang kamakailang aktibidad
-              </div>
-            ) : (
-              <div className="space-y-3 overflow-y-auto lg:flex-1">
-                {transactions?.slice(0, 3).map((transaction, index) => (
-                  <ActivityCard key={index} transaction={transaction} />
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      {/* Right Column - Activities and Features */}
+      <div className="order-3 lg:h-full">
+        <RightColumnCard
+          transactions={transactions || []}
+          isLoading={isLoading}
+          error={error}
+        />
       </div>
     </div>
   );
