@@ -1,13 +1,13 @@
+import { SAMPLE_ITEM_DATA } from "@/lib/constants";
 import { textToStructuredData } from "@/services/custom-prompt-api";
-import type { ItemData } from "@/types/global";
+import type { ItemInput } from "@/types/global";
 
 const PROMPT = `
 I want you to format this JSON data into a more structured schema. Each product should include the following fields:
 
 name: string (the full original product name from the input),
-quantity: number,
-price: number,
-totalPrice: number,
+quantity: number (assume 0 if not provided),
+price: number (individual item price, assume 0 if not provided),
 brand: string (the product brand, extracted from the name),
 category: string (standardized to one of the following taxonomy categories whenever possible:
   - Snacks → Chicharon, Potato Chips, Potato Snacks, Corn Snacks, Wafer
@@ -22,18 +22,7 @@ Normalize the data so that brand, category, variant, and size are properly extra
 Always prefer the given taxonomy for category. Only assign "Other" if the product truly does not fit in any category.
 `;
 
-const EXPECTED_OUTPUT: ItemData[] = [
-  {
-    name: "Example Product",
-    quantity: 1,
-    price: 100,
-    totalPrice: 100,
-    brand: "Example Brand",
-    category: "Snacks",
-    variant: "Cheese",
-    size: "200g",
-  },
-];
+const EXPECTED_OUTPUT: ItemInput[] = [SAMPLE_ITEM_DATA];
 
 export async function scanDocument(file: File) {
   const formData = new FormData();
@@ -66,7 +55,7 @@ export async function scanDocument(file: File) {
 }
 
 export async function processDocumentsScan(uploadedFiles: File[]) {
-  const scannedData: ItemData[][] = [];
+  const scannedData: ItemInput[][] = [];
 
   for (const file of uploadedFiles) {
     try {
@@ -84,12 +73,11 @@ export async function processDocumentsScan(uploadedFiles: File[]) {
 
   // Merge items with the same name
   const flatData = scannedData.flat();
-  const merged: Record<string, ItemData> = {};
+  const merged: Record<string, ItemInput> = {};
 
   for (const item of flatData) {
     if (merged[item.name]) {
       merged[item.name].quantity += item.quantity;
-      merged[item.name].totalPrice += item.totalPrice;
     } else {
       merged[item.name] = { ...item };
     }

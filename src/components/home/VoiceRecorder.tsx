@@ -1,12 +1,12 @@
-import { useMutation } from "@tanstack/react-query";
 import { Mic, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
+import { useSaveTransaction } from "@/hooks/useSaveTransaction";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { cn } from "@/lib/utils";
-import { addItem, addTransaction, getItem, updateItem } from "@/services/inventory-service";
+import { getItemByName } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import type { VoiceCommandOutput } from "@/types/voice-command";
 
@@ -17,6 +17,7 @@ function VoiceRecorder() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [amplitude, setAmplitude] = useState(0.3);
   const { startRecording, stopRecording, error: recordingError } = useVoiceRecording();
+  const saveTransaction = useSaveTransaction();
 
   // Animation effect for voice recording
   useEffect(() => {
@@ -62,7 +63,7 @@ function VoiceRecorder() {
           ...commandResult,
           items: await Promise.all(
             commandResult.items.map(async (item) => {
-              const { item: foundItem } = await getItem(item.name);
+              const foundItem = await getItemByName(item.name);
               return {
                 ...item,
                 price: foundItem ? foundItem.price : item.price,
@@ -77,28 +78,6 @@ function VoiceRecorder() {
       setIsProcessing(false);
     }
   };
-
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      console.log("Saving to database:", voiceResult);
-      try {
-        await addTransaction(voiceResult);
-        // Process each item in the voice result
-        voiceResult?.items.forEach(async (item) => {
-          try {
-            const updated = await updateItem(item, voiceResult.operation);
-            if (!updated) await addItem(item);
-          } catch (error) {
-            console.error("Error updating item:", error);
-          }
-        });
-      } catch (error) {
-        console.error("Error saving voice result:", error);
-      } finally {
-        setVoiceResult(null);
-      }
-    },
-  });
 
   const handleCancelVoiceCommand = () => {
     setVoiceResult(null);
@@ -235,8 +214,12 @@ function VoiceRecorder() {
         <div className="bg-opacity-50 fixed inset-0 z-50 flex h-full items-center justify-center bg-black/30 p-4">
           <VoiceCommandResult
             result={voiceResult}
-            isPending={saveMutation.isPending}
-            onConfirm={() => saveMutation.mutate()}
+            isPending={saveTransaction.isPending}
+            onConfirm={() =>
+              saveTransaction.mutate(voiceResult, {
+                onSettled: () => setVoiceResult(null),
+              })
+            }
             onCancel={handleCancelVoiceCommand}
           />
         </div>

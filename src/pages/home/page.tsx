@@ -10,7 +10,9 @@ import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import BulkActionProvider from "@/contexts/bulk-action-context";
 import useRealtimeData from "@/hooks/useRealtimeData";
-import type { Item, Transaction } from "@/types/voice-command";
+import { MIN_QUANTITY } from "@/lib/constants";
+import type { Item, Transaction } from "@/types/global";
+// import type { Item, Transaction } from "@/types/voice-command";
 
 function HomePage() {
   const {
@@ -50,7 +52,7 @@ function HomePage() {
       title: "Mauubos Na",
       variant: "alert",
       Icon: AlertTriangle,
-      value: items?.filter((item) => item.quantity < 6 && item.quantity > 0).length,
+      value: items?.filter((item) => item.quantity < MIN_QUANTITY && item.quantity > 0).length,
     },
   ];
 
@@ -120,8 +122,8 @@ function HomePage() {
                     </div>
                   ) : (
                     <div className="space-y-3 overflow-y-auto lg:max-h-[320px]">
-                      {transactions?.slice(0, 3).map((command, index) => (
-                        <ActivityCard key={index} command={command} />
+                      {transactions?.slice(0, 3).map((transaction, index) => (
+                        <ActivityCard key={index} transaction={transaction} />
                       ))}
                     </div>
                   )}

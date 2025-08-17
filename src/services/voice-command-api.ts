@@ -1,3 +1,4 @@
+import { SAMPLE_ITEM_DATA } from "@/lib/constants";
 import { textToStructuredData } from "@/services/custom-prompt-api";
 import type {
   SpeechToTextResponse,
@@ -5,7 +6,8 @@ import type {
   VoiceCommandOutput,
 } from "@/types/voice-command";
 
-const PROMPT = `Create a digital data based on this content passed. Make sure that I can use this in my table. Group every data by item. Add separate property named operation (if purchased by me ADD / if bought by customer SUBTRACT) alongside item key that depends on the verb (if not english translate to english). Example:
+const PROMPT = `
+Create a digital data based on this content passed. Make sure that I can use this in my table. Group every data by item. Add separate property named operation (if purchased by me ADD / if bought by customer SUBTRACT) alongside item key that depends on the verb (if not english translate to english). Example:
 
 {
   "operation": "subtract",
@@ -13,30 +15,37 @@ const PROMPT = `Create a digital data based on this content passed. Make sure th
     {
       "name": "itlog",
       "quantity": 6,
-      "price": 0
+      "price": 0,
+      "brand": null,
+      "category": "Other",
+      "variant": "regular",
+      "size": "large",
     },
     {
       "name": "tuyo",
       "quantity": 2,
-      "price": 0
+      "price": 0,
+      "brand": null,
+      "category": "Other",
+      "variant": "regular",
+      "size": "large",
     },
     {
       "name": "Tang juice",
       "quantity": 1,
-      "price": 0
+      "price": 0,
+      "brand": "Tang",
+      "category": "Powdered Drinks",
+      "variant": "Orange",
+      "size": "20g",
     }
   ]
-}`;
+}
+`;
 
 const EXPECTED_OUTPUT: VoiceCommandExpectedOutput = {
   operation: "add",
-  items: [
-    {
-      name: "string",
-      quantity: 0,
-      price: 0,
-    },
-  ],
+  items: [SAMPLE_ITEM_DATA],
 };
 
 export async function speechToText(audioBlob: Blob): Promise<SpeechToTextResponse> {

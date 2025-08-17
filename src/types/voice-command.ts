@@ -1,25 +1,16 @@
+import type { ItemInput } from "@/types/global";
+
 export interface SpeechToTextResponse {
   text: string;
 }
 
-export interface Item {
-  name: string;
-  quantity: number;
-  price: number;
-}
-
 export interface VoiceCommandExpectedOutput {
   operation: VoiceCommandOperation;
-  items: Item[];
+  items: ItemInput[];
 }
 
 export interface VoiceCommandOutput extends VoiceCommandExpectedOutput {
-  transcribedText: string;
-}
-
-export interface Transaction extends VoiceCommandOutput {
-  id: string;
-  createdAt: Date;
+  transcribedText?: string;
 }
 
 export type VoiceCommandOperation = "add" | "subtract";

@@ -76,8 +76,9 @@ function UploadContent() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    onClick={() => removeFile(index)}
                     className="ml-2 size-6 text-red-500 hover:text-red-700"
+                    disabled={isProcessing}
+                    onClick={() => removeFile(index)}
                   >
                     <X className="size-4" />
                   </Button>

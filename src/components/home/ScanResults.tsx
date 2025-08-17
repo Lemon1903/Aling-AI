@@ -1,29 +1,19 @@
-import { useMutation } from "@tanstack/react-query";
 import { CheckCircle, RefreshCw } from "lucide-react";
 import React from "react";
 
 import { Button } from "@/components/ui/button";
 import { DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useBulkAction } from "@/contexts/bulk-action-context";
+import { useSaveTransaction } from "@/hooks/useSaveTransaction";
+import { getSubtotal, getTotalPrice } from "@/lib/utils";
 
 function ScanResults() {
   const { scanResults, handleRescan, resetDialog } = useBulkAction();
+  const saveTransaction = useSaveTransaction();
 
-  const saveMutation = useMutation({
-    mutationFn: async () => {
-      // Logic to save scan results
-      console.log("Saving scan results to database:", scanResults);
-    },
-    onSuccess: () => {
-      console.log("Scan results saved successfully");
-    },
-    onError: (error) => {
-      console.error("Error saving scan results:", error);
-    },
-    onSettled: () => {
-      resetDialog();
-    },
-  });
+  function handleSave() {
+    saveTransaction.mutate({ operation: "add", items: scanResults }, { onSettled: resetDialog });
+  }
 
   return (
     <React.Fragment>
@@ -42,7 +32,7 @@ function ScanResults() {
               <div className="flex items-center justify-between">
                 <h4 className="font-medium text-white">{item.name}</h4>
                 <span className="text-sm font-semibold text-green-600">
-                  ₱{item.totalPrice.toFixed(2)}
+                  ₱{getTotalPrice(item.quantity, item.price).toFixed(2)}
                 </span>
               </div>
               <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-gray-600">
@@ -66,9 +56,7 @@ function ScanResults() {
         <div className="border-t pt-4">
           <div className="flex justify-between text-sm font-medium">
             <span>Total Items: {scanResults.length}</span>
-            <span>
-              Total Value: ₱{scanResults.reduce((sum, item) => sum + item.totalPrice, 0).toFixed(2)}
-            </span>
+            <span>Total Value: ₱{getSubtotal(scanResults).toFixed(2)}</span>
           </div>
         </div>
       </div>
@@ -78,12 +66,12 @@ function ScanResults() {
           Rescan
         </Button>
         <Button
-          onClick={() => saveMutation.mutate()}
-          disabled={saveMutation.isPending || scanResults.length === 0}
+          onClick={handleSave}
+          disabled={saveTransaction.isPending || scanResults.length === 0}
           className="flex-1"
         >
           <CheckCircle className="mr-2 h-4 w-4" />
-          {saveMutation.isPending ? "Saving..." : "Confirm"}
+          {saveTransaction.isPending ? "Saving..." : "Confirm"}
         </Button>
       </DialogFooter>
     </React.Fragment>

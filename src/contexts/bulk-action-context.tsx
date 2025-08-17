@@ -1,12 +1,12 @@
 import { processDocumentsScan } from "@/services/document-scanner-api";
-import type { ItemData } from "@/types/global";
+import type { ItemInput } from "@/types/global";
 import React, { createContext, useState, type ReactNode } from "react";
 
 type DialogStep = "upload" | "results";
 
 interface BulkActionState {
   uploadedFiles: File[];
-  scanResults: ItemData[];
+  scanResults: ItemInput[];
   currentStep: DialogStep;
   isProcessing: boolean;
 }
@@ -24,7 +24,7 @@ const BulkActionContext = createContext<(BulkActionState & BulkActionActions) | 
 function BulkActionProvider({ children }: { children: ReactNode }) {
   const [isProcessing, setIsProcessing] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
-  const [scanResults, setScanResults] = useState<ItemData[]>([]);
+  const [scanResults, setScanResults] = useState<ItemInput[]>([]);
   const [currentStep, setCurrentStep] = useState<DialogStep>("upload");
 
   const handleRescan = () => {
