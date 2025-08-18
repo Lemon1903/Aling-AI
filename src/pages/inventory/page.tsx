@@ -115,8 +115,8 @@ export default function InventoryPage() {
           item.category?.toLowerCase() || "",
           item.variant?.toLowerCase() || "",
         ];
-        
-        if (!searchableFields.some(field => field.includes(searchLower))) {
+
+        if (!searchableFields.some((field) => field.includes(searchLower))) {
           return false;
         }
       }

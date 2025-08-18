@@ -302,9 +302,10 @@ export default function TransactionTable({ transactions }: TransactionTableProps
                       >
                         {transaction.createdAt
                           ? new Date(
-                              typeof transaction.createdAt === "object" && "seconds" in transaction.createdAt
+                              typeof transaction.createdAt === "object" &&
+                              "seconds" in transaction.createdAt
                                 ? transaction.createdAt.seconds * 1000
-                                : transaction.createdAt
+                                : transaction.createdAt,
                             ).toLocaleDateString("en-US", {
                               month: "short",
                               day: "numeric",
