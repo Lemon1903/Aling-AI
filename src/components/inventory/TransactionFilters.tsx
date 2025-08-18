@@ -18,7 +18,7 @@ import { cn } from "@/lib/utils";
 export interface TransactionFilterState {
   search: string;
   mode: "all" | "live" | "normal";
-  sortBy: "name" | "price" | "quantity" | "total";
+  sortBy: "name" | "price" | "quantity" | "total" | "date";
   sortOrder: "asc" | "desc";
 }
 
@@ -39,7 +39,7 @@ export default function TransactionFilters({ filters, onFiltersChange }: Transac
     onFiltersChange({
       search: "",
       mode: "all",
-      sortBy: "name",
+      sortBy: "date",
       sortOrder: "desc",
     });
   };
@@ -47,7 +47,7 @@ export default function TransactionFilters({ filters, onFiltersChange }: Transac
   const hasActiveFilters =
     filters.search ||
     filters.mode !== "all" ||
-    filters.sortBy !== "name" ||
+    filters.sortBy !== "date" ||
     filters.sortOrder !== "desc";
 
   return (
@@ -184,6 +184,7 @@ export default function TransactionFilters({ filters, onFiltersChange }: Transac
                   <SelectItem value="price">Price</SelectItem>
                   <SelectItem value="quantity">Quantity</SelectItem>
                   <SelectItem value="total">Total</SelectItem>
+                  <SelectItem value="date">Date</SelectItem>
                 </SelectContent>
               </Select>
             </div>

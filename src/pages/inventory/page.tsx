@@ -106,10 +106,17 @@ export default function InventoryPage() {
     if (!items) return [];
 
     const filtered = items.filter((item) => {
-      // Search filter
+      // Search filter - search in name, brand, category, variant
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
-        if (!item.name.toLowerCase().includes(searchLower)) {
+        const searchableFields = [
+          item.name?.toLowerCase() || "",
+          item.brand?.toLowerCase() || "",
+          item.category?.toLowerCase() || "",
+          item.variant?.toLowerCase() || "",
+        ];
+
+        if (!searchableFields.some((field) => field.includes(searchLower))) {
           return false;
         }
       }
@@ -291,7 +298,7 @@ export default function InventoryPage() {
                     </Card>
                   ) : (
                     filteredItems.map((item) => (
-                      <InventoryCard key={item.name} item={item} onEdit={handleEditClick} />
+                      <InventoryCard key={item.id} item={item} onEdit={handleEditClick} />
                     ))
                   )}
                 </div>

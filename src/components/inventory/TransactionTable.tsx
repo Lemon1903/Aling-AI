@@ -33,7 +33,7 @@ export default function TransactionTable({ transactions }: TransactionTableProps
   const [filters, setFilters] = useState<TransactionFilterState>({
     search: "",
     mode: "all",
-    sortBy: "name",
+    sortBy: "date",
     sortOrder: "desc",
   });
 
@@ -86,6 +86,18 @@ export default function TransactionTable({ transactions }: TransactionTableProps
         case "total":
           aValue = a.totalPrice;
           bValue = b.totalPrice;
+          break;
+        case "date":
+          aValue = a.createdAt
+            ? typeof a.createdAt === "object" && "seconds" in a.createdAt
+              ? a.createdAt.seconds
+              : new Date(a.createdAt).getTime()
+            : 0;
+          bValue = b.createdAt
+            ? typeof b.createdAt === "object" && "seconds" in b.createdAt
+              ? b.createdAt.seconds
+              : new Date(b.createdAt).getTime()
+            : 0;
           break;
         default:
           return 0;
@@ -210,6 +222,14 @@ export default function TransactionTable({ transactions }: TransactionTableProps
                     >
                       Mode
                     </th>
+                    <th
+                      className={cn(
+                        "p-3 text-left",
+                        theme === "dark" ? "text-slate-300" : "text-gray-700",
+                      )}
+                    >
+                      Date
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -276,6 +296,24 @@ export default function TransactionTable({ transactions }: TransactionTableProps
                         >
                           {transaction.mode === "live" ? "Live" : "Normal"}
                         </Badge>
+                      </td>
+                      <td
+                        className={cn("p-3", theme === "dark" ? "text-slate-300" : "text-gray-700")}
+                      >
+                        {transaction.createdAt
+                          ? new Date(
+                              typeof transaction.createdAt === "object" &&
+                              "seconds" in transaction.createdAt
+                                ? transaction.createdAt.seconds * 1000
+                                : transaction.createdAt,
+                            ).toLocaleDateString("en-US", {
+                              month: "short",
+                              day: "numeric",
+                              year: "numeric",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })
+                          : "N/A"}
                       </td>
                     </tr>
                   ))}

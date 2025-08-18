@@ -62,7 +62,7 @@ export default function InventoryFilters({ filters, onFiltersChange }: Inventory
             )}
           />
           <Input
-            placeholder="Search inventory..."
+            placeholder="Search by name, brand, category..."
             value={filters.search}
             onChange={(e) => onFiltersChange({ ...filters, search: e.target.value })}
             className={cn(
