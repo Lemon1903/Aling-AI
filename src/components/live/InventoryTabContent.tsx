@@ -1,13 +1,12 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import type { Item } from "@/types/voice-command";
+import type { Item } from "@/types/global";
 
 interface InventoryTabContentProps {
-  items: Item[];
+  items?: Item[];
   title: string;
   statusColor: string;
   statusText: string;
-  cardBaseStyles: string;
 }
 
 export function InventoryTabContent({
@@ -15,19 +14,18 @@ export function InventoryTabContent({
   title,
   statusColor,
   statusText,
-  cardBaseStyles,
 }: InventoryTabContentProps) {
   return (
-    <Card className={cardBaseStyles}>
+    <Card>
       <CardHeader>
         <CardTitle className="text-sm text-gray-900 dark:text-white">
-          {title} ({items.length})
+          {title} ({items?.length ?? "--"})
         </CardTitle>
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[140px] pr-4">
           <div className="space-y-3">
-            {items.map((item, index) => (
+            {items?.map((item, index) => (
               <div
                 key={item.name || index}
                 className="flex items-center justify-between border-b pb-2 last:border-0 dark:border-slate-600"
@@ -41,7 +39,7 @@ export function InventoryTabContent({
                 <div className={`text-xs font-medium ${statusColor}`}>{statusText}</div>
               </div>
             ))}
-            {items.length === 0 && (
+            {items && items.length === 0 && (
               <p className="text-center text-sm text-gray-500 dark:text-gray-400">
                 No {title.toLowerCase()}
               </p>

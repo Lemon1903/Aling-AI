@@ -1,15 +1,12 @@
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import type { Transaction } from "@/types/global";
 import { Clock } from "lucide-react";
-import ActivityCard from "./ActivityCard";
 
-interface RightColumnCardProps {
-  transactions?: Transaction[];
-  isLoading: boolean;
-  error: Error | null;
-}
+import ActivityCard from "@/components/home/ActivityCard";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTransactions } from "@/contexts/transaction-context";
 
-function RightColumnCard({ transactions, isLoading, error }: RightColumnCardProps) {
+function RightColumnCard() {
+  const { transactions, isLoading, error } = useTransactions();
+
   return (
     <Card className="flex w-full flex-col lg:h-[400px]">
       <CardHeader className="flex-shrink-0 pb-2 sm:pb-3 md:pb-6">

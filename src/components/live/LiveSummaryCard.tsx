@@ -2,13 +2,15 @@ import { AlertTriangle, DollarSign, Eye, Package, TrendingUp, Users, X, Zap } fr
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
+import { useTransactions } from "@/contexts/transaction-context";
+import { getLowStockItems, getProfit, getSales, getTotalItems, getTransactionsToday } from "@/lib/utils";
 
 export interface LiveStats {
   totalMined?: number;
   totalAudience: number;
   totalViews: number;
-  aiInsights: string;
   totalProfit?: number;
   todayProfit?: number;
   todaySales?: number;
@@ -16,12 +18,28 @@ export interface LiveStats {
   outOfStock?: number;
 }
 
-interface LiveSummaryCardProps {
-  liveStats: LiveStats;
-}
-
-export function LiveSummaryCard({ liveStats }: LiveSummaryCardProps) {
+export function LiveSummaryCard() {
   const { toggleLive } = useLiveMode();
+  const { transactions } = useTransactions();
+  const { items } = useItems();
+
+  const todayTransactions = getTransactionsToday(transactions);
+
+  // TODOL Calculate inventory data (I think temporary pa lang yung implementation nito)
+  const minedItems = getLowStockItems(items);
+  const unsoldItems = items?.filter((item) => item.quantity === 0);
+
+  // Calculate live mode statistics
+  const liveStats: LiveStats = {
+    totalMined: minedItems?.length,
+    totalAudience: Math.floor(Math.random() * 50) + 10,
+    totalViews: Math.floor(Math.random() * 200) + 50,
+    totalProfit: getProfit(transactions),
+    todayProfit: getProfit(todayTransactions),
+    todaySales: getSales(todayTransactions),
+    totalItems: getTotalItems(items),
+    outOfStock: unsoldItems?.length,
+  };
 
   return (
     <Card>

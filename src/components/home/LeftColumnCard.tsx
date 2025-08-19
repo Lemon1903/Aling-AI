@@ -1,15 +1,15 @@
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader } from "@/components/ui/card";
-import { getNumberOfCustomers, getProfit, getSales } from "@/lib/utils";
-import type { Item, Transaction } from "@/types/global";
 import { AlertTriangle, TrendingUp } from "lucide-react";
 
-interface LeftColumnCardProps {
-  transactions?: Transaction[];
-  lowStockItems: Item[];
-}
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { useItems } from "@/contexts/items-context";
+import { useTransactions } from "@/contexts/transaction-context";
+import { getLowStockItems, getNumberOfCustomers, getProfit, getSales } from "@/lib/utils";
 
-function LeftColumnCard({ transactions, lowStockItems }: LeftColumnCardProps) {
+function LeftColumnCard() {
+  const { transactions } = useTransactions();
+  const { items } = useItems();
+
   const miniStatistics = [
     {
       title: "Items Nabenta",
@@ -21,8 +21,8 @@ function LeftColumnCard({ transactions, lowStockItems }: LeftColumnCardProps) {
     },
   ];
 
-  // Calculate today's sales amount
   const todaysSalesAmount = getProfit(transactions);
+  const lowStockItems = getLowStockItems(items) ?? [];
 
   return (
     <div className="w-full space-y-2 sm:space-y-3 md:space-y-4">
