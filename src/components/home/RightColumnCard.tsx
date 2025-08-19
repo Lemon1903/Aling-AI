@@ -1,40 +1,40 @@
-import { Clock } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import ActivityCard from "./ActivityCard";
 import type { Transaction } from "@/types/global";
+import { Clock } from "lucide-react";
+import ActivityCard from "./ActivityCard";
 
 interface RightColumnCardProps {
-  transactions: Transaction[];
+  transactions?: Transaction[];
   isLoading: boolean;
   error: Error | null;
 }
 
 function RightColumnCard({ transactions, isLoading, error }: RightColumnCardProps) {
   return (
-    <Card className={`w-full lg:h-[400px] flex flex-col`}>
+    <Card className="flex w-full flex-col lg:h-[400px]">
       <CardHeader className="flex-shrink-0 pb-2 sm:pb-3 md:pb-6">
-        <CardTitle className="flex items-center gap-1.5 sm:gap-2 text-sm sm:text-base md:text-lg font-semibold text-gray-900 dark:text-white">
+        <CardTitle className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 sm:gap-2 sm:text-base md:text-lg dark:text-white">
           <Clock className="h-4 w-4 md:h-5 md:w-5" />
           Kumakailang Aktibidad
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex-1 flex flex-col overflow-hidden pb-3 sm:pb-4 md:pb-6">
+      <CardContent className="flex flex-1 flex-col overflow-hidden pb-3 sm:pb-4 md:pb-6">
         {isLoading ? (
-          <div className="text-center text-gray-500 text-xs sm:text-sm dark:text-slate-400 flex items-center justify-center flex-1 py-4 sm:py-6 md:py-8">
+          <div className="flex flex-1 items-center justify-center py-4 text-center text-xs text-gray-500 sm:py-6 sm:text-sm md:py-8 dark:text-slate-400">
             Naglo-load ng mga aktibidad...
           </div>
         ) : error ? (
-          <div className="text-center text-red-500 text-xs sm:text-sm dark:text-red-400 flex items-center justify-center flex-1 py-4 sm:py-6 md:py-8">
+          <div className="flex flex-1 items-center justify-center py-4 text-center text-xs text-red-500 sm:py-6 sm:text-sm md:py-8 dark:text-red-400">
             {error.message}
           </div>
         ) : transactions?.length === 0 ? (
-          <div className="text-center text-gray-500 text-xs sm:text-sm dark:text-slate-400 flex items-center justify-center flex-1 py-4 sm:py-6 md:py-8">
+          <div className="flex flex-1 items-center justify-center py-4 text-center text-xs text-gray-500 sm:py-6 sm:text-sm md:py-8 dark:text-slate-400">
             Walang kamakailang aktibidad
           </div>
         ) : (
-          <div className="space-y-1 sm:space-y-1.5 md:space-y-3 overflow-y-auto flex-1 pr-1 custom-scrollbar max-h-40 sm:max-h-48 md:max-h-none">
-            {transactions?.map((command, index) => (
-              <ActivityCard key={index} transaction={command} />
+          <div className="custom-scrollbar max-h-40 flex-1 space-y-1 overflow-y-auto pr-1 sm:max-h-48 sm:space-y-1.5 md:max-h-none md:space-y-3">
+            {transactions?.map((transaction, index) => (
+              <ActivityCard key={index} transaction={transaction} />
             ))}
           </div>
         )}

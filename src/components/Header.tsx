@@ -2,7 +2,7 @@ import { useLocation } from "react-router";
 
 import { MiniThemeToggle } from "@/components/MiniThemeToggle";
 import { LiveIndicator } from "@/components/live";
-import { useLiveMode } from "@/contexts/live/hooks";
+import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 

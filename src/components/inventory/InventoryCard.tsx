@@ -10,8 +10,8 @@ import { cn } from "@/lib/utils";
 import type { Item } from "@/types/global";
 
 interface InventoryCardProps {
-  item: Item & { id?: string };
-  onEdit: (item: Item & { id?: string }) => void;
+  item: Item;
+  onEdit: (item: Item) => void;
 }
 
 export default function InventoryCard({ item, onEdit }: InventoryCardProps) {

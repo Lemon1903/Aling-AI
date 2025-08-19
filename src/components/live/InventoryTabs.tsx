@@ -1,6 +1,6 @@
+import { InventoryTabContent } from "@/components/live/InventoryTabContent";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { InventoryTabContent } from "./InventoryTabContent";
-import type { Item } from "@/types/voice-command";
+import type { Item } from "@/types/global";
 
 interface InventoryTabsProps {
   inStockItems: Item[];
