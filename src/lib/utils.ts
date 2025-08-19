@@ -1,7 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-import type { ItemInput, Transaction } from "@/types/global";
+import { MIN_QUANTITY } from "@/lib/constants";
+import type { Item, ItemInput, Transaction } from "@/types/global";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -19,16 +20,20 @@ export function getTotalItemsSold(items: ItemInput[]) {
   return items.reduce((total, item) => total + item.quantity, 0);
 }
 
-export function getSaledToday(transactions: Transaction[]) {
-  return transactions.reduce(
+export function getSales(transactions?: Transaction[]) {
+  return transactions?.reduce(
     (total, transaction) =>
       total + (transaction.operation === "subtract" ? getTotalItemsSold(transaction.items) : 0),
     0,
   );
 }
 
-export function getProfit(transactions: Transaction[]) {
-  return transactions.reduce((total, transaction) => {
+export function getNumberOfCustomers(transactions?: Transaction[]) {
+  return transactions?.filter((transaction) => transaction.operation === "subtract").length;
+}
+
+export function getProfit(transactions?: Transaction[]) {
+  return transactions?.reduce((total, transaction) => {
     if (transaction.operation === "subtract") {
       return total + getSubtotal(transaction.items);
     }
@@ -36,8 +41,20 @@ export function getProfit(transactions: Transaction[]) {
   }, 0);
 }
 
-export function getTransactionsToday(transactions: Transaction[]) {
-  return transactions.filter(
+export function getTransactionsToday(transactions?: Transaction[]) {
+  return transactions?.filter(
     (transaction) => transaction.createdAt.toDateString() === new Date().toDateString(),
   );
+}
+
+export function getTotalItems(items?: Item[]) {
+  return items?.filter((item) => item.quantity > 0).length;
+}
+
+export function getTotalStocks(items?: Item[]) {
+  return items?.reduce((total, item) => total + item.quantity, 0);
+}
+
+export function getLowStockItems(items?: Item[]) {
+  return items?.filter((item) => item.quantity < MIN_QUANTITY && item.quantity > 0);
 }

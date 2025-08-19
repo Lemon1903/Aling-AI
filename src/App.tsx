@@ -4,7 +4,7 @@ import { Route, BrowserRouter as Router, Routes } from "react-router";
 
 import FloatingNav from "@/components/FloatingNav";
 import TextToSpeechTest from "@/components/TextToSpeechTest";
-import { LiveModeProvider } from "@/contexts/live/LiveMode";
+import { LiveModeProvider } from "@/contexts/live-mode-context";
 import HomePage from "@/pages/home/page";
 import InsightsPage from "@/pages/insights/page";
 import InventoryPage from "@/pages/inventory/page";

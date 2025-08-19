@@ -1,43 +1,46 @@
-import {
-  AlertTriangle,
-  Brain,
-  DollarSign,
-  Eye,
-  Package,
-  TrendingUp,
-  Users,
-  Zap,
-} from "lucide-react";
+import { AlertTriangle, DollarSign, Eye, Package, TrendingUp, Users, X, Zap } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import type { Item } from "@/types/global";
+import { useLiveMode } from "@/contexts/live-mode-context";
 
 export interface LiveStats {
-  totalMined: number;
+  totalMined?: number;
   totalAudience: number;
   totalViews: number;
   aiInsights: string;
-  totalProfit: number;
-  todayProfit: number;
-  todaySales: number;
-  totalStock: number;
-  outOfStock: number;
+  totalProfit?: number;
+  todayProfit?: number;
+  todaySales?: number;
+  totalItems?: number;
+  outOfStock?: number;
 }
 
 interface LiveSummaryCardProps {
   liveStats: LiveStats;
-  minedItems: Item[];
 }
 
-export function LiveSummaryCard({ liveStats, minedItems }: LiveSummaryCardProps) {
+export function LiveSummaryCard({ liveStats }: LiveSummaryCardProps) {
+  const { toggleLive } = useLiveMode();
+
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
-          <Zap className="h-5 w-5" />
-          Live Summary
-        </CardTitle>
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+            <Zap className="h-5 w-5" />
+            Live Summary
+          </CardTitle>
+          <Button
+            onClick={toggleLive}
+            variant="outline"
+            size="sm"
+            className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-300"
+          >
+            <X className="mr-1 h-4 w-4" />
+            Exit Live Mode
+          </Button>
+        </div>
       </CardHeader>
       <CardContent className="space-y-4">
         {/* Live Stats Row 1 */}
@@ -64,14 +67,14 @@ export function LiveSummaryCard({ liveStats, minedItems }: LiveSummaryCardProps)
             <span className="text-sm text-gray-600 dark:text-gray-400">Total Stock:</span>
             <span className="flex items-center gap-1 font-semibold text-green-600 dark:text-green-400">
               <Package className="h-4 w-4" />
-              {liveStats.totalStock}
+              {liveStats.totalItems ?? "--"}
             </span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-600 dark:text-gray-400">Out of Stock:</span>
             <span className="flex items-center gap-1 font-semibold text-red-600 dark:text-red-400">
               <AlertTriangle className="h-4 w-4" />
-              {liveStats.outOfStock}
+              {liveStats.outOfStock ?? "--"}
             </span>
           </div>
         </div>
@@ -82,66 +85,15 @@ export function LiveSummaryCard({ liveStats, minedItems }: LiveSummaryCardProps)
             <span className="text-sm text-gray-600 dark:text-gray-400">Today's Sales:</span>
             <span className="flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400">
               <TrendingUp className="h-4 w-4" />
-              {liveStats.todaySales}
+              {liveStats.todaySales ?? "--"}
             </span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-600 dark:text-gray-400">Today's Profit:</span>
             <span className="flex items-center gap-1 font-semibold text-green-600 dark:text-green-400">
-              <DollarSign className="h-4 w-4" />₱{liveStats.todayProfit.toFixed(2)}
+              <DollarSign className="h-4 w-4" />
+              {liveStats.todayProfit ? `₱${liveStats.todayProfit.toFixed(2)}` : "--"}
             </span>
-          </div>
-        </div>
-
-        {/* Mined Items Section */}
-        {minedItems.length > 0 && (
-          <div className="border-t border-gray-200 pt-3 dark:border-slate-600">
-            <div className="mb-3 flex items-center justify-between">
-              <h4 className="text-sm font-semibold text-gray-900 dark:text-white">
-                Low Stock Items ({minedItems.length})
-              </h4>
-              <span className="text-xs font-medium text-red-600 dark:text-red-400">
-                Mined Items
-              </span>
-            </div>
-            <ScrollArea className="h-[120px] pr-2">
-              <div className="space-y-2">
-                {minedItems.slice(0, 5).map((item, index) => (
-                  <div
-                    key={item.name || index}
-                    className="flex items-center justify-between text-xs"
-                  >
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium text-gray-900 dark:text-white">
-                        {item.name}
-                      </p>
-                      <p className="text-gray-500 dark:text-gray-400">
-                        ₱{item.price} • Qty: {item.quantity}
-                      </p>
-                    </div>
-                    <div className="font-medium text-red-600 dark:text-red-400">Low</div>
-                  </div>
-                ))}
-                {minedItems.length > 5 && (
-                  <div className="pt-2 text-center text-xs text-gray-500 dark:text-gray-400">
-                    +{minedItems.length - 5} more items
-                  </div>
-                )}
-              </div>
-            </ScrollArea>
-          </div>
-        )}
-
-        {/* AI Insights */}
-        <div className="border-t pt-3 dark:border-slate-600">
-          <div className="flex items-start gap-2">
-            <Brain className="mt-0.5 h-4 w-4 text-blue-500 dark:text-blue-400" />
-            <div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">AI Insights:</p>
-              <p className="text-sm font-medium text-gray-900 dark:text-white">
-                {liveStats.aiInsights}
-              </p>
-            </div>
           </div>
         </div>
       </CardContent>

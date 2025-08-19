@@ -13,7 +13,6 @@ import TransactionTable from "@/components/inventory/TransactionTable";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTheme } from "@/contexts/theme-context";
-import { useLiveMode } from "@/contexts/live/hooks";
 import { itemConverter } from "@/converters/item-converter";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import { db } from "@/lib/firebase";
@@ -35,9 +34,8 @@ interface TransactionItem {
 }
 
 export default function InventoryPage() {
-  const { isLive, setIsLive } = useLiveMode();
   const { theme } = useTheme();
-  const [editingItem, setEditingItem] = useState<(Item & { id?: string }) | null>(null);
+  const [editingItem, setEditingItem] = useState<Item | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [transactions, setTransactions] = useState<TransactionItem[]>([]);
   const [filters, setFilters] = useState<FilterState>({
@@ -225,7 +223,7 @@ export default function InventoryPage() {
       <Header />
 
       {/* Live Mode Banner */}
-      <LiveModeBanner isLive={isLive} onToggle={() => setIsLive(!isLive)} />
+      <LiveModeBanner />
 
       {/* Main Content */}
       <main className="container mx-auto px-4 pt-12 pb-8">

@@ -1,6 +1,8 @@
 import { useLocation } from "react-router";
 
 import { MiniThemeToggle } from "@/components/MiniThemeToggle";
+import { LiveIndicator } from "@/components/live";
+import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +27,7 @@ const headings: Headings = {
 
 function Header() {
   const { theme } = useTheme();
+  const { isLive } = useLiveMode();
   const location = useLocation();
   const headingKey = location.pathname.split("/")[1] || "home";
 
@@ -39,14 +42,17 @@ function Header() {
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
           <div>
-            <h1
-              className={cn(
-                "text-2xl font-bold",
-                theme === "dark" ? "text-white" : "text-gray-800",
-              )}
-            >
-              {headings[headingKey].title}
-            </h1>
+            <div className="flex items-center gap-3">
+              <h1
+                className={cn(
+                  "text-2xl font-bold",
+                  theme === "dark" ? "text-white" : "text-gray-800",
+                )}
+              >
+                {headings[headingKey].title}
+              </h1>
+              {isLive && headingKey === "home" && <LiveIndicator />}
+            </div>
             <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
               {headings[headingKey].description}
             </p>
