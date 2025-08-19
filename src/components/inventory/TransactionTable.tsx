@@ -3,33 +3,23 @@
 import { Receipt } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import TransactionFilters, {
+  type TransactionFilterState,
+} from "@/components/inventory/TransactionFilters";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useTheme } from "@/contexts/theme-context";
-import { cn } from "@/lib/utils";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { useTransactions } from "@/contexts/transaction-context";
+import type { TransactionDisplay } from "@/types/global";
 
-import TransactionFilters, { type TransactionFilterState } from "./TransactionFilters";
-
-interface TransactionItem {
-  id: string;
-  brand: string;
-  category: string;
-  name: string;
-  price: number;
-  quantity: number;
-  size: string | null;
-  totalPrice: number;
-  variant: string;
-  mode: "live" | "normal";
-  createdAt: Date | { seconds: number; nanoseconds: number };
-}
-
-interface TransactionTableProps {
-  transactions: TransactionItem[];
-}
-
-export default function TransactionTable({ transactions }: TransactionTableProps) {
-  const { theme } = useTheme();
+export default function TransactionTable() {
   const [filters, setFilters] = useState<TransactionFilterState>({
     search: "",
     mode: "all",
@@ -37,18 +27,38 @@ export default function TransactionTable({ transactions }: TransactionTableProps
     sortOrder: "desc",
   });
 
+  const { transactions } = useTransactions();
+
+  const transactionDisplayItems = useMemo(() => {
+    if (transactions) {
+      const transactionItems: TransactionDisplay[] = [];
+      transactions.forEach((transaction) => {
+        const items = transaction.items.map((item) => ({
+          ...item,
+          mode: transaction.mode,
+          createdAt: transaction.createdAt,
+        }));
+        transactionItems.push(...items);
+      });
+      return transactionItems;
+    }
+  }, [transactions]);
+
   // Filter and sort transactions
   const filteredTransactions = useMemo(() => {
-    if (!transactions) return [];
+    if (!transactionDisplayItems) return [];
 
-    const filtered = transactions.filter((transaction) => {
+    const filtered = transactionDisplayItems.filter((transaction) => {
       // Search filter
       if (filters.search) {
         const searchLower = filters.search.toLowerCase();
         if (
           !transaction.name.toLowerCase().includes(searchLower) &&
+          transaction.brand &&
           !transaction.brand.toLowerCase().includes(searchLower) &&
+          transaction.category &&
           !transaction.category.toLowerCase().includes(searchLower) &&
+          transaction.variant &&
           !transaction.variant.toLowerCase().includes(searchLower)
         ) {
           return false;
@@ -88,16 +98,8 @@ export default function TransactionTable({ transactions }: TransactionTableProps
           bValue = b.totalPrice;
           break;
         case "date":
-          aValue = a.createdAt
-            ? typeof a.createdAt === "object" && "seconds" in a.createdAt
-              ? a.createdAt.seconds
-              : new Date(a.createdAt).getTime()
-            : 0;
-          bValue = b.createdAt
-            ? typeof b.createdAt === "object" && "seconds" in b.createdAt
-              ? b.createdAt.seconds
-              : new Date(b.createdAt).getTime()
-            : 0;
+          aValue = new Date(a.createdAt).getTime();
+          bValue = new Date(b.createdAt).getTime();
           break;
         default:
           return 0;
@@ -114,7 +116,7 @@ export default function TransactionTable({ transactions }: TransactionTableProps
     });
 
     return filtered;
-  }, [transactions, filters]);
+  }, [transactionDisplayItems, filters]);
 
   return (
     <div className="space-y-6">
@@ -122,19 +124,9 @@ export default function TransactionTable({ transactions }: TransactionTableProps
       <TransactionFilters filters={filters} onFiltersChange={setFilters} />
 
       {/* Transaction Table */}
-      <Card
-        className={cn(
-          "border",
-          theme === "dark" ? "border-slate-700 bg-slate-800" : "border-gray-200 bg-white",
-        )}
-      >
+      <Card>
         <CardHeader>
-          <CardTitle
-            className={cn(
-              "flex items-center gap-2",
-              theme === "dark" ? "text-white" : "text-gray-800",
-            )}
-          >
+          <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-white">
             <Receipt className="h-5 w-5" />
             Transaction History ({filteredTransactions.length})
           </CardTitle>
@@ -142,7 +134,7 @@ export default function TransactionTable({ transactions }: TransactionTableProps
         <CardContent>
           {filteredTransactions.length === 0 ? (
             <div className="p-8 text-center">
-              <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>
+              <p className="text-gray-600 dark:text-slate-400">
                 {filters.search || filters.mode !== "all"
                   ? "No transactions found matching your filters."
                   : "No transactions available."}
@@ -150,175 +142,63 @@ export default function TransactionTable({ transactions }: TransactionTableProps
             </div>
           ) : (
             <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr
-                    className={cn(
-                      "border-b",
-                      theme === "dark" ? "border-slate-600" : "border-gray-200",
-                    )}
-                  >
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Brand
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Category
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Name
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Price
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Quantity
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Variant
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Total
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Mode
-                    </th>
-                    <th
-                      className={cn(
-                        "p-3 text-left",
-                        theme === "dark" ? "text-slate-300" : "text-gray-700",
-                      )}
-                    >
-                      Date
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
+              <Table className="w-full">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Brand</TableHead>
+                    <TableHead>Category</TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Price</TableHead>
+                    <TableHead>Quantity</TableHead>
+                    <TableHead>Variant</TableHead>
+                    <TableHead>Total</TableHead>
+                    <TableHead>Mode</TableHead>
+                    <TableHead>Date</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {filteredTransactions.map((transaction, index) => (
-                    <tr
+                    <TableRow
                       key={`${transaction.id}-${index}`}
-                      className={cn(
-                        "border-b",
-                        theme === "dark" ? "border-slate-700" : "border-gray-100",
-                      )}
+                      className="border-gray-100 dark:border-slate-700"
                     >
-                      <td
-                        className={cn("p-3", theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                      >
-                        {transaction.brand}
-                      </td>
-                      <td
-                        className={cn("p-3", theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                      >
-                        {transaction.category}
-                      </td>
-                      <td
-                        className={cn("p-3", theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                      >
-                        {transaction.name}
-                      </td>
-                      <td
-                        className={cn(
-                          "p-3",
-                          theme === "dark" ? "text-green-400" : "text-green-600",
-                        )}
-                      >
+                      <TableCell>{transaction.brand ?? "--"}</TableCell>
+                      <TableCell>{transaction.category ?? "--"}</TableCell>
+                      <TableCell>{transaction.name}</TableCell>
+                      <TableCell className="text-green-600 dark:text-green-400">
                         ₱{transaction.price}
-                      </td>
-                      <td
-                        className={cn("p-3", theme === "dark" ? "text-blue-400" : "text-blue-600")}
-                      >
+                      </TableCell>
+                      <TableCell className="text-blue-600 dark:text-blue-400">
                         {transaction.quantity}
-                      </td>
-                      <td
-                        className={cn("p-3", theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                      >
-                        {transaction.variant}
-                      </td>
-                      <td
-                        className={cn(
-                          "p-3 font-semibold",
-                          theme === "dark" ? "text-green-400" : "text-green-600",
-                        )}
-                      >
+                      </TableCell>
+                      <TableCell>{transaction.variant ?? "--"}</TableCell>
+                      <TableCell className="font-semibold text-green-600 dark:text-green-400">
                         ₱{transaction.totalPrice}
-                      </td>
-                      <td className="p-3">
+                      </TableCell>
+                      <TableCell>
                         <Badge
-                          className={cn(
+                          className={
                             transaction.mode === "live"
-                              ? theme === "dark"
-                                ? "border-red-500/50 bg-red-900/30 text-red-300"
-                                : "border-red-200 bg-red-100 text-red-800"
-                              : theme === "dark"
-                                ? "border-gray-600 bg-gray-700 text-gray-300"
-                                : "border-gray-200 bg-gray-100 text-gray-700",
-                          )}
+                              ? "border-red-200 bg-red-100 text-red-800 dark:border-red-500/50 dark:bg-red-900/30 dark:text-red-300"
+                              : "border-gray-200 bg-gray-100 text-gray-700 dark:border-gray-600 dark:bg-gray-700 dark:text-gray-300"
+                          }
                         >
                           {transaction.mode === "live" ? "Live" : "Normal"}
                         </Badge>
-                      </td>
-                      <td
-                        className={cn("p-3", theme === "dark" ? "text-slate-300" : "text-gray-700")}
-                      >
-                        {transaction.createdAt
-                          ? new Date(
-                              typeof transaction.createdAt === "object" &&
-                              "seconds" in transaction.createdAt
-                                ? transaction.createdAt.seconds * 1000
-                                : transaction.createdAt,
-                            ).toLocaleDateString("en-US", {
-                              month: "short",
-                              day: "numeric",
-                              year: "numeric",
-                              hour: "2-digit",
-                              minute: "2-digit",
-                            })
-                          : "N/A"}
-                      </td>
-                    </tr>
+                      </TableCell>
+                      <TableCell>
+                        {transaction.createdAt.toLocaleDateString("en-US", {
+                          month: "short",
+                          day: "numeric",
+                          year: "numeric",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        })}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
           )}
         </CardContent>

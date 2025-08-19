@@ -4,7 +4,6 @@ import {
   doc,
   getDoc,
   getDocs,
-  increment,
   query,
   serverTimestamp,
   updateDoc,
@@ -57,11 +56,10 @@ export async function addItem(itemInput: ItemInput) {
   return createdRef.id;
 }
 
-export async function updateItem(id: string, newItem: ItemInput) {
+export async function updateItem(id: string, newItem: Partial<ItemInput>) {
   const itemDocRef = doc(db, "items", id).withConverter(itemConverter);
   await updateDoc(itemDocRef, {
     ...newItem,
-    quantity: increment(newItem.quantity),
     lastUpdated: serverTimestamp(),
   });
 }

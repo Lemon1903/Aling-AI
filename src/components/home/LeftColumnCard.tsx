@@ -22,7 +22,7 @@ function LeftColumnCard() {
   ];
 
   const todaysSalesAmount = getProfit(transactions);
-  const lowStockItems = getLowStockItems(items) ?? [];
+  const lowStockItems = getLowStockItems(items);
 
   return (
     <div className="w-full space-y-2 sm:space-y-3 md:space-y-4">
@@ -81,7 +81,7 @@ function LeftColumnCard() {
       </Card>
 
       {/* Low Stock Alert Card */}
-      {lowStockItems.length > 0 && (
+      {lowStockItems && lowStockItems.length > 0 && (
         <Card className="w-full border-yellow-200 bg-yellow-100 backdrop-blur-sm transition-colors duration-300 dark:border-yellow-500/30 dark:bg-yellow-900/20">
           <CardContent className="space-y-2 p-3 sm:space-y-3 sm:p-4 md:space-y-4">
             <div className="flex items-center gap-1.5 text-yellow-800 sm:gap-2 dark:text-yellow-300">

@@ -41,7 +41,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  
+
   /* Insights Color Variables */
   --color-insights-blue-light: #2563eb;
   --color-insights-blue-dark: #60a5fa;
@@ -51,7 +51,7 @@
   --color-insights-blue-border-dark: #1e3a8a;
   --color-insights-blue-bg-light: #eff6ff;
   --color-insights-blue-bg-dark: #1e3a8a;
-  
+
   --color-insights-green-light: #16a34a;
   --color-insights-green-dark: #4ade80;
   --color-insights-green-text-light: #15803d;
@@ -60,13 +60,13 @@
   --color-insights-green-border-dark: #14532d;
   --color-insights-green-bg-light: #f0fdf4;
   --color-insights-green-bg-dark: #14532d;
-  
+
   --color-insights-yellow-light: #ca8a04;
   --color-insights-yellow-dark: #facc15;
   --color-insights-yellow-text-light: #a16207;
   --color-insights-yellow-text-dark: #fde047;
   --color-insights-yellow-accent: #eab308;
-  
+
   --color-insights-red-light: #dc2626;
   --color-insights-red-dark: #f87171;
   --color-insights-red-text-light: #b91c1c;
@@ -75,7 +75,7 @@
   --color-insights-red-border-dark: #7f1d1d;
   --color-insights-red-bg-light: #fef2f2;
   --color-insights-red-bg-dark: #7f1d1d;
-  
+
   --color-insights-purple-light: #9333ea;
   --color-insights-purple-dark: #c084fc;
   --color-insights-purple-text-light: #7c3aed;
@@ -85,7 +85,7 @@
   --color-insights-purple-bg-light: #faf5ff;
   --color-insights-purple-bg-dark: #581c87;
   --color-insights-purple-accent: #a855f7;
-  
+
   --color-insights-gray-light: #6b7280;
   --color-insights-gray-dark: #d1d5db;
   --color-insights-gray-text-light: #374151;
@@ -95,7 +95,7 @@
   --color-insights-gray-border-dark: #374151;
   --color-insights-gray-bg-light: #f9fafb;
   --color-insights-gray-bg-dark: #1f2937;
-  
+
   --color-insights-slate-light: #64748b;
   --color-insights-slate-dark: #cbd5e1;
   --color-insights-slate-text-light: #475569;
@@ -106,12 +106,12 @@
   --color-insights-slate-bg-light: #f8fafc;
   --color-insights-slate-bg-dark: #334155;
   --color-insights-slate-bg-darker: #1e293b;
-  
+
   --color-insights-orange-light: #ea580c;
   --color-insights-orange-dark: #fb923c;
   --color-insights-orange-text-light: #c2410c;
   --color-insights-orange-text-dark: #fed7aa;
-  
+
   /* Accent colors for badges and indicators */
   --color-insights-green-accent: #10b981;
   --color-insights-red-accent: #ef4444;
@@ -131,12 +131,12 @@
   --secondary: oklch(0.97 0 0);
   --secondary-foreground: oklch(0.205 0 0);
   --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
+  --muted-foreground: var(--color-gray-700);
   --accent: oklch(0.97 0 0);
   --accent-foreground: oklch(0.205 0 0);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
+  --input: var(--color-gray-300);
   --ring: oklch(0.708 0 0);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -165,12 +165,12 @@
   --secondary: oklch(0.269 0 0);
   --secondary-foreground: oklch(0.985 0 0);
   --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
+  --muted-foreground: var(--color-slate-300);
   --accent: oklch(0.269 0 0);
   --accent-foreground: oklch(0.985 0 0);
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --input: var(--color-slate-600);
   --ring: oklch(0.556 0 0);
   --chart-1: oklch(0.488 0.243 264.376);
   --chart-2: oklch(0.696 0.17 162.48);
@@ -202,34 +202,34 @@
     scrollbar-width: thin;
     scrollbar-color: rgb(209 213 219) transparent;
   }
-  
+
   .custom-scrollbar::-webkit-scrollbar {
     width: 6px;
   }
-  
+
   .custom-scrollbar::-webkit-scrollbar-track {
     background: transparent;
   }
-  
+
   .custom-scrollbar::-webkit-scrollbar-thumb {
     background-color: rgb(209 213 219);
     border-radius: 3px;
     transition: background-color 0.2s ease;
   }
-  
+
   .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background-color: rgb(156 163 175);
   }
-  
+
   /* Dark mode scrollbar */
   .dark .custom-scrollbar {
     scrollbar-color: rgb(75 85 99) transparent;
   }
-  
+
   .dark .custom-scrollbar::-webkit-scrollbar-thumb {
     background-color: rgb(75 85 99);
   }
-  
+
   .dark .custom-scrollbar::-webkit-scrollbar-thumb:hover {
     background-color: rgb(107 114 128);
   }

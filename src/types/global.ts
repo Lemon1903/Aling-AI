@@ -22,8 +22,16 @@ export interface Transaction extends Omit<VoiceCommandOutput, "items"> {
   id?: string;
   items: TransactionItem[];
   subTotal: number;
+  mode: TransactionMode;
   createdAt: Date;
 }
+
+export interface TransactionDisplay extends TransactionItem {
+  mode: TransactionMode;
+  createdAt: Date;
+}
+
+export type TransactionMode = "live" | "normal";
 
 export type ItemInput = Omit<Item, "id" | "createdAt" | "lastUpdated">;
 

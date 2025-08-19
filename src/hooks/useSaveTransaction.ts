@@ -1,11 +1,14 @@
 import { useMutation } from "@tanstack/react-query";
 
+import { useLiveMode } from "@/contexts/live-mode-context";
 import { getSubtotal, getTotalPrice } from "@/lib/utils";
 import { addItem, addTransaction, getItemByName, updateItem } from "@/services/inventory-service";
 import type { TransactionInput, TransactionItem } from "@/types/global";
 import type { VoiceCommandOutput } from "@/types/voice-command";
 
 export function useSaveTransaction() {
+  const { isLive } = useLiveMode();
+
   return useMutation({
     mutationFn: async (voiceResult: VoiceCommandOutput) => {
       console.log("Saving to database:", voiceResult);
@@ -22,11 +25,12 @@ export function useSaveTransaction() {
 
           switch (voiceResult.operation) {
             case "add":
-              await updateItem(foundItem.id, item);
+              const newQuantityA = foundItem.quantity + item.quantity;
+              await updateItem(foundItem.id, { ...item, quantity: newQuantityA });
               break;
             case "subtract":
-              const newQuantity = Math.min(foundItem.quantity, item.quantity);
-              await updateItem(foundItem.id, { ...item, quantity: -newQuantity });
+              const newQuantityB = Math.max(0, foundItem.quantity - item.quantity);
+              await updateItem(foundItem.id, { ...item, quantity: newQuantityB });
               break;
           }
 
@@ -45,6 +49,7 @@ export function useSaveTransaction() {
         ...voiceResult,
         items: transactionItems,
         subTotal: getSubtotal(transactionItems),
+        mode: isLive ? "live" : "normal",
       };
 
       // Save transaction record

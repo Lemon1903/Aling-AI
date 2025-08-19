@@ -26,16 +26,16 @@ function ScanResults() {
 
       <div className="space-y-4">
         {/* Scan Results List */}
-        <div className="max-h-64 space-y-2 overflow-y-auto">
+        <div className="custom-scrollbar max-h-64 space-y-2 overflow-y-auto">
           {scanResults.map((item, index) => (
             <div key={index} className="rounded border p-3 text-sm">
               <div className="flex items-center justify-between">
                 <h4 className="font-medium text-white">{item.name}</h4>
-                <span className="text-sm font-semibold text-green-600">
+                <span className="text-sm font-semibold text-green-400">
                   ₱{getTotalPrice(item.quantity, item.price).toFixed(2)}
                 </span>
               </div>
-              <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-gray-600">
+              <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-gray-400">
                 <span>Brand: {item.brand || "N/A"}</span>
                 <span>Category: {item.category}</span>
                 <span>Quantity: {item.quantity}</span>

@@ -2,6 +2,7 @@
 
 import { AlertTriangle, CheckCircle, Edit, XCircle } from "lucide-react";
 
+import EditItemDialog from "@/components/inventory/EditItemDialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -9,12 +10,7 @@ import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 import type { Item } from "@/types/global";
 
-interface InventoryCardProps {
-  item: Item;
-  onEdit: (item: Item) => void;
-}
-
-export default function InventoryCard({ item, onEdit }: InventoryCardProps) {
+export default function InventoryCard({ item }: { item: Item }) {
   const { theme } = useTheme();
 
   const getStatusIcon = (status: string) => {
@@ -79,9 +75,8 @@ export default function InventoryCard({ item, onEdit }: InventoryCardProps) {
     <Card
       className={cn(
         "border backdrop-blur-sm transition-all duration-300 hover:shadow-md",
-        theme === "dark"
-          ? "border-slate-700 bg-slate-800/70 hover:bg-slate-800/90"
-          : "border-gray-200 bg-white/70 hover:bg-white/90",
+        "border-gray-200 bg-white/70 hover:bg-white/90",
+        "dark:border-slate-700 dark:bg-slate-800/70 dark:hover:bg-slate-800/90",
       )}
     >
       <CardContent className="p-4">
@@ -89,71 +84,47 @@ export default function InventoryCard({ item, onEdit }: InventoryCardProps) {
           <div className="flex-1">
             <div className="mb-2 flex items-center gap-2">
               {getStatusIcon(status)}
-              <h3
-                className={cn("font-semibold", theme === "dark" ? "text-white" : "text-gray-800")}
-              >
-                {item.name}
-              </h3>
+              <h3 className={cn("font-semibold text-gray-800 dark:text-white")}>{item.name}</h3>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
               <div>
-                <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>Stock:</p>
-                <p
-                  className={cn(
-                    "font-semibold",
-                    theme === "dark" ? "text-cyan-300" : "text-purple-800",
-                  )}
-                >
+                <p className="text-gray-600 dark:text-slate-400">Stock:</p>
+                <p className="font-semibold text-purple-800 dark:text-cyan-300">
                   {item.quantity} pcs
                 </p>
               </div>
               <div>
-                <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-                  Min Stock:
-                </p>
-                <p
-                  className={cn(
-                    "font-semibold",
-                    theme === "dark" ? "text-cyan-300" : "text-purple-800",
-                  )}
-                >
-                  6 pcs
-                </p>
+                <p className="text-gray-600 dark:text-slate-400">Min Stock:</p>
+                <p className="font-semibold text-purple-800 dark:text-cyan-300">6 pcs</p>
               </div>
               <div>
-                <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>Presyo:</p>
-                <p
-                  className={cn(
-                    "font-semibold",
-                    theme === "dark" ? "text-cyan-300" : "text-purple-800",
-                  )}
-                >
-                  ₱{item.price}
-                </p>
+                <p className="text-gray-600 dark:text-slate-400">Presyo:</p>
+                <p className="font-semibold text-purple-800 dark:text-cyan-300">₱{item.price}</p>
               </div>
               <div>
-                <p className={cn(theme === "dark" ? "text-slate-400" : "text-gray-600")}>Status:</p>
+                <p className="text-gray-600 dark:text-slate-400">Status:</p>
                 {getStatusBadge(status)}
               </div>
             </div>
           </div>
 
           <div className="ml-4 flex flex-col gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              className={cn(
-                "border transition-colors duration-300",
-                theme === "dark"
-                  ? "border-slate-600 bg-slate-700/50 text-slate-300 hover:bg-slate-600/70 hover:text-white"
-                  : "border-purple-200 bg-purple-50/50 text-purple-700 hover:bg-purple-100 hover:text-purple-800",
-              )}
-              onClick={() => onEdit(item)}
-            >
-              <Edit className="mr-1 h-4 w-4" />
-              Edit
-            </Button>
+            {/* Edit Item Dialog */}
+            <EditItemDialog item={item}>
+              <Button
+                size="sm"
+                variant="outline"
+                className={cn(
+                  "border transition-colors duration-300",
+                  "border-purple-200 bg-purple-50/50 text-purple-700 hover:bg-purple-100 hover:text-purple-800",
+                  "dark:border-slate-600 dark:bg-slate-700/50 dark:text-slate-300 dark:hover:bg-slate-600/70 dark:hover:text-white",
+                )}
+              >
+                <Edit className="mr-1 h-4 w-4" />
+                Edit
+              </Button>
+            </EditItemDialog>
           </div>
         </div>
       </CardContent>
