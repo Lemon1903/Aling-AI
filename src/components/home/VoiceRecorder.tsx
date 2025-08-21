@@ -124,29 +124,29 @@ function VoiceRecorder() {
 
     // Step 2: Wait for session to be ready if needed
     if (!hasActiveSession) {
-      if (sessionPromise) {
-        console.log("Waiting for session to be ready...");
-        try {
-          // Add timeout to prevent indefinite waiting
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error("Session creation timeout")), 15000),
-          );
-          await Promise.race([sessionPromise, timeoutPromise]);
-          console.log("Session is now ready!");
-        } catch (error) {
-          console.error("Session creation failed:", error);
-          let errorMessage = "Failed to create voice session. Please try again.";
-          if (error instanceof Error && error.message === "Session creation timeout") {
-            errorMessage = "Session creation took too long. Please try again.";
-          }
-          setVoiceError(errorMessage);
-          return;
-        } finally {
-          setSessionPromise(null);
-        }
-      } else {
+      if (!sessionPromise) {
         setVoiceError("Voice session not ready. Please try again.");
         return;
+      }
+
+      try {
+        console.log("Waiting for session to be ready...");
+        // Add timeout to prevent indefinite waiting
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Session creation timeout")), 15000),
+        );
+        await Promise.race([sessionPromise, timeoutPromise]);
+        console.log("Session is now ready!");
+      } catch (error) {
+        console.error("Session creation failed:", error);
+        let errorMessage = "Failed to create voice session. Please try again.";
+        if (error instanceof Error && error.message === "Session creation timeout") {
+          errorMessage = "Session creation took too long. Please try again.";
+        }
+        setVoiceError(errorMessage);
+        return;
+      } finally {
+        setSessionPromise(null);
       }
     }
 
