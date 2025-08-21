@@ -160,40 +160,43 @@ export function useChatService() {
     async (config: ChatServiceConfig): Promise<string> => {
       try {
         setIsStartingSession(true);
+        setError(null);
+
+        // If there's already an active session, return it
+        if (currentSession?.isActive) {
+          return currentSession.sessionId;
+        }
 
         // Get or create session ID
         const sessionId = await getSessionId(config.sessionKey);
 
-        if (!currentSession) {
-          // Build the complete prompt with context data
-          const contextPrompt = buildContextPrompt(config.contextData);
-          const fullPrompt = config.systemPrompt + contextPrompt;
+        // Build the complete prompt with context data
+        const contextPrompt = buildContextPrompt(config.contextData);
+        const fullPrompt = config.systemPrompt + contextPrompt;
 
-          // Send system prompt to initialize the conversation context
-          await sendChatMessage(sessionId, fullPrompt);
+        // Send system prompt to initialize the conversation context
+        await sendChatMessage(sessionId, fullPrompt);
 
-          // Store session info
-          const newSession: ChatService = {
-            sessionId,
-            isActive: true,
-            messageCount: 1, // System prompt counts as first message
-            startedAt: new Date(),
-          };
+        // Store session info
+        const newSession: ChatService = {
+          sessionId,
+          isActive: true,
+          messageCount: 1, // System prompt counts as first message
+          startedAt: new Date(),
+        };
 
-          setCurrentSession(newSession);
-          configRef.current = config;
+        setCurrentSession(newSession);
+        configRef.current = config;
 
-          // Call session start callback if provided
-          config.onSessionStart?.(sessionId);
-        }
+        // Call session start callback if provided
+        config.onSessionStart?.(sessionId);
 
         return sessionId;
       } catch (error) {
         console.error("Failed to start voice session:", error);
-        setError("Failed to start voice session");
-        throw new Error(
-          `Voice session initialization failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        );
+        const errorMessage = `Voice session initialization failed: ${error instanceof Error ? error.message : "Unknown error"}`;
+        setError(errorMessage);
+        throw new Error(errorMessage);
       } finally {
         setIsStartingSession(false);
       }
@@ -272,11 +275,12 @@ export function useChatService() {
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (currentSession && configRef.current) {
+      if (configRef.current && currentSession?.isActive) {
         configRef.current.onSessionEnd?.(currentSession.sessionId);
       }
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run on unmount
 
   return {
     currentSession,

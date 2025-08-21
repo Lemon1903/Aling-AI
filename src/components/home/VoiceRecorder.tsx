@@ -25,6 +25,7 @@ function VoiceRecorder() {
     isStartingSession,
     isLoading: isChatLoading,
     error: chatError,
+    hasActiveSession,
   } = useChatService();
 
   const {
@@ -69,20 +70,28 @@ function VoiceRecorder() {
       return;
     }
 
-    await startRecording();
-
-    // Initialize voice session with system prompt and current store context
-    startSession({
-      sessionKey: "voice-command",
-      systemPrompt: SYSTEM_PROMPT,
-      contextData: { items, transactions },
-      onSessionStart: (sessionId: string) => {
-        console.log("Voice session started:", sessionId);
-      },
-      onSessionEnd: (sessionId: string) => {
-        console.log("Voice session ended:", sessionId);
-      },
-    });
+    try {
+      setVoiceError(null); // Clear any previous errors
+      
+      // Start session first, then recording
+      await startSession({
+        sessionKey: "voice-command",
+        systemPrompt: SYSTEM_PROMPT,
+        contextData: { items, transactions },
+        onSessionStart: (sessionId: string) => {
+          console.log("Voice session started:", sessionId);
+        },
+        onSessionEnd: (sessionId: string) => {
+          console.log("Voice session ended:", sessionId);
+        },
+      });
+      
+      // Start recording after session is ready
+      await startRecording();
+    } catch (error) {
+      console.error("Failed to start recording and session:", error);
+      setVoiceError(error instanceof Error ? error.message : "Failed to start voice session");
+    }
   };
 
   const handleCancelRecording = () => {
@@ -99,30 +108,43 @@ function VoiceRecorder() {
       return;
     }
 
-    const audioBlob = await stopRecording();
-    if (!audioBlob) {
-      setVoiceError("No audio recorded");
-      return;
+    try {
+      setVoiceError(null); // Clear any previous errors
+
+      const audioBlob = await stopRecording();
+      if (!audioBlob) {
+        setVoiceError("No audio recorded");
+        return;
+      }
+
+      // Step 1: Convert speech to text
+      console.log("Converting speech to text...");
+      const transcribedText = await convertSpeechToText(audioBlob);
+      console.log("Transcribed text:", transcribedText);
+
+      if (!transcribedText.trim()) {
+        setVoiceError("No speech detected");
+        return;
+      }
+
+      // Check if we have an active session before sending message
+      if (!hasActiveSession) {
+        setVoiceError("Voice session not ready. Please try again.");
+        return;
+      }
+
+      // Step 2: Send to chat service
+      console.log("Sending to chat service...");
+      const aiResponse = await sendMessage(transcribedText);
+      console.log("AI response:", aiResponse);
+
+      // Step 3: Convert AI response to speech and play it
+      console.log("Converting AI response to speech...");
+      await startSpeaking(aiResponse, "ash");
+    } catch (error) {
+      console.error("Error in handleStopAndProcess:", error);
+      setVoiceError(error instanceof Error ? error.message : "Failed to process voice command");
     }
-
-    // Step 1: Convert speech to text
-    console.log("Converting speech to text...");
-    const transcribedText = await convertSpeechToText(audioBlob);
-    console.log("Transcribed text:", transcribedText);
-
-    if (!transcribedText.trim()) {
-      setVoiceError("No speech detected");
-      return;
-    }
-
-    // Step 2: Send to chat service
-    console.log("Sending to chat service...");
-    const aiResponse = await sendMessage(transcribedText);
-    console.log("AI response:", aiResponse);
-
-    // Step 3: Convert AI response to speech and play it
-    console.log("Converting AI response to speech...");
-    await startSpeaking(aiResponse, "ash");
   };
 
   return (
