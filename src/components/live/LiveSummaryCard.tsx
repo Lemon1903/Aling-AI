@@ -1,9 +1,7 @@
-import { AlertTriangle, DollarSign, Eye, Package, TrendingUp, Users, X, Zap } from "lucide-react";
+import { AlertTriangle, Brain, Eye, Package, TrendingUp, Users, Zap } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useItems } from "@/contexts/items-context";
-import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTransactions } from "@/contexts/transaction-context";
 import { getLowStockItems, getProfit, getSales, getTotalItems, getTransactionsToday } from "@/lib/utils";
 
@@ -19,11 +17,14 @@ export interface LiveStats {
 }
 
 export function LiveSummaryCard() {
-  const { toggleLive } = useLiveMode();
   const { transactions } = useTransactions();
   const { items } = useItems();
 
   const todayTransactions = getTransactionsToday(transactions);
+  
+  // AI Insights logic
+  const aiInsights =
+    (transactions?.length || 0) > 0 ? "Active sales pattern detected" : "Low activity period";
 
   // TODOL Calculate inventory data (I think temporary pa lang yung implementation nito)
   const minedItems = getLowStockItems(items);
@@ -42,76 +43,94 @@ export function LiveSummaryCard() {
   };
 
   return (
-    <Card>
+    <Card className="h-full flex flex-col">
       <CardHeader>
-        <div className="flex items-center justify-between">
-          <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
-            <Zap className="h-5 w-5" />
-            Live Summary
-          </CardTitle>
-          <Button
-            onClick={toggleLive}
-            variant="outline"
-            size="sm"
-            className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700 dark:border-red-500/30 dark:text-red-400 dark:hover:bg-red-900/20 dark:hover:text-red-300"
-          >
-            <X className="mr-1 h-4 w-4" />
-            Exit Live Mode
-          </Button>
-        </div>
+        <CardTitle className="flex items-center gap-2 text-green-600 dark:text-green-400">
+          <Zap className="h-5 w-5" />
+          Live Summary
+        </CardTitle>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {/* Live Stats Row 1 */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600 dark:text-gray-400">Live Audience:</span>
-            <span className="flex items-center gap-1 font-semibold text-gray-900 dark:text-white">
-              <Users className="h-4 w-4" />
-              {liveStats.totalAudience}
-            </span>
+      <CardContent className="space-y-4 flex-1 flex flex-col">
+        {/* Live Performance Cards */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg bg-gradient-to-br from-blue-50 to-cyan-50 p-3 dark:from-blue-900/20 dark:to-cyan-900/20">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="rounded-full bg-blue-100 p-1 dark:bg-blue-800/50">
+                <Users className="h-3 w-3 text-blue-600 dark:text-blue-400" />
+              </div>
+              <span className="text-xs font-medium text-blue-700 dark:text-blue-300">Live Audience</span>
+            </div>
+            <div className="text-lg font-bold text-blue-800 dark:text-blue-200">{liveStats.totalAudience}</div>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600 dark:text-gray-400">Total Views:</span>
-            <span className="flex items-center gap-1 font-semibold text-gray-900 dark:text-white">
-              <Eye className="h-4 w-4" />
-              {liveStats.totalViews}
-            </span>
-          </div>
-        </div>
-
-        {/* Inventory Stats */}
-        <div className="grid grid-cols-2 gap-4 border-t border-gray-200 pt-2 dark:border-slate-600">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600 dark:text-gray-400">Total Stock:</span>
-            <span className="flex items-center gap-1 font-semibold text-green-600 dark:text-green-400">
-              <Package className="h-4 w-4" />
-              {liveStats.totalItems ?? "--"}
-            </span>
-          </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600 dark:text-gray-400">Out of Stock:</span>
-            <span className="flex items-center gap-1 font-semibold text-red-600 dark:text-red-400">
-              <AlertTriangle className="h-4 w-4" />
-              {liveStats.outOfStock ?? "--"}
-            </span>
+          
+          <div className="rounded-lg bg-gradient-to-br from-purple-50 to-pink-50 p-3 dark:from-purple-900/20 dark:to-pink-900/20">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="rounded-full bg-purple-100 p-1 dark:bg-purple-800/50">
+                <Eye className="h-3 w-3 text-purple-600 dark:text-purple-400" />
+              </div>
+              <span className="text-xs font-medium text-purple-700 dark:text-purple-300">Total Views</span>
+            </div>
+            <div className="text-lg font-bold text-purple-800 dark:text-purple-200">{liveStats.totalViews}</div>
           </div>
         </div>
 
-        {/* Financial Stats */}
-        <div className="grid grid-cols-2 gap-4 border-t border-gray-200 pt-2 dark:border-slate-600">
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600 dark:text-gray-400">Today's Sales:</span>
-            <span className="flex items-center gap-1 font-semibold text-blue-600 dark:text-blue-400">
-              <TrendingUp className="h-4 w-4" />
-              {liveStats.todaySales ?? "--"}
-            </span>
+        {/* Inventory Status Cards */}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="rounded-lg bg-gradient-to-br from-green-50 to-emerald-50 p-3 dark:from-green-900/20 dark:to-emerald-900/20">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="rounded-full bg-green-100 p-1 dark:bg-green-800/50">
+                <Package className="h-3 w-3 text-green-600 dark:text-green-400" />
+              </div>
+              <span className="text-xs font-medium text-green-700 dark:text-green-300">Total Stock</span>
+            </div>
+            <div className="text-lg font-bold text-green-800 dark:text-green-200">{liveStats.totalItems ?? "--"}</div>
           </div>
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-gray-600 dark:text-gray-400">Today's Profit:</span>
-            <span className="flex items-center gap-1 font-semibold text-green-600 dark:text-green-400">
-              <DollarSign className="h-4 w-4" />
-              {liveStats.todayProfit ? `₱${liveStats.todayProfit.toFixed(2)}` : "--"}
-            </span>
+          
+          <div className="rounded-lg bg-gradient-to-br from-red-50 to-orange-50 p-3 dark:from-red-900/20 dark:to-orange-900/20">
+            <div className="flex items-center gap-2 mb-1">
+              <div className="rounded-full bg-red-100 p-1 dark:bg-red-800/50">
+                <AlertTriangle className="h-3 w-3 text-red-600 dark:text-red-400" />
+              </div>
+              <span className="text-xs font-medium text-red-700 dark:text-red-300">Out of Stock</span>
+            </div>
+            <div className="text-lg font-bold text-red-800 dark:text-red-200">{liveStats.outOfStock ?? "--"}</div>
+          </div>
+        </div>
+
+        {/* Financial Performance */}
+        <div className="rounded-lg bg-gradient-to-r from-slate-50 to-gray-50 p-4 dark:from-slate-800/50 dark:to-gray-800/50">
+          <h4 className="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-3 flex items-center gap-2">
+            <TrendingUp className="h-4 w-4" />
+            Today's Performance
+          </h4>
+          <div className="grid grid-cols-2 gap-4">
+            <div className="text-center">
+              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">Sales</div>
+              <div className="text-xl font-bold text-blue-600 dark:text-blue-400">
+                {liveStats.todaySales ?? "--"}
+              </div>
+            </div>
+            <div className="text-center border-l border-gray-200 dark:border-gray-600">
+              <div className="text-xs text-gray-500 dark:text-gray-400 mb-1">Profit</div>
+              <div className="text-xl font-bold text-green-600 dark:text-green-400">
+                {liveStats.todayProfit ? `₱${liveStats.todayProfit.toFixed(2)}` : "--"}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* AI Insights Section */}
+        <div className="mt-auto">
+          <div className="rounded-lg bg-gradient-to-r from-indigo-50 via-blue-50 to-cyan-50 p-4 dark:from-indigo-900/20 dark:via-blue-900/20 dark:to-cyan-900/20">
+            <div className="flex items-start gap-3">
+              <div className="rounded-full bg-blue-100 p-2 dark:bg-blue-800/50">
+                <Brain className="h-4 w-4 text-blue-600 dark:text-blue-400" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-blue-700 dark:text-blue-300 mb-1">AI Insights</p>
+                <p className="text-sm text-blue-600 dark:text-blue-200">{aiInsights}</p>
+              </div>
+            </div>
           </div>
         </div>
       </CardContent>
