@@ -147,11 +147,10 @@ const buildContextPrompt = (contextData?: ContextData): string => {
 };
 
 export function useChatService() {
-  const [currentSession, setCurrentSession] = useState<ChatService | null>(null);
-  const [isStartingSession, setIsStartingSession] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const configRef = useRef<ChatServiceConfig | null>(null);
+  const currentSession = useRef<ChatService | null>(null);
 
   /**
    * Initialize a new voice conversation session with system prompt
@@ -159,43 +158,43 @@ export function useChatService() {
   const startSession = useCallback(
     async (config: ChatServiceConfig): Promise<string> => {
       try {
-        setIsStartingSession(true);
+        setError(null);
+
+        // If there's already an active session, return it
+        if (currentSession.current?.isActive) {
+          return currentSession.current.sessionId;
+        }
 
         // Get or create session ID
         const sessionId = await getSessionId(config.sessionKey);
 
-        if (!currentSession) {
-          // Build the complete prompt with context data
-          const contextPrompt = buildContextPrompt(config.contextData);
-          const fullPrompt = config.systemPrompt + contextPrompt;
+        // Build the complete prompt with context data
+        const contextPrompt = buildContextPrompt(config.contextData);
+        const fullPrompt = config.systemPrompt + contextPrompt;
 
-          // Send system prompt to initialize the conversation context
-          await sendChatMessage(sessionId, fullPrompt);
+        // Send system prompt to initialize the conversation context
+        await sendChatMessage(sessionId, fullPrompt);
 
-          // Store session info
-          const newSession: ChatService = {
-            sessionId,
-            isActive: true,
-            messageCount: 1, // System prompt counts as first message
-            startedAt: new Date(),
-          };
+        // Store session info
+        const newSession: ChatService = {
+          sessionId,
+          isActive: true,
+          messageCount: 1, // System prompt counts as first message
+          startedAt: new Date(),
+        };
 
-          setCurrentSession(newSession);
-          configRef.current = config;
+        currentSession.current = newSession;
+        configRef.current = config;
 
-          // Call session start callback if provided
-          config.onSessionStart?.(sessionId);
-        }
+        // Call session start callback if provided
+        config.onSessionStart?.(sessionId);
 
         return sessionId;
       } catch (error) {
         console.error("Failed to start voice session:", error);
-        setError("Failed to start voice session");
-        throw new Error(
-          `Voice session initialization failed: ${error instanceof Error ? error.message : "Unknown error"}`,
-        );
-      } finally {
-        setIsStartingSession(false);
+        const errorMessage = `Voice session initialization failed: ${error instanceof Error ? error.message : "Unknown error"}`;
+        setError(errorMessage);
+        throw new Error(errorMessage);
       }
     },
     [currentSession],
@@ -206,20 +205,17 @@ export function useChatService() {
    */
   const sendMessage = useCallback(
     async (message: string): Promise<string> => {
-      if (!currentSession || !currentSession.isActive) {
+      if (!currentSession.current || !currentSession.current.isActive) {
         throw new Error("No active voice session. Please start a session first.");
       }
 
       try {
         setIsLoading(true);
-        const response = await sendChatMessage(currentSession.sessionId, message);
-        setCurrentSession((prev) => {
-          if (!prev) return null;
-          return {
-            ...prev,
-            messageCount: prev.messageCount + 2, // User message + AI response
-          };
-        });
+        const response = await sendChatMessage(currentSession.current.sessionId, message);
+        currentSession.current = {
+          ...currentSession.current,
+          messageCount: currentSession.current.messageCount + 1,
+        };
         return response;
       } catch (error) {
         console.error("Failed to send message in voice session:", error);
@@ -238,9 +234,9 @@ export function useChatService() {
    * End the current session
    */
   const endSession = useCallback(() => {
-    if (currentSession && configRef.current) {
-      configRef.current.onSessionEnd?.(currentSession.sessionId);
-      setCurrentSession((prev) => (prev ? { ...prev, isActive: false } : null));
+    if (currentSession.current && configRef.current) {
+      currentSession.current = { ...currentSession.current, isActive: false };
+      configRef.current.onSessionEnd?.(currentSession.current.sessionId);
       configRef.current = null;
     }
   }, [currentSession]);
@@ -248,14 +244,14 @@ export function useChatService() {
   /**
    * Check if there's an active session
    */
-  const hasActiveSession = currentSession?.isActive ?? false;
+  const hasActiveSession = currentSession.current?.isActive ?? false;
 
   /**
    * Get session duration in milliseconds
    */
   const getSessionDuration = useCallback((): number => {
-    if (!currentSession) return 0;
-    return Date.now() - currentSession.startedAt.getTime();
+    if (!currentSession.current) return 0;
+    return Date.now() - currentSession.current.startedAt.getTime();
   }, [currentSession]);
 
   /**
@@ -265,28 +261,28 @@ export function useChatService() {
     if (currentSession) {
       endSession();
     }
-    setCurrentSession(null);
+    currentSession.current = null;
     configRef.current = null;
   }, [currentSession, endSession]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      if (currentSession && configRef.current) {
-        configRef.current.onSessionEnd?.(currentSession.sessionId);
+      if (configRef.current && currentSession.current?.isActive) {
+        configRef.current.onSessionEnd?.(currentSession.current.sessionId);
       }
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []); // Only run on unmount
 
   return {
     currentSession,
     error,
-    isStartingSession,
     isLoading,
+    hasActiveSession,
     startSession,
     sendMessage,
     endSession,
-    hasActiveSession,
     getSessionDuration,
     reset,
   };

@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 function VoiceRecorder() {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [amplitude, setAmplitude] = useState(0.3);
+  const [sessionPromise, setSessionPromise] = useState<Promise<string> | null>(null);
 
   const { startRecording, stopRecording, isRecording, error: recordingError } = useVoiceRecording();
   const { isLoading: isSpeechProcessing, error: sttError, convertSpeechToText } = useSpeechToText();
@@ -22,9 +23,9 @@ function VoiceRecorder() {
   const {
     startSession,
     sendMessage,
-    isStartingSession,
     isLoading: isChatLoading,
     error: chatError,
+    hasActiveSession,
   } = useChatService();
 
   const {
@@ -42,7 +43,7 @@ function VoiceRecorder() {
   // Check if data is still loading
   const isDataLoading = itemsLoading || transactionsLoading;
 
-  const isProcessing = isStartingSession || isSpeechProcessing || isChatLoading || isConverting;
+  const isProcessing = isSpeechProcessing || isChatLoading || isConverting;
 
   // Animation effect for voice recording and AI speaking
   useEffect(() => {
@@ -57,6 +58,8 @@ function VoiceRecorder() {
   }, [isRecording, isAISpeaking]);
 
   const handleVoiceInput = async () => {
+    setVoiceError(null);
+
     if (isRecording) {
       await handleStopAndProcess();
     } else {
@@ -69,10 +72,8 @@ function VoiceRecorder() {
       return;
     }
 
-    await startRecording();
-
-    // Initialize voice session with system prompt and current store context
-    startSession({
+    // Start session asynchronously (don't await)
+    const sessionPromiseRef = startSession({
       sessionKey: "voice-command",
       systemPrompt: SYSTEM_PROMPT,
       contextData: { items, transactions },
@@ -83,6 +84,12 @@ function VoiceRecorder() {
         console.log("Voice session ended:", sessionId);
       },
     });
+
+    // Store the promise so we can await it later
+    setSessionPromise(sessionPromiseRef);
+
+    // Start recording immediately without waiting for session
+    await startRecording();
   };
 
   const handleCancelRecording = () => {
@@ -115,14 +122,42 @@ function VoiceRecorder() {
       return;
     }
 
-    // Step 2: Send to chat service
+    // Step 2: Wait for session to be ready if needed
+    if (!hasActiveSession) {
+      if (!sessionPromise) {
+        setVoiceError("Voice session not ready. Please try again.");
+        return;
+      }
+
+      try {
+        console.log("Waiting for session to be ready...");
+        // Add timeout to prevent indefinite waiting
+        const timeoutPromise = new Promise((_, reject) =>
+          setTimeout(() => reject(new Error("Session creation timeout")), 15000),
+        );
+        await Promise.race([sessionPromise, timeoutPromise]);
+        console.log("Session is now ready!");
+      } catch (error) {
+        console.error("Session creation failed:", error);
+        let errorMessage = "Failed to create voice session. Please try again.";
+        if (error instanceof Error && error.message === "Session creation timeout") {
+          errorMessage = "Session creation took too long. Please try again.";
+        }
+        setVoiceError(errorMessage);
+        return;
+      } finally {
+        setSessionPromise(null);
+      }
+    }
+
+    // Step 3: Send to chat service
     console.log("Sending to chat service...");
     const aiResponse = await sendMessage(transcribedText);
     console.log("AI response:", aiResponse);
 
-    // Step 3: Convert AI response to speech and play it
+    // Step 4: Convert AI response to speech and play it
     console.log("Converting AI response to speech...");
-    await startSpeaking(aiResponse, "ash");
+    await startSpeaking(aiResponse, "echo");
   };
 
   return (
