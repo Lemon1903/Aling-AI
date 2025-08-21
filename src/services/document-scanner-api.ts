@@ -1,26 +1,7 @@
 import { SAMPLE_ITEM_DATA } from "@/lib/constants";
+import { BULK_ADD_PROMPT } from "@/lib/prompts";
 import { textToStructuredData } from "@/services/custom-prompt-api";
 import type { ItemInput } from "@/types/global";
-
-const PROMPT = `
-I want you to format this JSON data into a more structured schema. Each product should include the following fields:
-
-name: string (the full original product name from the input),
-quantity: number (assume 0 if not provided),
-price: number (individual item price, assume 0 if not provided),
-brand: string (the product brand, extracted from the name),
-category: string (standardized to one of the following taxonomy categories whenever possible:
-  - Snacks → Chicharon, Potato Chips, Potato Snacks, Corn Snacks, Wafer
-  - Beverages → Juice Drinks, Powdered Drinks, Tea/Coffee
-  - Condiments & Sauces → Soy Sauce, Vinegar, Other Condiments
-If the product does not clearly fit, assign "Other" and use the closest descriptive label.),
-variant: string (flavor or style, e.g., Cheese, Mango, White Vinegar, Sour Cream & Onion),
-size: string (grams/ml when available, null if missing).
-
-
-Normalize the data so that brand, category, variant, and size are properly extracted from the product name.
-Always prefer the given taxonomy for category. Only assign "Other" if the product truly does not fit in any category.
-`;
 
 const EXPECTED_OUTPUT: ItemInput[] = [SAMPLE_ITEM_DATA];
 
@@ -61,7 +42,7 @@ export async function processDocumentsScan(uploadedFiles: File[]) {
     try {
       const scanResult = await scanDocument(file);
       const structuredData = await textToStructuredData(
-        PROMPT,
+        BULK_ADD_PROMPT,
         JSON.stringify(scanResult),
         EXPECTED_OUTPUT,
       );

@@ -6,7 +6,6 @@ export const SAMPLE_ITEM_DATA: ItemInput = {
   name: "Example Product",
   quantity: 1,
   price: 100,
-  totalPrice: 100,
   brand: "Example Brand",
   category: "Snacks",
   variant: "Cheese",

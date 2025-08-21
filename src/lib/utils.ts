@@ -12,6 +12,7 @@ export function getTotalPrice(quantity: number, price: number) {
   return quantity * price;
 }
 
+// Items functions
 export function getSubtotal(items: ItemInput[]) {
   return items.reduce((total, item) => total + getTotalPrice(item.quantity, item.price), 0);
 }
@@ -20,6 +21,23 @@ export function getTotalItemsSold(items: ItemInput[]) {
   return items.reduce((total, item) => total + item.quantity, 0);
 }
 
+export function getTotalItems(items?: Item[]) {
+  return items?.filter((item) => item.quantity > 0).length;
+}
+
+export function getTotalStocks(items?: Item[]) {
+  return items?.reduce((total, item) => total + item.quantity, 0);
+}
+
+export function getLowStockItems(items?: Item[]) {
+  return items?.filter((item) => item.quantity < MIN_QUANTITY && item.quantity > 0);
+}
+
+export function getOutOfStockItems(items?: Item[]) {
+  return items?.filter((item) => item.quantity === 0);
+}
+
+// Transactions functions
 export function getSales(transactions?: Transaction[]) {
   return transactions?.reduce(
     (total, transaction) =>
@@ -47,14 +65,10 @@ export function getTransactionsToday(transactions?: Transaction[]) {
   );
 }
 
-export function getTotalItems(items?: Item[]) {
-  return items?.filter((item) => item.quantity > 0).length;
+export function getSalesTransactions(transactions?: Transaction[]) {
+  return transactions?.filter((transaction) => transaction.operation === "subtract");
 }
 
-export function getTotalStocks(items?: Item[]) {
-  return items?.reduce((total, item) => total + item.quantity, 0);
-}
-
-export function getLowStockItems(items?: Item[]) {
-  return items?.filter((item) => item.quantity < MIN_QUANTITY && item.quantity > 0);
+export function getRestockTransactions(transactions?: Transaction[]) {
+  return transactions?.filter((transaction) => transaction.operation === "add");
 }
