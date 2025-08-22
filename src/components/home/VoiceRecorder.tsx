@@ -3,7 +3,9 @@ import { useEffect, useState } from "react";
 
 import VoiceError from "@/components/home/VoiceError";
 import { Button } from "@/components/ui/button";
+import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useItems } from "@/contexts/items-context";
+import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTransactions } from "@/contexts/transaction-context";
 import { useChatService } from "@/hooks/useChatService";
 import useSpeechToText from "@/hooks/useSpeechToText";
@@ -11,11 +13,17 @@ import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
 import { cn } from "@/lib/utils";
+import { getItemByName } from "@/services/inventory-service";
+import { processVoiceCommand } from "@/services/voice-command-api";
+import type { VoiceCommandOutput } from "@/types/voice-command";
 
 function VoiceRecorder() {
+  const [voiceResult, setVoiceResult] = useState<VoiceCommandOutput | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [amplitude, setAmplitude] = useState(0.3);
   const [sessionPromise, setSessionPromise] = useState<Promise<string> | null>(null);
+
+  const { isLive } = useLiveMode();
 
   const { startRecording, stopRecording, isRecording, error: recordingError } = useVoiceRecording();
   const { isLoading: isSpeechProcessing, error: sttError, convertSpeechToText } = useSpeechToText();
@@ -72,21 +80,23 @@ function VoiceRecorder() {
       return;
     }
 
-    // Start session asynchronously (don't await)
-    const sessionPromiseRef = startSession({
-      sessionKey: "voice-command",
-      systemPrompt: SYSTEM_PROMPT,
-      contextData: { items, transactions },
-      onSessionStart: (sessionId: string) => {
-        console.log("Voice session started:", sessionId);
-      },
-      onSessionEnd: (sessionId: string) => {
-        console.log("Voice session ended:", sessionId);
-      },
-    });
+    if (!isLive) {
+      // Start session asynchronously (don't await)
+      const sessionPromiseRef = startSession({
+        sessionKey: "voice-command",
+        systemPrompt: SYSTEM_PROMPT,
+        contextData: { items, transactions },
+        onSessionStart: (sessionId: string) => {
+          console.log("Voice session started:", sessionId);
+        },
+        onSessionEnd: (sessionId: string) => {
+          console.log("Voice session ended:", sessionId);
+        },
+      });
 
-    // Store the promise so we can await it later
-    setSessionPromise(sessionPromiseRef);
+      // Store the promise so we can await it later
+      setSessionPromise(sessionPromiseRef);
+    }
 
     // Start recording immediately without waiting for session
     await startRecording();
@@ -119,6 +129,24 @@ function VoiceRecorder() {
 
     if (!transcribedText.trim()) {
       setVoiceError("No speech detected");
+      return;
+    }
+
+    // if live mode on
+    if (isLive) {
+      const commandResult = await processVoiceCommand(transcribedText);
+      setVoiceResult({
+        ...commandResult,
+        items: await Promise.all(
+          commandResult.items.map(async (item) => {
+            const foundItem = await getItemByName(item.name);
+            return {
+              ...item,
+              price: foundItem ? foundItem.price : item.price,
+            };
+          }),
+        ),
+      });
       return;
     }
 
@@ -323,6 +351,11 @@ function VoiceRecorder() {
         ) : ttsError ? (
           <VoiceError errorMessage={`Text-to-Speech Error: ${ttsError}`} />
         ) : null}
+
+        {/* Voice Command Result Dialog */}
+        {voiceResult && (
+          <VoiceCommandResult result={voiceResult} onClose={() => setVoiceResult(null)} />
+        )}
       </div>
     </div>
   );

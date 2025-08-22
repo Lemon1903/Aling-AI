@@ -71,6 +71,7 @@ Convert the provided content into structured digital data that can be used in a 
     - If the item was bought by the customer, set operation to SUBTRACT.
 - Ensure the item key is in English. If the original text is in another language, translate it to English.
 - Output the result as a structured dataset (e.g., JSON or table-ready format).
+- Make sure that all number fields are default to 0 if they are not provided.
 `;
 
 export const BULK_ADD_PROMPT = `

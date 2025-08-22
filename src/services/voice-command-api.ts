@@ -1,7 +1,6 @@
 import { SAMPLE_ITEM_DATA } from "@/lib/constants";
 import { VOICE_COMMAND_PROMPT } from "@/lib/prompts";
 import { textToStructuredData } from "@/services/custom-prompt-api";
-import { speechToText } from "@/services/speech-to-text-api";
 import type { VoiceCommandExpectedOutput, VoiceCommandOutput } from "@/types/voice-command";
 
 const EXPECTED_OUTPUT: VoiceCommandExpectedOutput = {
@@ -9,19 +8,16 @@ const EXPECTED_OUTPUT: VoiceCommandExpectedOutput = {
   items: [SAMPLE_ITEM_DATA],
 };
 
-export async function processVoiceCommand(audioBlob: Blob): Promise<VoiceCommandOutput> {
+export async function processVoiceCommand(speechResult: string): Promise<VoiceCommandOutput> {
   try {
-    // Step 1: Convert speech to text
-    const speechResult = await speechToText(audioBlob);
-
-    // Step 2: Convert text to structured data
+    // Step 1: Convert text to structured data
     const structuredData = await textToStructuredData(
       VOICE_COMMAND_PROMPT,
       speechResult,
       EXPECTED_OUTPUT,
     );
 
-    // Step 3: Add the transcribed text to the response
+    // Step 2: Add the transcribed text to the response
     return {
       ...structuredData,
       items: structuredData.items.map((item) => ({
