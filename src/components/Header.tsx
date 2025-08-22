@@ -1,8 +1,6 @@
 import { useLocation } from "react-router";
 
 import { MiniThemeToggle } from "@/components/MiniThemeToggle";
-import { LiveIndicator } from "@/components/live";
-import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 
@@ -27,7 +25,6 @@ const headings: Headings = {
 
 function Header() {
   const { theme } = useTheme();
-  const { isLive } = useLiveMode();
   const location = useLocation();
   const headingKey = location.pathname.split("/")[1] || "home";
 
@@ -51,7 +48,6 @@ function Header() {
               >
                 {headings[headingKey].title}
               </h1>
-              {isLive && headingKey === "home" && <LiveIndicator />}
             </div>
             <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
               {headings[headingKey].description}
