@@ -192,7 +192,7 @@ export function useChatService() {
         return sessionId;
       } catch (error) {
         console.error("Failed to start voice session:", error);
-        const errorMessage = `Voice session initialization failed: ${error instanceof Error ? error.message : "Unknown error"}`;
+        const errorMessage = `Chat Error: Voice session initialization failed: ${error instanceof Error ? error.message : "Unknown error"}`;
         setError(errorMessage);
         throw new Error(errorMessage);
       }
@@ -218,11 +218,11 @@ export function useChatService() {
         };
         return response;
       } catch (error) {
+        const errorMessage =
+          "Chat Error: " + (error instanceof Error ? error.message : "Unknown error");
         console.error("Failed to send message in voice session:", error);
-        setError("Failed to send voice message");
-        throw new Error(
-          `Failed to send voice message: ${error instanceof Error ? error.message : "Unknown error"}`,
-        );
+        setError(errorMessage);
+        throw new Error(`Failed to send voice message: ${errorMessage}`);
       } finally {
         setIsLoading(false);
       }

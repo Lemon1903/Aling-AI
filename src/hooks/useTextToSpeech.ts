@@ -63,7 +63,8 @@ export function useTextToSpeech() {
         console.error("Text-to-speech conversion error:", error);
         setIsConverting(false);
         const errorMessage =
-          error instanceof Error ? error.message : "Failed to convert text to speech";
+          "Text-to-Speech Error: " +
+          (error instanceof Error ? error.message : "Failed to convert text to speech");
         setError(errorMessage);
         callbacks?.onError?.(errorMessage);
         return; // Exit early if conversion fails
@@ -93,7 +94,7 @@ export function useTextToSpeech() {
 
         audio.onerror = () => {
           console.error("Audio playback error");
-          const errorMessage = "Failed to play audio";
+          const errorMessage = " Text-to-Speech Error: Failed to play audio";
           setError(errorMessage);
           callbacks?.onError?.(errorMessage);
           cleanup(audioUrl);
@@ -103,7 +104,9 @@ export function useTextToSpeech() {
         await audio.play();
       } catch (error) {
         console.error("Audio playback error:", error);
-        const errorMessage = error instanceof Error ? error.message : "Failed to play audio";
+        const errorMessage =
+          "Text-to-Speech Error: " +
+          (error instanceof Error ? error.message : "Failed to play audio");
         callbacks?.onError?.(errorMessage);
         setError(errorMessage);
         cleanup(audioUrl);

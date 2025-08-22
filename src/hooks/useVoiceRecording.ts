@@ -55,8 +55,9 @@ export function useVoiceRecording(): UseVoiceRecordingReturn {
       mediaRecorder.start();
       setIsRecording(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to start recording");
-      console.error("Error starting recording:", err);
+      const errorMessage = err instanceof Error ? err.message : "Failed to start recording";
+      setError("Recording Error:" + errorMessage);
+      console.error("Error starting recording:", errorMessage);
     }
   }, []);
 

@@ -8,6 +8,17 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+export function extractJsonObject<T>(text: string): T | null {
+  try {
+    const match = text.match(/\{[\s\S]*\}/);
+    if (!match) return null;
+    return JSON.parse(match[0]);
+  } catch (err) {
+    console.error("Failed to parse JSON:", err);
+    return null;
+  }
+}
+
 export function getTotalPrice(quantity: number, price: number) {
   return quantity * price;
 }

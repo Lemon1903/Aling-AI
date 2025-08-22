@@ -1,6 +1,7 @@
-import { Mic, Volume2, XCircle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { XCircle } from "lucide-react";
+import { useState } from "react";
 
+import RecorderMic from "@/components/home/RecorderMic";
 import VoiceError from "@/components/home/VoiceError";
 import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
@@ -8,19 +9,20 @@ import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTransactions } from "@/contexts/transaction-context";
 import { useChatService } from "@/hooks/useChatService";
+import { useSaveTransaction } from "@/hooks/useSaveTransaction";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
+import { CONFIRMATION_KEYWORD, SPEECH_VOICE } from "@/lib/constants";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
-import { cn } from "@/lib/utils";
+import { cn, extractJsonObject } from "@/lib/utils";
 import { getItemByName } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
-import type { VoiceCommandOutput } from "@/types/voice-command";
+import { type VoiceCommandExpectedOutput, type VoiceCommandOutput } from "@/types/voice-command";
 
 function VoiceRecorder() {
   const [voiceResult, setVoiceResult] = useState<VoiceCommandOutput | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [amplitude, setAmplitude] = useState(0.3);
   const [sessionPromise, setSessionPromise] = useState<Promise<string> | null>(null);
 
   const { isLive } = useLiveMode();
@@ -44,26 +46,16 @@ function VoiceRecorder() {
     stopSpeaking,
   } = useTextToSpeech();
 
+  const saveTransaction = useSaveTransaction();
+
   // Get current inventory and transaction data for context
   const { items, isLoading: itemsLoading } = useItems();
   const { transactions, isLoading: transactionsLoading } = useTransactions();
 
   // Check if data is still loading
   const isDataLoading = itemsLoading || transactionsLoading;
-
-  const isProcessing = isSpeechProcessing || isChatLoading || isConverting;
-
-  // Animation effect for voice recording and AI speaking
-  useEffect(() => {
-    if (isRecording || isAISpeaking) {
-      const interval = setInterval(() => {
-        setAmplitude(Math.random() * 0.7 + 0.3);
-      }, 150);
-      return () => clearInterval(interval);
-    } else {
-      setAmplitude(0.3);
-    }
-  }, [isRecording, isAISpeaking]);
+  const isProcessing = isSpeechProcessing || isChatLoading || isConverting || !!voiceResult;
+  const errorMessage = recordingError || sttError || chatError || ttsError || voiceError;
 
   const handleVoiceInput = async () => {
     setVoiceError(null);
@@ -118,7 +110,7 @@ function VoiceRecorder() {
 
     const audioBlob = await stopRecording();
     if (!audioBlob) {
-      setVoiceError("No audio recorded");
+      setVoiceError("Voice Error: No audio recorded");
       return;
     }
 
@@ -128,11 +120,11 @@ function VoiceRecorder() {
     console.log("Transcribed text:", transcribedText);
 
     if (!transcribedText.trim()) {
-      setVoiceError("No speech detected");
+      setVoiceError("Voice Error: No speech detected");
       return;
     }
 
-    // if live mode on
+    // if live mode on, no need for conversation, just process command
     if (isLive) {
       const commandResult = await processVoiceCommand(transcribedText);
       setVoiceResult({
@@ -153,7 +145,7 @@ function VoiceRecorder() {
     // Step 2: Wait for session to be ready if needed
     if (!hasActiveSession) {
       if (!sessionPromise) {
-        setVoiceError("Voice session not ready. Please try again.");
+        setVoiceError("Voice Error: Voice session not ready. Please try again.");
         return;
       }
 
@@ -171,7 +163,7 @@ function VoiceRecorder() {
         if (error instanceof Error && error.message === "Session creation timeout") {
           errorMessage = "Session creation took too long. Please try again.";
         }
-        setVoiceError(errorMessage);
+        setVoiceError("Voice Error: " + errorMessage);
         return;
       } finally {
         setSessionPromise(null);
@@ -181,108 +173,56 @@ function VoiceRecorder() {
     // Step 3: Send to chat service
     console.log("Sending to chat service...");
     const aiResponse = await sendMessage(transcribedText);
+    const popupConfirmation = handleAIResponse(aiResponse);
     console.log("AI response:", aiResponse);
 
     // Step 4: Convert AI response to speech and play it
-    console.log("Converting AI response to speech...");
-    await startSpeaking(aiResponse, "echo");
+    if (popupConfirmation) {
+      console.log("Confirmation popup opened");
+      await startSpeaking("Just to confirm", SPEECH_VOICE);
+      setVoiceResult(popupConfirmation);
+    } else {
+      console.log("Converting AI response to speech...");
+      await startSpeaking(aiResponse, SPEECH_VOICE);
+    }
+  };
+
+  const handleAIResponse = (response: string) => {
+    if (response.includes(CONFIRMATION_KEYWORD)) {
+      return extractJsonObject<VoiceCommandExpectedOutput>(response);
+    }
+    return null;
+  };
+
+  const handleConfirm = (result: VoiceCommandOutput) => {
+    saveTransaction.mutate(result, {
+      onSettled: () => {
+        setVoiceResult(null);
+        sendMessage("Confirmed.").then((aiResponse) => {
+          console.log("AI response:", aiResponse);
+          startSpeaking(aiResponse, SPEECH_VOICE);
+        });
+      },
+    });
+  };
+
+  const handleCancel = async () => {
+    setVoiceResult(null);
+    const aiResponse = await sendMessage("Cancelled.");
+    console.log("AI response:", aiResponse);
+    await startSpeaking(aiResponse, SPEECH_VOICE);
   };
 
   return (
     <div className="flex w-full flex-col items-center justify-center">
       <div className="relative flex w-full flex-col items-center gap-y-2 sm:gap-y-3 md:gap-y-6">
-        {/* Animated Voice Circle */}
-        <div className="relative">
-          {/* Outer glow ring */}
-          <div
-            className={cn(
-              "absolute inset-0 top-1/2 left-1/2 mt-[-70px] ml-[-70px] size-[140px] rounded-full blur-xl transition-all duration-300 sm:mt-[-90px] sm:ml-[-90px] sm:size-[180px] md:mt-[-140px] md:ml-[-140px] md:size-[280px]",
-              isRecording || isProcessing
-                ? "bg-gradient-to-r from-cyan-500/40 to-purple-500/40"
-                : isAISpeaking
-                  ? "bg-gradient-to-r from-green-500/40 to-blue-500/40"
-                  : isDataLoading
-                    ? "bg-gray-400/20 dark:bg-slate-700/20"
-                    : "bg-gray-300/30 dark:bg-slate-600/20",
-            )}
-            style={{ transform: `scale(${1 + amplitude * 0.5})` }}
-          />
-
-          {/* Main circle */}
-          <div
-            className={cn(
-              "relative size-36 cursor-pointer rounded-full border-4 transition-all duration-300 sm:size-44 md:size-64",
-              isRecording || isProcessing
-                ? "border-cyan-400 bg-gradient-to-r from-cyan-500/20 to-purple-500/20 shadow-2xl shadow-cyan-500/20"
-                : isAISpeaking
-                  ? "border-green-400 bg-gradient-to-r from-green-500/20 to-blue-500/20 shadow-2xl shadow-green-500/20"
-                  : isDataLoading
-                    ? "border-gray-400 bg-gray-200/60 dark:border-slate-700 dark:bg-slate-700/60"
-                    : "border-gray-300 bg-white/80 shadow-lg hover:border-gray-400 dark:border-slate-600 dark:bg-slate-800/50 dark:hover:border-slate-500",
-              (isAISpeaking || isProcessing || isDataLoading) && "cursor-not-allowed",
-            )}
-            style={{
-              transform: `scale(${1 + amplitude * 0.1})`,
-            }}
-            onClick={handleVoiceInput}
-          >
-            {/* Inner animated waves */}
-            <div className="absolute inset-2 overflow-hidden rounded-full sm:inset-3 md:inset-4">
-              <div
-                className={cn(
-                  "absolute inset-0 rounded-full bg-gray-200/40 transition-all duration-150 dark:bg-slate-600/20",
-                  (isRecording || isProcessing) &&
-                    "bg-gradient-to-r from-cyan-400/40 to-purple-400/40",
-                  isAISpeaking && "bg-gradient-to-r from-green-400/40 to-blue-400/40",
-                  isDataLoading && "bg-gray-300/30 dark:bg-slate-600/30",
-                )}
-                style={{
-                  transform: `scale(${amplitude})`,
-                  filter: "blur(2px)",
-                }}
-              />
-              <div
-                className={cn(
-                  "absolute inset-0 rounded-full transition-all duration-150",
-                  isRecording || isProcessing
-                    ? "bg-gradient-to-r from-cyan-400/40 to-purple-400/40"
-                    : isAISpeaking
-                      ? "bg-gradient-to-r from-green-300/60 to-blue-300/60"
-                      : isDataLoading
-                        ? "bg-gray-400/40 dark:bg-slate-500/40"
-                        : "bg-gray-200/40 dark:bg-slate-600/20",
-                )}
-                style={{
-                  transform: `scale(${amplitude * 0.8})`,
-                  filter: "blur(1px)",
-                }}
-              />
-            </div>
-
-            {/* Center microphone/speaker icon */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              {isAISpeaking ? (
-                <Volume2
-                  className={cn(
-                    "size-6 transition-colors duration-300 sm:size-7 md:size-10",
-                    "text-white",
-                  )}
-                />
-              ) : (
-                <Mic
-                  className={cn(
-                    "size-6 transition-colors duration-300 sm:size-7 md:size-10",
-                    isRecording || isProcessing
-                      ? "text-white"
-                      : isDataLoading
-                        ? "text-gray-400 dark:text-slate-500"
-                        : "text-gray-500 dark:text-slate-400",
-                  )}
-                />
-              )}
-            </div>
-          </div>
-        </div>
+        <RecorderMic
+          isRecording={isRecording}
+          isProcessing={isProcessing}
+          isAISpeaking={isAISpeaking}
+          isDataLoading={isDataLoading}
+          handleVoiceInput={handleVoiceInput}
+        />
 
         {/* Location and Status */}
         <div className="space-y-1 px-2 text-center sm:space-y-1.5 sm:px-4 md:space-y-2">
@@ -340,21 +280,16 @@ function VoiceRecorder() {
         </div>
 
         {/* Error Messages */}
-        {recordingError ? (
-          <VoiceError errorMessage={`Recording Error: ${recordingError}`} />
-        ) : voiceError ? (
-          <VoiceError errorMessage={`Voice Error: ${voiceError}`} />
-        ) : sttError ? (
-          <VoiceError errorMessage={`Speech Processing Error: ${sttError}`} />
-        ) : chatError ? (
-          <VoiceError errorMessage={`Chat Error: ${chatError}`} />
-        ) : ttsError ? (
-          <VoiceError errorMessage={`Text-to-Speech Error: ${ttsError}`} />
-        ) : null}
+        {errorMessage && <VoiceError errorMessage={errorMessage} />}
 
         {/* Voice Command Result Dialog */}
         {voiceResult && (
-          <VoiceCommandResult result={voiceResult} onClose={() => setVoiceResult(null)} />
+          <VoiceCommandResult
+            result={voiceResult}
+            isPending={saveTransaction.isPending}
+            onClose={() => handleCancel()}
+            onConfirm={() => handleConfirm(voiceResult)}
+          />
         )}
       </div>
     </div>

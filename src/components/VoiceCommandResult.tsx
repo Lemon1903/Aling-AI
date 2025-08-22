@@ -10,26 +10,27 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useSaveTransaction } from "@/hooks/useSaveTransaction";
 import type { VoiceCommandOutput } from "@/types/voice-command";
 
 interface VoiceCommandResultProps {
   result: VoiceCommandOutput;
+  isPending: boolean;
+  onConfirm?: () => void;
   onClose?: () => void;
 }
 
-export function VoiceCommandResult({ result, onClose }: VoiceCommandResultProps) {
-  // bali baguhin nalang to para di rekta db ang dagdag
-  const saveTransaction = useSaveTransaction();
-
+export function VoiceCommandResult({
+  result,
+  isPending,
+  onClose,
+  onConfirm,
+}: VoiceCommandResultProps) {
   const handleCancel = () => {
     onClose?.();
   };
 
   const handleConfirm = () => {
-    saveTransaction.mutate(result, {
-      onSettled: () => onClose?.(),
-    });
+    onConfirm?.();
   };
 
   const isAddOperation = result.operation.toLowerCase() === "add";
@@ -70,7 +71,7 @@ export function VoiceCommandResult({ result, onClose }: VoiceCommandResultProps)
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={saveTransaction.isPending}
+            disabled={isPending}
             className="flex flex-1 items-center space-x-2"
           >
             <CheckCircle className="h-4 w-4" />

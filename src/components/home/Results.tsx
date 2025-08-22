@@ -19,7 +19,7 @@ function Results({ results }: { results: ItemInput[] }) {
               </div>
               <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-gray-400">
                 <span>Brand: {item.brand || "N/A"}</span>
-                <span>Category: {item.category}</span>
+                <span>Category: {item.category || "N/A"}</span>
                 <span>Quantity: {item.quantity}</span>
                 <span>Price: ₱{item.price.toFixed(2)}</span>
                 <span>Variant: {item.variant || "N/A"}</span>

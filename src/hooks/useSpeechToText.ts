@@ -64,7 +64,7 @@ function useSpeechToText() {
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : "Failed to convert speech to text";
-        setError(errorMessage);
+        setError("Speech Processing Error: " + errorMessage);
         console.error("Speech to text conversion failed:", err);
         throw err;
       } finally {

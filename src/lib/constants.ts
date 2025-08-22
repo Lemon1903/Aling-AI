@@ -1,3 +1,4 @@
+import type { SpeechVoices } from "@/services/text-to-speech-api";
 import type { ItemInput } from "@/types/global";
 
 export const MIN_QUANTITY = 6;
@@ -11,3 +12,7 @@ export const SAMPLE_ITEM_DATA: ItemInput = {
   variant: "Cheese",
   size: "200g",
 };
+
+export const CONFIRMATION_KEYWORD = "Confirmation needed";
+
+export const SPEECH_VOICE: SpeechVoices = "echo";
