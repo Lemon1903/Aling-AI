@@ -95,7 +95,7 @@ function VoiceRecorder() {
     }
 
     // Start recording immediately without waiting for session
-    await startRecording();
+    startRecording();
   };
 
   const handleCancelRecording = () => {
@@ -212,7 +212,7 @@ function VoiceRecorder() {
   };
 
   return (
-    <div className="flex w-full flex-col items-center justify-center">
+    <div className="relative flex w-full flex-col items-center justify-center">
       <div className="relative flex w-full flex-col items-center gap-y-2 sm:gap-y-3 md:gap-y-6">
         <RecorderMic
           isRecording={isRecording}
