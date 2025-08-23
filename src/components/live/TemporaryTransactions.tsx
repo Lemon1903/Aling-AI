@@ -1,78 +1,20 @@
-import { ShoppingBag, Check, Trash2 } from "lucide-react";
+import { ShoppingBag, Trash2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTheme } from "@/contexts/theme-context";
-import { useLiveSession } from "@/contexts/live-session-context";
-import { useTransactions } from "@/contexts/transaction-context";
+import { useLiveSession } from "@/hooks/useLiveSession";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
-import { nanoid } from "nanoid";
 import { useTempTransactions, type TempTransaction } from "@/stores/useTempTransactions";
-import { addTransaction, updateItem, getItemById } from "@/services/inventory-service";
-import { addTransactionToSession } from "@/services/live-session-service";
 
 export function TemporaryTransactions() {
   const { theme } = useTheme();
-  const {
-    currentSession,
-    isSessionActive,
-    addTransaction: addTransactionToLiveSession,
-  } = useLiveSession();
-  const { transactions } = useTransactions();
+  const { isSessionActive } = useLiveSession();
 
   // Use the zustand store for temp transactions
-  const {
-    transactions: tempTransactions,
-    addTransaction: addTempTransaction,
-    removeTransaction: removeTempTransaction,
-    clearTransactions,
-  } = useTempTransactions();
-
-  // Function to confirm a transaction
-  const confirmTransaction = async (transaction: TempTransaction) => {
-    try {
-      // Create transaction item from temporary transaction
-      const transactionItem = {
-        id: transaction.productId,
-        name: transaction.productName,
-        quantity: transaction.quantity,
-        sellingPrice: transaction.price,
-        buyingPrice: 0, // Default to 0 since we don't have this info from voice
-        totalPrice: transaction.price * transaction.quantity,
-      };
-
-      // Create new transaction
-      const newTransaction = {
-        id: nanoid(),
-        operation: "subtract" as const, // Using "subtract" for selling inventory items
-        items: [transactionItem],
-        subTotal: transaction.price * transaction.quantity,
-        mode: "live" as const,
-        createdAt: new Date(),
-      };
-
-      // Update inventory (reduce quantity)
-      const currentItem = await getItemById(transaction.productId);
-      if (currentItem) {
-        const newQuantity = Math.max(0, currentItem.quantity - transaction.quantity);
-        await updateItem(transaction.productId, { quantity: newQuantity });
-      }
-
-      // Add transaction to database
-      await addTransaction(newTransaction);
-
-      // Add transaction ID to live session
-      if (currentSession?.id && newTransaction.id) {
-        await addTransactionToSession(currentSession.id, newTransaction.id);
-      }
-
-      // Remove the temporary transaction
-      removeTempTransaction(transaction.id);
-    } catch (error) {
-      console.error("Error confirming transaction:", error);
-    }
-  };
+  const { transactions: tempTransactions, removeTransaction: removeTempTransaction } =
+    useTempTransactions();
 
   // Calculate total for a transaction
   const calculateTotal = (transaction: TempTransaction) => {
@@ -150,7 +92,7 @@ export function TemporaryTransactions() {
                     </div>
                   </div>
 
-                  <div className="mt-2 flex justify-end gap-2">
+                  <div className="mt-2 flex justify-end">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -158,15 +100,6 @@ export function TemporaryTransactions() {
                       className="h-8 w-8 p-0"
                     >
                       <Trash2 className="h-4 w-4 text-red-500" />
-                    </Button>
-
-                    <Button
-                      onClick={() => confirmTransaction(transaction)}
-                      size="sm"
-                      className="h-8 bg-green-600 hover:bg-green-700 dark:bg-green-700 dark:hover:bg-green-600"
-                    >
-                      <Check className="mr-1 h-4 w-4" />
-                      Confirm
                     </Button>
                   </div>
                 </div>

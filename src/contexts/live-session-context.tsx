@@ -1,27 +1,12 @@
-import {
-  collection,
-  doc,
-  getFirestore,
-  onSnapshot,
-  setDoc,
-  updateDoc,
-  serverTimestamp,
-} from "firebase/firestore";
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useState,
-  type ReactNode,
-} from "react";
+import { collection, doc, getFirestore, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
+import { createContext, useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { liveSessionConverter } from "@/converters/live-session-converter";
 import { useItems } from "@/contexts/items-context";
 import { useTransactions } from "@/contexts/transaction-context";
 import type { LiveSession, LiveSessionInput, LiveSessionViewer } from "@/types/global";
 
-interface LiveSessionContextValue {
+export interface LiveSessionContextValue {
   currentSession: LiveSession | null;
   isSessionActive: boolean;
   sessionProducts: string[];
@@ -33,7 +18,7 @@ interface LiveSessionContextValue {
   error: Error | null;
 }
 
-const LiveSessionContext = createContext<LiveSessionContextValue | null>(null);
+export const LiveSessionContext = createContext<LiveSessionContextValue | null>(null);
 
 interface LiveSessionProviderProps {
   children: ReactNode;
@@ -81,6 +66,26 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     return () => unsubscribe();
   }, []);
 
+  const updateSessionProfit = useCallback(
+    async (profit: number) => {
+      if (!currentSession?.id) return;
+
+      try {
+        const db = getFirestore();
+        const sessionRef = doc(db, "live_sessions", currentSession.id);
+
+        await updateDoc(sessionRef, {
+          profit,
+        });
+
+        setCurrentSession((prev) => (prev ? { ...prev, profit } : null));
+      } catch (err) {
+        console.error("Failed to update session profit:", err);
+      }
+    },
+    [currentSession],
+  );
+
   // Calculate profit whenever transactions or items change
   useEffect(() => {
     if (!currentSession || !transactions?.length || !items?.length) return;
@@ -106,7 +111,7 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     }, 0);
 
     updateSessionProfit(totalProfit);
-  }, [currentSession, transactions, items]);
+  }, [currentSession, transactions, items, updateSessionProfit]);
 
   const startSession = useCallback(async (products: string[]) => {
     setIsLoading(true);
@@ -116,15 +121,16 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
       const db = getFirestore();
       const newSessionRef = doc(collection(db, "live_sessions"));
 
+      const currentDate = new Date();
       const newSession: LiveSessionInput = {
         transactions: [],
-        time_start: new Date(),
+        time_start: currentDate,
         time_end: null,
-        created_at: new Date(),
+        created_at: currentDate,
         viewers: [
           {
             count: 0,
-            timestamp: new Date(),
+            timestamp: currentDate,
           },
         ],
         products: products,
@@ -160,11 +166,13 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
       const db = getFirestore();
       const sessionRef = doc(db, "live_sessions", currentSession.id);
 
+      const currentDate = new Date();
+
       await updateDoc(sessionRef, {
-        time_end: new Date(),
+        time_end: currentDate,
       });
 
-      setCurrentSession((prev) => (prev ? { ...prev, time_end: new Date() } : null));
+      setCurrentSession((prev) => (prev ? { ...prev, time_end: currentDate } : null));
       setIsLoading(false);
     } catch (err) {
       console.error("Failed to end live session:", err);
@@ -183,9 +191,10 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
         const db = getFirestore();
         const sessionRef = doc(db, "live_sessions", currentSession.id);
 
+        const currentDate = new Date();
         const newViewer: LiveSessionViewer = {
           count,
-          timestamp: new Date(),
+          timestamp: currentDate,
         };
 
         const updatedViewers = [...(currentSession.viewers || []), newViewer];
@@ -228,26 +237,6 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     [currentSession],
   );
 
-  const updateSessionProfit = useCallback(
-    async (profit: number) => {
-      if (!currentSession?.id) return;
-
-      try {
-        const db = getFirestore();
-        const sessionRef = doc(db, "live_sessions", currentSession.id);
-
-        await updateDoc(sessionRef, {
-          profit,
-        });
-
-        setCurrentSession((prev) => (prev ? { ...prev, profit } : null));
-      } catch (err) {
-        console.error("Failed to update session profit:", err);
-      }
-    },
-    [currentSession],
-  );
-
   const value: LiveSessionContextValue = {
     currentSession,
     isSessionActive: !!currentSession && currentSession.time_end === null,
@@ -261,14 +250,4 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
   };
 
   return <LiveSessionContext.Provider value={value}>{children}</LiveSessionContext.Provider>;
-}
-
-export function useLiveSession() {
-  const context = useContext(LiveSessionContext);
-
-  if (!context) {
-    throw new Error("useLiveSession must be used within a LiveSessionProvider");
-  }
-
-  return context;
 }

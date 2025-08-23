@@ -2,12 +2,11 @@ import { XCircle, AlertCircle } from "lucide-react";
 import { useState } from "react";
 
 import RecorderMic from "@/components/home/RecorderMic";
-import VoiceError from "@/components/home/VoiceError";
 import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
-import { useLiveSession } from "@/contexts/live-session-context";
+import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTransactions } from "@/contexts/transaction-context";
 import { useChatService } from "@/hooks/useChatService";
 import { useSaveTransaction } from "@/hooks/useSaveTransaction";
@@ -144,34 +143,48 @@ function VoiceRecorder({ disabled = false }: VoiceRecorderProps) {
         // Filter items to only include those that exist in session products
         const filteredItems = await Promise.all(
           commandResult.items.map(async (item) => {
-            const foundItem = await getItemByName(item.name);
+            // Try to find item by exact name first
+            let foundItem = await getItemByName(item.name);
+
+            // If not found by exact name, try to find a partial match among session products
+            if (!foundItem || !foundItem.id || !sessionProducts.includes(foundItem.id)) {
+              // Get all session product items
+              const sessionItemsPromises = sessionProducts.map((id) => getItemById(id));
+              const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
+
+              // Find closest match by name (case insensitive partial match)
+              const lowerCaseItemName = item.name.toLowerCase();
+              const matchItem = sessionItems.find(
+                (sessItem) =>
+                  sessItem?.name.toLowerCase().includes(lowerCaseItemName) ||
+                  lowerCaseItemName.includes(sessItem?.name.toLowerCase() || ""),
+              );
+
+              if (matchItem) foundItem = matchItem;
+            }
+
             // Only include items that are in the session products
             if (foundItem && foundItem.id && sessionProducts.includes(foundItem.id)) {
+              console.log(`Found matching product: ${foundItem.name}`);
               return {
                 ...item,
                 id: foundItem.id,
+                name: foundItem.name, // Use the actual item name from the database
                 sellingPrice: foundItem.sellingPrice,
               };
             }
+
+            console.log(`Product not found or not in session: ${item.name}`);
             return null;
           }),
         );
 
-        // Remove null items and set operation to "sell"
+        // Remove null items
         const validItems = filteredItems.filter(Boolean) as ItemInput[];
 
         // If we have valid items, add to temporary transactions
         if (validItems.length > 0) {
-          // Set the result for confirmation dialog
-          const validResult: VoiceCommandOutput = {
-            operation: "subtract", // Always use subtract for live selling
-            items: validItems,
-            transcribedText: transcribedText,
-          };
-
-          setVoiceResult(validResult);
-
-          // Add to temporary transactions store
+          // Add to temporary transactions store without showing confirmation dialog
           validItems.forEach((item) => {
             if (item) {
               // Added null check

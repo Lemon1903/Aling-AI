@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { Package, AlertCircle, Plus, Trash2 } from "lucide-react";
+import { nanoid } from "nanoid";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
+import { VoiceProductMatcher } from "@/components/live/VoiceProductMatcher";
 import {
   BroadcastControlCard,
   LiveTabs,
@@ -9,13 +11,14 @@ import {
 } from "@/components/live";
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
-import { useLiveSession } from "@/contexts/live-session-context";
+import { useLiveSession } from "@/hooks/useLiveSession";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/contexts/theme-context";
 import { MIN_QUANTITY } from "@/lib/constants";
+import { ensureValidDate } from "@/lib/date-utils";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,20 +43,124 @@ function EndSessionConfirmationDialog({
   onConfirm: () => Promise<void>;
   pendingTransactions: number;
 }) {
+  const { theme } = useTheme();
+  const { transactions: tempTransactions } = useTempTransactions();
+
+  // Calculate total sales amount
+  const totalSalesAmount = tempTransactions.reduce((total, tx) => {
+    return total + tx.price * tx.quantity;
+  }, 0);
+
+  // Count total items
+  const totalItems = tempTransactions.reduce((total, tx) => {
+    return total + tx.quantity;
+  }, 0);
+
   return (
     <AlertDialog open={isOpen}>
-      <AlertDialogContent>
+      <AlertDialogContent className="max-w-lg">
         <AlertDialogHeader>
           <AlertDialogTitle>End Live Session?</AlertDialogTitle>
           <AlertDialogDescription>
             You have {pendingTransactions} pending transaction{pendingTransactions !== 1 ? "s" : ""}{" "}
-            that will be discarded. Are you sure you want to end this live session?
+            that will be processed. Would you like to apply these changes to your inventory?
           </AlertDialogDescription>
         </AlertDialogHeader>
+
+        {/* Session Summary */}
+        {pendingTransactions > 0 && (
+          <div
+            className={cn(
+              "my-3 rounded-md border p-4",
+              theme === "dark" ? "border-slate-700 bg-slate-800/50" : "border-gray-200 bg-gray-50",
+            )}
+          >
+            <h3
+              className={cn(
+                "mb-2 font-semibold",
+                theme === "dark" ? "text-white" : "text-gray-900",
+              )}
+            >
+              Live Session Summary
+            </h3>
+
+            <div className="space-y-2 text-sm">
+              <div className="flex justify-between">
+                <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
+                  Total Transactions:
+                </span>
+                <span className="font-medium">{pendingTransactions}</span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
+                  Total Items Sold:
+                </span>
+                <span className="font-medium">{totalItems}</span>
+              </div>
+
+              <div className="flex justify-between">
+                <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
+                  Total Sales Amount:
+                </span>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    theme === "dark" ? "text-green-400" : "text-green-600",
+                  )}
+                >
+                  ₱{totalSalesAmount.toFixed(2)}
+                </span>
+              </div>
+            </div>
+
+            {/* Transaction List */}
+            {tempTransactions.length > 0 && (
+              <div className="mt-3">
+                <h4
+                  className={cn(
+                    "mb-1 text-xs font-medium",
+                    theme === "dark" ? "text-slate-400" : "text-gray-500",
+                  )}
+                >
+                  Transactions:
+                </h4>
+                <div
+                  className={cn(
+                    "max-h-36 overflow-y-auto rounded border text-xs",
+                    theme === "dark" ? "border-slate-700" : "border-gray-200",
+                  )}
+                >
+                  {tempTransactions.map((tx, index) => (
+                    <div
+                      key={tx.id}
+                      className={cn(
+                        "flex items-center justify-between border-b p-2",
+                        theme === "dark"
+                          ? "border-slate-700 text-slate-300"
+                          : "border-gray-200 text-gray-700",
+                        index === tempTransactions.length - 1 ? "border-b-0" : "",
+                      )}
+                    >
+                      <div>
+                        {tx.quantity}x {tx.productName}
+                      </div>
+                      <div>₱{(tx.price * tx.quantity).toFixed(2)}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
         <AlertDialogFooter>
           <AlertDialogCancel onClick={onClose}>Cancel</AlertDialogCancel>
-          <AlertDialogAction onClick={onConfirm} className="bg-red-500 text-white hover:bg-red-600">
-            End Session
+          <AlertDialogAction
+            onClick={onConfirm}
+            className="bg-green-600 text-white hover:bg-green-700"
+          >
+            End Session & Apply Changes
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>
@@ -65,7 +172,7 @@ function Live() {
   const { theme } = useTheme();
   const { items } = useItems();
   const { isLive, setIsLive } = useLiveMode();
-  const { startSession, endSession, isSessionActive } = useLiveSession();
+  const { startSession, endSession, isSessionActive, currentSession } = useLiveSession();
 
   const [sessionStart, setSessionStart] = useState(false);
   const [sessionProducts, setSessionProducts] = useState<string[]>([]);
@@ -76,9 +183,15 @@ function Live() {
   // Function to handle starting the live session
   const handleStartSession = async () => {
     if (sessionProducts.length > 0) {
-      await startSession(sessionProducts);
-      setSessionStart(true);
-      setIsLive(true);
+      try {
+        await startSession(sessionProducts);
+        setSessionStart(true);
+        setIsLive(true);
+      } catch (error) {
+        console.error("Failed to start session:", error);
+        // Show error message to user
+        alert("Failed to start live session. Please try again.");
+      }
     }
   };
 
@@ -96,11 +209,68 @@ function Live() {
 
   // Function to actually end the session
   const finalizeEndSession = async () => {
-    await endSession();
-    setSessionStart(false);
-    setIsLive(false);
-    clearTransactions();
-    setShowEndSessionDialog(false);
+    try {
+      // If there are pending transactions, process them all
+      if (tempTransactions.length > 0) {
+        // Import the inventory service to update inventory and add transactions
+        const { getItemById, updateItem, addTransaction } = await import(
+          "@/services/inventory-service"
+        );
+        const { addTransactionToSession } = await import("@/services/live-session-service");
+
+        // Process each transaction
+        for (const transaction of tempTransactions) {
+          // Create transaction item
+          const transactionItem = {
+            id: transaction.productId,
+            name: transaction.productName,
+            quantity: transaction.quantity,
+            sellingPrice: transaction.price,
+            buyingPrice: 0,
+            totalPrice: transaction.price * transaction.quantity,
+          };
+
+          // Create transaction with current date to ensure it's never null
+          const newTransaction = {
+            id: nanoid(),
+            operation: "subtract" as const,
+            items: [transactionItem],
+            subTotal: transaction.price * transaction.quantity,
+            mode: "live" as const,
+            createdAt: ensureValidDate(new Date()), // Using helper to ensure valid date
+          };
+
+          // Update inventory
+          const currentItem = await getItemById(transaction.productId);
+          if (currentItem) {
+            const newQuantity = Math.max(0, currentItem.quantity - transaction.quantity);
+            await updateItem(transaction.productId, { quantity: newQuantity });
+          }
+
+          // Add to transaction history
+          await addTransaction(newTransaction);
+
+          // Link transaction to live session - check that session and ID exist
+          if (currentSession && currentSession.id) {
+            await addTransactionToSession(currentSession.id, newTransaction.id);
+          }
+        }
+      }
+
+      // End the session
+      await endSession();
+      setSessionStart(false);
+      setIsLive(false);
+      clearTransactions();
+      setShowEndSessionDialog(false);
+    } catch (error) {
+      console.error("Error finalizing session:", error);
+      // Continue with UI state cleanup even if database update fails
+      setSessionStart(false);
+      setIsLive(false);
+      clearTransactions();
+      setShowEndSessionDialog(false);
+    }
   };
 
   // Function to add product to session
@@ -123,7 +293,28 @@ function Live() {
         {/* Left Column - Voice Recorder & Broadcast Control */}
         <div className="flex flex-col items-center space-y-4 md:space-y-6">
           <div className="flex min-h-[300px] w-full max-w-lg items-center justify-center md:min-h-[400px]">
-            <VoiceRecorder disabled={!sessionStart || !isLive} />
+            {sessionStart && isSessionActive ? (
+              <div className="flex w-full flex-col gap-6">
+                <VoiceRecorder disabled={!sessionStart || !isLive} />
+
+                {/* Add our enhanced voice product matcher as a fallback
+                <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50 p-4 dark:border-blue-800/30 dark:bg-blue-900/20">
+                  <h3 className="mb-2 text-center text-sm font-medium text-blue-800 dark:text-blue-300">
+                    Voice Recognition Fallback
+                  </h3>
+                  <p className="mb-3 text-center text-xs text-blue-600 dark:text-blue-400">
+                    If the standard voice recognition isn't finding your products, try this enhanced
+                    matcher.
+                  </p>
+
+                  <div className="flex justify-center">
+                    <VoiceProductMatcher disabled={!sessionStart || !isLive} />
+                  </div>
+                </div> */}
+              </div>
+            ) : (
+              <VoiceRecorder disabled={!sessionStart || !isLive} />
+            )}
           </div>
           <div className="w-full max-w-lg">
             <BroadcastControlCard

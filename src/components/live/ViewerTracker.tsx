@@ -3,7 +3,7 @@ import { Eye, Users, Plus, Minus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useLiveSession } from "@/contexts/live-session-context";
+import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 
@@ -11,9 +11,9 @@ export function ViewerTracker() {
   const { updateViewers, isSessionActive, currentSession } = useLiveSession();
   const { theme } = useTheme();
   const [viewerCount, setViewerCount] = useState<number>(
-    currentSession?.viewers?.length 
-      ? currentSession.viewers[currentSession.viewers.length - 1].count 
-      : 0
+    currentSession?.viewers?.length
+      ? currentSession.viewers[currentSession.viewers.length - 1].count
+      : 0,
   );
 
   const getCurrentViewerCount = () => {
@@ -37,24 +37,26 @@ export function ViewerTracker() {
 
   // Increment viewer count
   const incrementViewers = () => {
-    setViewerCount(prev => prev + 1);
+    setViewerCount((prev) => prev + 1);
   };
 
   // Decrement viewer count
   const decrementViewers = () => {
-    setViewerCount(prev => Math.max(0, prev - 1));
+    setViewerCount((prev) => Math.max(0, prev - 1));
   };
 
   return (
     <Card
       className={cn(
         "w-full border",
-        theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200"
+        theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
       )}
     >
       <CardHeader className="px-4 py-3">
         <CardTitle className="flex items-center gap-2 text-lg">
-          <Users className={cn("h-5 w-5", theme === "dark" ? "text-purple-400" : "text-purple-600")} />
+          <Users
+            className={cn("h-5 w-5", theme === "dark" ? "text-purple-400" : "text-purple-600")}
+          />
           Viewer Tracker
         </CardTitle>
       </CardHeader>
@@ -71,26 +73,34 @@ export function ViewerTracker() {
               <div className={cn("text-sm", theme === "dark" ? "text-slate-300" : "text-gray-600")}>
                 Current Viewers
               </div>
-              <div className="flex items-center justify-center gap-2 mt-1">
-                <Eye className={cn("h-5 w-5", theme === "dark" ? "text-purple-400" : "text-purple-600")} />
-                <span className="text-2xl font-semibold">
-                  {getCurrentViewerCount()}
-                </span>
+              <div className="mt-1 flex items-center justify-center gap-2">
+                <Eye
+                  className={cn(
+                    "h-5 w-5",
+                    theme === "dark" ? "text-purple-400" : "text-purple-600",
+                  )}
+                />
+                <span className="text-2xl font-semibold">{getCurrentViewerCount()}</span>
               </div>
             </div>
 
-            <div className="pt-2 border-t border-gray-200 dark:border-gray-700">
-              <div className={cn("mb-2 text-sm font-medium", theme === "dark" ? "text-slate-300" : "text-gray-700")}>
+            <div className="border-t border-gray-200 pt-2 dark:border-gray-700">
+              <div
+                className={cn(
+                  "mb-2 text-sm font-medium",
+                  theme === "dark" ? "text-slate-300" : "text-gray-700",
+                )}
+              >
                 Update Viewer Count
               </div>
               <div className="flex items-center gap-2">
-                <Button 
-                  variant="outline" 
-                  size="icon" 
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={decrementViewers}
                   className={cn(
-                    "h-8 w-8 bg-gray-100 hover:bg-gray-200", 
-                    theme === "dark" ? "bg-slate-700 hover:bg-slate-600" : ""
+                    "h-8 w-8 bg-gray-100 hover:bg-gray-200",
+                    theme === "dark" ? "bg-slate-700 hover:bg-slate-600" : "",
                   )}
                 >
                   <Minus className="h-3 w-3" />
@@ -104,13 +114,13 @@ export function ViewerTracker() {
                   className="h-9 text-center"
                 />
 
-                <Button 
-                  variant="outline" 
-                  size="icon" 
+                <Button
+                  variant="outline"
+                  size="icon"
                   onClick={incrementViewers}
                   className={cn(
-                    "h-8 w-8 bg-gray-100 hover:bg-gray-200", 
-                    theme === "dark" ? "bg-slate-700 hover:bg-slate-600" : ""
+                    "h-8 w-8 bg-gray-100 hover:bg-gray-200",
+                    theme === "dark" ? "bg-slate-700 hover:bg-slate-600" : "",
                   )}
                 >
                   <Plus className="h-3 w-3" />

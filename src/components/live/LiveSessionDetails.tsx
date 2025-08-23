@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Clock, DollarSign, ShoppingCart, Users } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useLiveSession } from "@/contexts/live-session-context";
+import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
