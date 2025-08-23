@@ -13,6 +13,8 @@ export interface Item {
   lastUpdated: Date;
 }
 
+export type ItemInput = Omit<Item, "createdAt" | "lastUpdated">;
+
 export interface TransactionItem extends ItemInput {
   id: string;
   totalPrice: number;
@@ -26,13 +28,30 @@ export interface Transaction extends Omit<VoiceCommandOutput, "items"> {
   createdAt: Date;
 }
 
+export type TransactionMode = "live" | "normal";
+
+export type TransactionInput = Omit<Transaction, "id" | "createdAt">;
+
 export interface TransactionDisplay extends TransactionItem {
   mode: TransactionMode;
   createdAt: Date;
 }
 
-export type TransactionMode = "live" | "normal";
+export interface ChatSession {
+  id: string;
+  isActive: boolean;
+  type: ChatSessionType;
+  messages: ChatSessionMessage[];
+  startedAt: Date;
+  endedAt: Date | null;
+}
 
-export type ItemInput = Omit<Item, "id" | "createdAt" | "lastUpdated">;
+export interface ChatSessionMessage {
+  role: ChatSessionMessageRole;
+  content: string;
+  timestamp: Date;
+}
 
-export type TransactionInput = Omit<Transaction, "id" | "createdAt">;
+export type ChatSessionMessageRole = "user" | "assistant";
+
+export type ChatSessionType = "operation" | "query";

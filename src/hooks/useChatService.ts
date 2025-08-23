@@ -14,7 +14,13 @@ import {
   getTransactionsToday,
 } from "@/lib/utils";
 import { getSessionId, sendChatMessage } from "@/services/chat-service-api";
-import type { Item, Transaction } from "@/types/global";
+import type {
+  ChatSession,
+  ChatSessionMessageRole,
+  ChatSessionType,
+  Item,
+  Transaction,
+} from "@/types/global";
 
 interface ContextData {
   items?: Item[];
@@ -25,15 +31,9 @@ interface ChatServiceConfig {
   sessionKey: string;
   systemPrompt: string;
   contextData?: ContextData;
-  onSessionStart?: (sessionId: string) => void;
-  onSessionEnd?: (sessionId: string) => void;
-}
-
-interface ChatService {
-  sessionId: string;
-  isActive: boolean;
-  messageCount: number;
-  startedAt: Date;
+  onSessionStart?: (session: ChatSession) => void;
+  onSessionPause?: (session: ChatSession) => void;
+  onSessionEnd?: (session: ChatSession) => void;
 }
 
 // Helper functions to build context data prompt
@@ -148,9 +148,10 @@ const buildContextPrompt = (contextData?: ContextData): string => {
 
 export function useChatService() {
   const [isLoading, setIsLoading] = useState(false);
+  const [hasActiveSession, setHasActiveSession] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const configRef = useRef<ChatServiceConfig | null>(null);
-  const currentSession = useRef<ChatService | null>(null);
+  const currentSession = useRef<ChatSession | null>(null);
 
   /**
    * Initialize a new voice conversation session with system prompt
@@ -162,7 +163,7 @@ export function useChatService() {
 
         // If there's already an active session, return it
         if (currentSession.current?.isActive) {
-          return currentSession.current.sessionId;
+          return currentSession.current.id;
         }
 
         // Get or create session ID
@@ -176,18 +177,21 @@ export function useChatService() {
         await sendChatMessage(sessionId, fullPrompt);
 
         // Store session info
-        const newSession: ChatService = {
-          sessionId,
+        const newSession: ChatSession = {
+          id: sessionId,
+          type: "query",
           isActive: true,
-          messageCount: 1, // System prompt counts as first message
+          messages: [],
           startedAt: new Date(),
+          endedAt: null,
         };
 
         currentSession.current = newSession;
         configRef.current = config;
 
         // Call session start callback if provided
-        config.onSessionStart?.(sessionId);
+        config.onSessionStart?.(newSession);
+        setHasActiveSession(true);
 
         return sessionId;
       } catch (error) {
@@ -211,11 +215,9 @@ export function useChatService() {
 
       try {
         setIsLoading(true);
-        const response = await sendChatMessage(currentSession.current.sessionId, message);
-        currentSession.current = {
-          ...currentSession.current,
-          messageCount: currentSession.current.messageCount + 1,
-        };
+        saveChatMessage(message, "user");
+        const response = await sendChatMessage(currentSession.current.id, message);
+        saveChatMessage(response, "assistant");
         return response;
       } catch (error) {
         const errorMessage =
@@ -233,18 +235,35 @@ export function useChatService() {
   /**
    * End the current session
    */
-  const endSession = useCallback(() => {
-    if (currentSession.current && configRef.current) {
-      currentSession.current = { ...currentSession.current, isActive: false };
-      configRef.current.onSessionEnd?.(currentSession.current.sessionId);
-      configRef.current = null;
-    }
-  }, [currentSession]);
+  const endSession = useCallback(
+    (type: ChatSessionType = "query") => {
+      if (configRef.current && currentSession.current) {
+        const updatedSession = {
+          ...currentSession.current,
+          type,
+          isActive: false,
+          endedAt: new Date(),
+        };
+        configRef.current.onSessionEnd?.(updatedSession);
+        configRef.current = null;
+        currentSession.current = null;
+        setHasActiveSession(false);
+      }
+    },
+    [currentSession],
+  );
 
   /**
-   * Check if there's an active session
+   * Pause the current session
    */
-  const hasActiveSession = currentSession.current?.isActive ?? false;
+  const pauseSession = useCallback(() => {
+    if (configRef.current && currentSession.current) {
+      const updatedSession = { ...currentSession.current, isActive: false };
+      configRef.current.onSessionPause?.(updatedSession);
+      currentSession.current = updatedSession;
+      setHasActiveSession(false);
+    }
+  }, [currentSession]);
 
   /**
    * Get session duration in milliseconds
@@ -265,23 +284,33 @@ export function useChatService() {
     configRef.current = null;
   }, [currentSession, endSession]);
 
+  function saveChatMessage(content: string, role: ChatSessionMessageRole) {
+    if (currentSession.current) {
+      currentSession.current.messages.push({
+        role,
+        content,
+        timestamp: new Date(),
+      });
+    }
+  }
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
       if (configRef.current && currentSession.current?.isActive) {
-        configRef.current.onSessionEnd?.(currentSession.current.sessionId);
+        configRef.current.onSessionEnd?.(currentSession.current);
       }
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Only run on unmount
 
   return {
-    currentSession,
+    currentSession: currentSession.current,
     error,
     isLoading,
     hasActiveSession,
-    startSession,
     sendMessage,
+    startSession,
+    pauseSession,
     endSession,
     getSessionDuration,
     reset,
@@ -289,5 +318,5 @@ export function useChatService() {
 }
 
 // Export types for use in components
-export type { ChatService, ChatServiceConfig, ContextData };
+export type { ChatServiceConfig, ContextData };
 

@@ -16,6 +16,7 @@ import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { CONFIRMATION_KEYWORD, SPEECH_VOICE } from "@/lib/constants";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
 import { cn, extractJsonObject } from "@/lib/utils";
+import { saveSession } from "@/services/chat-session-service";
 import { getItemByName } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import { type VoiceCommandExpectedOutput, type VoiceCommandOutput } from "@/types/voice-command";
@@ -31,11 +32,13 @@ function VoiceRecorder() {
   const { isLoading: isSpeechProcessing, error: sttError, convertSpeechToText } = useSpeechToText();
 
   const {
-    startSession,
-    sendMessage,
+    currentSession,
     isLoading: isChatLoading,
     error: chatError,
     hasActiveSession,
+    startSession,
+    sendMessage,
+    endSession,
   } = useChatService();
 
   const {
@@ -46,43 +49,44 @@ function VoiceRecorder() {
     stopSpeaking,
   } = useTextToSpeech();
 
-  const saveTransaction = useSaveTransaction();
-
   // Get current inventory and transaction data for context
   const { items, isLoading: itemsLoading } = useItems();
   const { transactions, isLoading: transactionsLoading } = useTransactions();
+
+  const saveTransaction = useSaveTransaction();
 
   // Check if data is still loading
   const isDataLoading = itemsLoading || transactionsLoading;
   const isProcessing = isSpeechProcessing || isChatLoading || isConverting || !!voiceResult;
   const errorMessage = recordingError || sttError || chatError || ttsError || voiceError;
 
-  const handleVoiceInput = async () => {
+  const handleVoiceInput = () => {
+    if (isDataLoading || isProcessing || isAISpeaking) {
+      return;
+    }
+
     setVoiceError(null);
 
     if (isRecording) {
-      await handleStopAndProcess();
+      handleStopAndProcess();
     } else {
-      await handleStartRecording();
+      handleStartRecording();
     }
   };
 
   const handleStartRecording = async () => {
-    if (isDataLoading || isAISpeaking) {
-      return;
-    }
-
     if (!isLive) {
       // Start session asynchronously (don't await)
       const sessionPromiseRef = startSession({
         sessionKey: "voice-command",
         systemPrompt: SYSTEM_PROMPT,
         contextData: { items, transactions },
-        onSessionStart: (sessionId: string) => {
-          console.log("Voice session started:", sessionId);
+        onSessionStart: (session) => {
+          console.log("Voice session started:", session.id);
         },
-        onSessionEnd: (sessionId: string) => {
-          console.log("Voice session ended:", sessionId);
+        onSessionEnd: (session) => {
+          console.log("Voice session ended:", session.id);
+          saveSession(session);
         },
       });
 
@@ -104,10 +108,6 @@ function VoiceRecorder() {
   };
 
   const handleStopAndProcess = async () => {
-    if (isDataLoading || isAISpeaking) {
-      return;
-    }
-
     const audioBlob = await stopRecording();
     if (!audioBlob) {
       setVoiceError("Voice Error: No audio recorded");
@@ -195,14 +195,12 @@ function VoiceRecorder() {
   };
 
   const handleConfirm = (result: VoiceCommandOutput) => {
-    saveTransaction.mutate(result, {
-      onSettled: () => {
-        setVoiceResult(null);
-        sendMessage("Confirmed.").then((aiResponse) => {
-          console.log("AI response:", aiResponse);
-          startSpeaking(aiResponse, SPEECH_VOICE);
-        });
-      },
+    setVoiceResult(null);
+    sendMessage("Confirmed.").then(async (aiResponse) => {
+      console.log("AI response:", aiResponse);
+      await startSpeaking(aiResponse, SPEECH_VOICE);
+      saveTransaction.mutate({ ...result, sessionId: currentSession?.id });
+      endSession("operation");
     });
   };
 
@@ -279,6 +277,13 @@ function VoiceRecorder() {
           </div>
         </div>
 
+        {/* End Session button */}
+        {hasActiveSession && !isProcessing && !isAISpeaking && !isRecording && (
+          <Button variant="destructive" onClick={() => endSession()}>
+            End Session
+          </Button>
+        )}
+
         {/* Error Messages */}
         {errorMessage && <VoiceError errorMessage={errorMessage} />}
 
@@ -286,7 +291,7 @@ function VoiceRecorder() {
         {voiceResult && (
           <VoiceCommandResult
             result={voiceResult}
-            isPending={saveTransaction.isPending}
+            // isPending={saveTransaction.isPending}
             onClose={() => handleCancel()}
             onConfirm={() => handleConfirm(voiceResult)}
           />

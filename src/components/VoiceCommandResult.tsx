@@ -14,14 +14,14 @@ import type { VoiceCommandOutput } from "@/types/voice-command";
 
 interface VoiceCommandResultProps {
   result: VoiceCommandOutput;
-  isPending: boolean;
+  // isPending: boolean;
   onConfirm?: () => void;
   onClose?: () => void;
 }
 
 export function VoiceCommandResult({
   result,
-  isPending,
+  // isPending,
   onClose,
   onConfirm,
 }: VoiceCommandResultProps) {
@@ -71,7 +71,7 @@ export function VoiceCommandResult({
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={isPending}
+            // disabled={isPending}
             className="flex flex-1 items-center space-x-2"
           >
             <CheckCircle className="h-4 w-4" />

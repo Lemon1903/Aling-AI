@@ -28,7 +28,8 @@ You have three roles depending on the user’s query:
                 - Example: “Would you like to specify the size?”
     - Once all required fields (name, quantity, price) are provided:
         1. Do NOT finalize the transaction immediately.
-        2. Instead, pause and issue a confirmation step with the exact phrase: "Confirmation needed"
+        2. Instead, pause and issue a confirmation step with the exact phrase: "Confirmation needed".
+            - This is important and always go back here if you feel lost in context.
         3. Then, output the pending transaction as a JSON object with this format:
             {
                 operation: "add" | "subtract",

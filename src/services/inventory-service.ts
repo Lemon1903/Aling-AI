@@ -6,6 +6,7 @@ import {
   getDocs,
   query,
   serverTimestamp,
+  setDoc,
   updateDoc,
   where,
 } from "firebase/firestore";
@@ -15,7 +16,15 @@ import { transactionConverter } from "@/converters/transaction-converter";
 import { db } from "@/lib/firebase";
 import type { ItemInput, TransactionInput } from "@/types/global";
 
-export async function addTransaction(transaction: TransactionInput) {
+export async function addTransaction(transaction: TransactionInput, id?: string) {
+  if (id) {
+    await setDoc(doc(db, "transactions", id).withConverter(transactionConverter), {
+      ...transaction,
+      createdAt: serverTimestamp(),
+    });
+    return;
+  }
+
   // Save transaction record
   await addDoc(collection(db, "transactions").withConverter(transactionConverter), {
     ...transaction,

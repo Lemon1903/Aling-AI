@@ -6,6 +6,7 @@ export const transactionConverter: FirestoreDataConverter<Transaction> = {
   toFirestore(transaction) {
     return transaction;
   },
+
   fromFirestore(snapshot, options) {
     const data = snapshot.data(options);
     return {
@@ -14,6 +15,8 @@ export const transactionConverter: FirestoreDataConverter<Transaction> = {
       items: data.items,
       transcribedText: data.transcribedText,
       createdAt: data.createdAt.toDate(),
+      subTotal: data.subTotal,
+      mode: data.mode,
     };
   },
 };
