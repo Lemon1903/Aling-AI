@@ -1,14 +1,26 @@
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 
 import AdditionalFeaturesCard from "@/components/home/AdditionalFeaturesCard";
+import ChatSessionDialog from "@/components/home/ChatSessionDialog";
 import LeftColumnCard from "@/components/home/LeftColumnCard";
 import RightColumnCard from "@/components/home/RightColumnCard";
+import { useConversationAI } from "@/contexts/conversation-ai-context";
+import { MessageCircle } from "lucide-react";
 
 function Main() {
+  const { chatService } = useConversationAI();
+
   return (
     <div className="grid w-full grid-cols-1 gap-3 sm:gap-4 md:grid-cols-1 lg:min-h-[600px] lg:grid-cols-3 lg:items-stretch lg:gap-6 xl:gap-8">
       {/* 1. Voice Recorder - First on mobile, center column on desktop */}
-      <div className="order-1 flex flex-col items-center justify-center gap-3 sm:gap-4 lg:order-2">
+      <div className="relative order-1 flex flex-col items-center justify-center gap-3 sm:gap-4 lg:order-2">
+        {chatService.currentSession && (chatService.currentSession.messages.length ?? 0) > 0 && (
+          <ChatSessionDialog session={chatService.currentSession}>
+            <button className="absolute top-4 right-0 grid size-10 cursor-pointer place-items-center rounded-full bg-blue-500">
+              <MessageCircle className="size-4" />
+            </button>
+          </ChatSessionDialog>
+        )}
         <VoiceRecorder />
       </div>
 

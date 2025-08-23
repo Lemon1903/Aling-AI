@@ -1,7 +1,5 @@
-import { MessageCircle, XCircle } from "lucide-react";
-import { useState } from "react";
+import { XCircle } from "lucide-react";
 
-import ChatSessionDialog from "@/components/home/ChatSessionDialog";
 import RecorderMic from "@/components/home/RecorderMic";
 import VoiceError from "@/components/home/VoiceError";
 import {
@@ -17,14 +15,11 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
+import { useConversationAI } from "@/contexts/conversation-ai-context";
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTransactions } from "@/contexts/transaction-context";
-import { useChatService } from "@/hooks/useChatService";
 import { useSaveTransaction } from "@/hooks/useSaveTransaction";
-import useSpeechToText from "@/hooks/useSpeechToText";
-import { useTextToSpeech } from "@/hooks/useTextToSpeech";
-import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { CONFIRMATION_KEYWORD, SPEECH_VOICE } from "@/lib/constants";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
 import { cn, extractJsonObject } from "@/lib/utils";
@@ -34,33 +29,27 @@ import { processVoiceCommand } from "@/services/voice-command-api";
 import { type VoiceCommandExpectedOutput, type VoiceCommandOutput } from "@/types/voice-command";
 
 function VoiceRecorder() {
-  const [voiceResult, setVoiceResult] = useState<VoiceCommandOutput | null>(null);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [sessionPromise, setSessionPromise] = useState<Promise<string> | null>(null);
-
   const { isLive } = useLiveMode();
 
-  const { startRecording, stopRecording, isRecording, error: recordingError } = useVoiceRecording();
-  const { isLoading: isSpeechProcessing, error: sttError, convertSpeechToText } = useSpeechToText();
-
+  // Use global voice context instead of local hooks
   const {
-    currentSession,
-    isLoading: isChatLoading,
-    error: chatError,
-    hasActiveSession,
-    startSession,
-    sendMessage,
-    endSession,
-    resetSession,
-  } = useChatService();
-
-  const {
-    isSpeaking: isAISpeaking,
-    isConverting,
-    error: ttsError,
-    startSpeaking,
-    stopSpeaking,
-  } = useTextToSpeech();
+    isRecording,
+    isProcessing,
+    isAISpeaking,
+    voiceResult,
+    sessionPromise,
+    errorMessage,
+    setVoiceResult,
+    setVoiceError,
+    startRecording,
+    stopAndProcessRecording,
+    cancelOperation,
+    startVoiceSession,
+    endVoiceSession,
+    resetVoiceSession,
+    speakText,
+    chatService,
+  } = useConversationAI();
 
   // Get current inventory and transaction data for context
   const { items, isLoading: itemsLoading } = useItems();
@@ -70,8 +59,6 @@ function VoiceRecorder() {
 
   // Check if data is still loading
   const isDataLoading = itemsLoading || transactionsLoading;
-  const isProcessing = isSpeechProcessing || isChatLoading || isConverting || !!voiceResult;
-  const errorMessage = recordingError || sttError || chatError || ttsError || voiceError;
 
   const handleVoiceInput = () => {
     if (isDataLoading || isProcessing || isAISpeaking) {
@@ -90,7 +77,7 @@ function VoiceRecorder() {
   const handleStartRecording = async () => {
     if (!isLive) {
       // Start session asynchronously (don't await)
-      const sessionPromiseRef = startSession({
+      startVoiceSession({
         systemPrompt: SYSTEM_PROMPT,
         contextData: { items, transactions },
         onSessionStart: (session) => {
@@ -101,39 +88,16 @@ function VoiceRecorder() {
           saveSession(session);
         },
       });
-
-      // Store the promise so we can await it later
-      setSessionPromise(sessionPromiseRef);
     }
 
     // Start recording immediately without waiting for session
     startRecording();
   };
 
-  const handleCancelRecording = () => {
-    // Stop any ongoing speech
-    if (isAISpeaking) {
-      stopSpeaking();
-    } else {
-      stopRecording();
-    }
-  };
-
   const handleStopAndProcess = async () => {
-    const audioBlob = await stopRecording();
-    if (!audioBlob) {
-      setVoiceError("Voice Error: No audio recorded");
-      return;
-    }
-
-    // Step 1: Convert speech to text
-    console.log("Converting speech to text...");
-    const transcribedText = await convertSpeechToText(audioBlob);
-    console.log("Transcribed text:", transcribedText);
-
-    if (!transcribedText.trim()) {
-      setVoiceError("Voice Error: No speech detected");
-      return;
+    const transcribedText = await stopAndProcessRecording();
+    if (!transcribedText) {
+      return; // Error already handled in the context
     }
 
     // if live mode on, no need for conversation, just process command
@@ -155,7 +119,7 @@ function VoiceRecorder() {
     }
 
     // Step 2: Wait for session to be ready if needed
-    if (!hasActiveSession) {
+    if (!chatService.hasActiveSession) {
       if (!sessionPromise) {
         setVoiceError("Voice Error: Voice session not ready. Please try again.");
         return;
@@ -176,25 +140,23 @@ function VoiceRecorder() {
         }
         setVoiceError("Voice Error: " + errorMessage);
         return;
-      } finally {
-        setSessionPromise(null);
       }
     }
 
     // Step 3: Send to chat service
     console.log("Sending to chat service...");
-    const aiResponse = await sendMessage(transcribedText);
+    const aiResponse = await chatService.sendMessage(transcribedText);
     const popupConfirmation = handleAIResponse(aiResponse);
     console.log("AI response:", aiResponse);
 
     // Step 4: Convert AI response to speech and play it
     if (popupConfirmation) {
       console.log("Confirmation popup opened");
-      await startSpeaking("Just to confirm", SPEECH_VOICE);
+      await speakText("Just to confirm", SPEECH_VOICE);
       setVoiceResult(popupConfirmation);
     } else {
       console.log("Converting AI response to speech...");
-      await startSpeaking(aiResponse, SPEECH_VOICE);
+      await speakText(aiResponse, SPEECH_VOICE);
     }
   };
 
@@ -207,32 +169,24 @@ function VoiceRecorder() {
 
   const handleConfirm = (result: VoiceCommandOutput) => {
     setVoiceResult(null);
-    sendMessage("Confirmed.").then(async (aiResponse) => {
+    chatService.sendMessage("Confirmed.").then(async (aiResponse: string) => {
       console.log("AI response:", aiResponse);
-      await startSpeaking(aiResponse, SPEECH_VOICE);
-      saveTransaction.mutate({ ...result, sessionId: currentSession?.id });
-      endSession("operation");
+      await speakText(aiResponse, SPEECH_VOICE);
+      saveTransaction.mutate({ ...result, sessionId: chatService.currentSession?.id });
+      endVoiceSession("operation");
     });
   };
 
   const handleCancel = async () => {
     setVoiceResult(null);
-    const aiResponse = await sendMessage("Cancelled.");
+    const aiResponse = await chatService.sendMessage("Cancelled.");
     console.log("AI response:", aiResponse);
-    await startSpeaking(aiResponse, SPEECH_VOICE);
+    await speakText(aiResponse, SPEECH_VOICE);
   };
 
   return (
     <div className="relative flex w-full flex-col items-center justify-center">
       <div className="flex w-full flex-col items-center gap-y-2 sm:gap-y-3 md:gap-y-6">
-        {currentSession && currentSession.messages.length > 0 && (
-          <ChatSessionDialog session={currentSession}>
-            <button className="absolute -top-20 right-0 grid size-10 cursor-pointer place-items-center rounded-full bg-blue-500">
-              <MessageCircle className="size-4" />
-            </button>
-          </ChatSessionDialog>
-        )}
-
         <RecorderMic
           isRecording={isRecording}
           isProcessing={isProcessing}
@@ -246,7 +200,7 @@ function VoiceRecorder() {
           {/* Cancel Button (static, below mic, professional style) */}
           {(isRecording || isAISpeaking) && (
             <div className="z-10 flex w-full justify-center">
-              <Button onClick={handleCancelRecording} variant="destructive" size="sm">
+              <Button onClick={cancelOperation} variant="destructive" size="sm">
                 <XCircle className="h-4 w-4" />
                 <span className="text-sm font-bold">{isAISpeaking ? "Stop AI" : "Cancel"}</span>
               </Button>
@@ -297,12 +251,11 @@ function VoiceRecorder() {
         </div>
 
         {/* End Session button */}
-        {hasActiveSession &&
+        {chatService.hasActiveSession &&
           !isProcessing &&
           !isAISpeaking &&
           !isRecording &&
-          currentSession &&
-          currentSession.messages.length > 0 && (
+          (chatService.currentSession?.messages.length ?? 0) > 0 && (
             <div className="flex gap-4">
               <AlertDialog>
                 <AlertDialogTrigger asChild>
@@ -317,11 +270,11 @@ function VoiceRecorder() {
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel>Cancel</AlertDialogCancel>
-                    <AlertDialogAction onClick={resetSession}>Continue</AlertDialogAction>
+                    <AlertDialogAction onClick={resetVoiceSession}>Continue</AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
               </AlertDialog>
-              <Button onClick={() => endSession()}>Save Session</Button>
+              <Button onClick={() => endVoiceSession()}>Save Session</Button>
             </div>
           )}
 
