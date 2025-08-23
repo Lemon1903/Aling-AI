@@ -1,4 +1,4 @@
-import { XCircle } from "lucide-react";
+import { XCircle, AlertCircle } from "lucide-react";
 import { useState } from "react";
 
 import RecorderMic from "@/components/home/RecorderMic";
@@ -21,7 +21,11 @@ import { getItemByName } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import { type VoiceCommandExpectedOutput, type VoiceCommandOutput } from "@/types/voice-command";
 
-function VoiceRecorder() {
+interface VoiceRecorderProps {
+  disabled?: boolean;
+}
+
+function VoiceRecorder({ disabled = false }: VoiceRecorderProps) {
   const [voiceResult, setVoiceResult] = useState<VoiceCommandOutput | null>(null);
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [sessionPromise, setSessionPromise] = useState<Promise<string> | null>(null);
@@ -61,7 +65,7 @@ function VoiceRecorder() {
   const errorMessage = recordingError || sttError || chatError || ttsError || voiceError;
 
   const handleVoiceInput = () => {
-    if (isDataLoading || isProcessing || isAISpeaking) {
+    if (disabled || isDataLoading || isProcessing || isAISpeaking) {
       return;
     }
 
@@ -220,6 +224,7 @@ function VoiceRecorder() {
           isAISpeaking={isAISpeaking}
           isDataLoading={isDataLoading}
           handleVoiceInput={handleVoiceInput}
+          disabled={disabled}
         />
 
         {/* Location and Status */}
@@ -240,49 +245,48 @@ function VoiceRecorder() {
           <div
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors duration-300 sm:gap-2 sm:px-3 sm:py-1",
-              isRecording
-                ? "border-cyan-500/30 bg-cyan-500/20 text-cyan-400"
-                : isProcessing
-                  ? "border-purple-500/30 bg-purple-500/20 text-purple-400"
-                  : isAISpeaking
-                    ? "border-green-500/30 bg-green-500/20 text-green-400"
-                    : isDataLoading
-                      ? "border-yellow-500/30 bg-yellow-500/20 text-yellow-600"
-                      : "border-gray-300/40 bg-gray-200/60 text-gray-600 dark:border-slate-600/30 dark:bg-slate-600/20 dark:text-slate-400",
+              disabled
+                ? "border-gray-300/40 bg-gray-200/60 text-gray-400 dark:border-slate-700/30 dark:bg-slate-700/20 dark:text-slate-500"
+                : isRecording
+                  ? "border-cyan-500/30 bg-cyan-500/20 text-cyan-400"
+                  : isProcessing
+                    ? "border-purple-500/30 bg-purple-500/20 text-purple-400"
+                    : isAISpeaking
+                      ? "border-green-500/30 bg-green-500/20 text-green-400"
+                      : isDataLoading
+                        ? "border-yellow-500/30 bg-yellow-500/20 text-yellow-600"
+                        : "border-gray-300/40 bg-gray-200/60 text-gray-600 dark:border-slate-600/30 dark:bg-slate-600/20 dark:text-slate-400",
             )}
           >
             <div
               className={cn(
                 "h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2",
-                isRecording
-                  ? "animate-pulse bg-cyan-400"
-                  : isProcessing
-                    ? "animate-pulse bg-purple-400"
-                    : isAISpeaking
-                      ? "animate-pulse bg-green-400"
-                      : isDataLoading
-                        ? "animate-pulse bg-yellow-500"
-                        : "bg-gray-500 dark:bg-slate-400",
+                disabled
+                  ? "bg-gray-400 dark:bg-slate-600"
+                  : isRecording
+                    ? "animate-pulse bg-cyan-400"
+                    : isProcessing
+                      ? "animate-pulse bg-purple-400"
+                      : isAISpeaking
+                        ? "animate-pulse bg-green-400"
+                        : isDataLoading
+                          ? "animate-pulse bg-yellow-500"
+                          : "bg-gray-500 dark:bg-slate-400",
               )}
             />
-            {isAISpeaking
-              ? "AI nagsasalita..."
-              : isProcessing
-                ? "Processing..."
-                : isRecording
-                  ? "Nakikinig..."
-                  : isDataLoading
-                    ? "Loading data..."
-                    : "Pindutin at Magsalita"}
+            {disabled
+              ? "Broadcast first"
+              : isAISpeaking
+                ? "AI nagsasalita..."
+                : isProcessing
+                  ? "Processing..."
+                  : isRecording
+                    ? "Nakikinig..."
+                    : isDataLoading
+                      ? "Loading data..."
+                      : "Pindutin at Magsalita"}
           </div>
         </div>
-
-        {/* End Session button */}
-        {hasActiveSession && !isProcessing && !isAISpeaking && !isRecording && (
-          <Button variant="destructive" onClick={() => endSession()}>
-            End Session
-          </Button>
-        )}
 
         {/* Error Messages */}
         {errorMessage && <VoiceError errorMessage={errorMessage} />}
@@ -291,10 +295,17 @@ function VoiceRecorder() {
         {voiceResult && (
           <VoiceCommandResult
             result={voiceResult}
-            // isPending={saveTransaction.isPending}
             onClose={() => handleCancel()}
             onConfirm={() => handleConfirm(voiceResult)}
           />
+        )}
+
+        {/* Disabled Message */}
+        {disabled && (
+          <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800 dark:border-yellow-800/30 dark:bg-yellow-900/20 dark:text-yellow-300">
+            <AlertCircle className="h-4 w-4" />
+            <span>Select products and start broadcasting to use voice commands</span>
+          </div>
         )}
       </div>
     </div>

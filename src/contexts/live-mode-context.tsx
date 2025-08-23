@@ -8,6 +8,7 @@ type LiveModeState = {
 
 type LiveModeActions = {
   toggleLive: () => void;
+  setIsLive: (isLive: boolean) => void;
 };
 
 type LiveModeContextType = LiveModeState & LiveModeActions;
@@ -20,15 +21,20 @@ interface LiveModeProviderProps {
 }
 
 export function LiveModeProvider({ children, initialState = false }: LiveModeProviderProps) {
-  const [isLive, setIsLive] = useState(initialState);
+  const [isLive, setIsLiveState] = useState(initialState);
 
   const toggleLive = useCallback(() => {
-    setIsLive((prev) => !prev);
+    setIsLiveState((prev) => !prev);
+  }, []);
+
+  const setIsLive = useCallback((value: boolean) => {
+    setIsLiveState(value);
   }, []);
 
   const value: LiveModeContextType = {
     isLive,
     toggleLive,
+    setIsLive,
   };
 
   return <LiveModeContext.Provider value={value}>{children}</LiveModeContext.Provider>;
@@ -36,7 +42,7 @@ export function LiveModeProvider({ children, initialState = false }: LiveModePro
 
 export function useLiveMode() {
   const context = useContext(LiveModeContext);
-  if (!context) {
+  if (context === undefined) {
     throw new Error("useLiveMode must be used within a LiveModeProvider");
   }
   return context;

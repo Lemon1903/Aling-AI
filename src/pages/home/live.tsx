@@ -1,7 +1,51 @@
+import { useState } from "react";
+import { Package, AlertCircle, Plus, Trash2 } from "lucide-react";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { BroadcastControlCard, LiveTabs } from "@/components/live";
+import { useItems } from "@/contexts/items-context";
+import { useLiveMode } from "@/contexts/live-mode-context";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { cn } from "@/lib/utils";
+import { useTheme } from "@/contexts/theme-context";
+import { MIN_QUANTITY } from "@/lib/constants";
 
 function Live() {
+  const { theme } = useTheme();
+  const { items } = useItems();
+  const { isLive, setIsLive } = useLiveMode();
+  const [sessionStart, setSessionStart] = useState(false);
+  const [sessionProducts, setSessionProducts] = useState<string[]>([]);
+  const [showItemSelector, setShowItemSelector] = useState(false);
+
+  // Function to handle starting the live session
+  const handleStartSession = () => {
+    if (sessionProducts.length > 0) {
+      setSessionStart(true);
+      setIsLive(true);
+    }
+  };
+
+  // Function to handle ending the live session
+  const handleEndSession = () => {
+    setSessionStart(false);
+    setIsLive(false);
+  };
+
+  // Function to add product to session
+  const handleAddProduct = (productId: string) => {
+    if (!sessionProducts.includes(productId)) {
+      setSessionProducts([...sessionProducts, productId]);
+    }
+    setShowItemSelector(false);
+  };
+
+  // Function to remove product from session
+  const handleRemoveProduct = (productId: string) => {
+    setSessionProducts(sessionProducts.filter((id) => id !== productId));
+  };
+
   return (
     /* Live Mode Layout - 2 Column */
     <div className="w-full max-w-7xl">
@@ -9,16 +53,205 @@ function Live() {
         {/* Left Column - Voice Recorder & Broadcast Control */}
         <div className="flex flex-col items-center space-y-4 md:space-y-6">
           <div className="flex min-h-[300px] w-full max-w-lg items-center justify-center md:min-h-[400px]">
-            <VoiceRecorder />
+            <VoiceRecorder disabled={!sessionStart || !isLive} />
           </div>
           <div className="w-full max-w-lg">
-            <BroadcastControlCard />
+            <BroadcastControlCard
+              isBroadcasting={sessionStart}
+              onStartBroadcast={handleStartSession}
+              onStopBroadcast={handleEndSession}
+              disabled={sessionProducts.length === 0}
+            />
           </div>
         </div>
 
-        {/* Right Column - Tabbed Interface */}
-        <div className="flex flex-col h-full min-h-[600px]">
-          <LiveTabs />
+        {/* Right Column - Tabbed Interface and Session Products */}
+        <div className="flex h-full flex-col space-y-4">
+          {/* Session Products Card */}
+          <Card
+            className={cn(
+              "w-full border",
+              theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
+            )}
+          >
+            <CardHeader className="px-3 py-2 sm:px-4 sm:py-3 md:pb-3">
+              <CardTitle
+                className={cn(
+                  "flex items-center justify-between gap-2 text-sm sm:text-base",
+                  theme === "dark" ? "text-white" : "text-gray-900",
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <Package className="h-5 w-5" />
+                  Session Products
+                </div>
+                <Button
+                  onClick={() => setShowItemSelector((prev) => !prev)}
+                  variant="outline"
+                  size="sm"
+                  className="flex items-center gap-1"
+                >
+                  <Plus className="h-3 w-3" />
+                  Add Items
+                </Button>
+              </CardTitle>
+              <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
+                {sessionProducts.length === 0
+                  ? "No products selected for this session"
+                  : `${sessionProducts.length} products selected`}
+              </p>
+            </CardHeader>
+            <CardContent className="p-2 sm:p-4">
+              {sessionProducts.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-8 text-center">
+                  <AlertCircle className="mb-2 h-8 w-8 text-yellow-500" />
+                  <p
+                    className={cn(
+                      "text-sm font-medium",
+                      theme === "dark" ? "text-slate-300" : "text-gray-700",
+                    )}
+                  >
+                    Add products to start a live session
+                  </p>
+                  <p
+                    className={cn(
+                      "mt-1 text-xs",
+                      theme === "dark" ? "text-slate-400" : "text-gray-500",
+                    )}
+                  >
+                    You need to add at least one product
+                  </p>
+                </div>
+              ) : (
+                <ScrollArea className="h-[200px] pr-4 md:h-[250px]">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
+                    {sessionProducts.map((productId) => {
+                      // Find the actual product from the items list
+                      const product = items?.find((item) => item.id === productId);
+                      const isLowStock =
+                        product?.quantity !== undefined && product.quantity < MIN_QUANTITY;
+
+                      return (
+                        <div
+                          key={productId}
+                          className={cn(
+                            "group relative rounded-lg border p-2 transition-all",
+                            theme === "dark"
+                              ? isLowStock
+                                ? "border-amber-700 bg-amber-900/20"
+                                : "border-slate-600 bg-slate-700/30"
+                              : isLowStock
+                                ? "border-amber-200 bg-amber-50"
+                                : "border-gray-200 bg-white/80",
+                          )}
+                        >
+                          <div className="flex justify-between">
+                            <div className="min-w-0 flex-1">
+                              <h4
+                                className={cn(
+                                  "truncate font-medium",
+                                  theme === "dark" ? "text-white" : "text-gray-900",
+                                )}
+                              >
+                                {product ? product.name : productId}
+                              </h4>
+                              {product && (
+                                <div className="mt-1 space-y-1 text-xs">
+                                  <div
+                                    className={cn(
+                                      "flex items-center gap-2",
+                                      theme === "dark" ? "text-slate-300" : "text-gray-600",
+                                    )}
+                                  >
+                                    <span>Price: ₱{product.sellingPrice.toFixed(2)}</span>
+                                    <span>•</span>
+                                    <span
+                                      className={cn(
+                                        "font-medium",
+                                        isLowStock
+                                          ? "text-amber-500"
+                                          : theme === "dark"
+                                            ? "text-green-400"
+                                            : "text-green-600",
+                                      )}
+                                    >
+                                      Qty: {product.quantity}
+                                    </span>
+                                  </div>
+                                  {product.category && (
+                                    <div
+                                      className={cn(
+                                        theme === "dark" ? "text-slate-400" : "text-gray-500",
+                                      )}
+                                    >
+                                      Category: {product.category}
+                                    </div>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => handleRemoveProduct(productId)}
+                              className="h-7 w-7 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
+                            >
+                              <Trash2 className="h-4 w-4 text-red-500" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </ScrollArea>
+              )}
+
+              {/* Item Selector (shown when Add Items is clicked) */}
+              {showItemSelector && (
+                <div className="mt-4 border-t pt-4">
+                  <h4
+                    className={cn(
+                      "mb-2 text-sm font-medium",
+                      theme === "dark" ? "text-white" : "text-gray-900",
+                    )}
+                  >
+                    Select Products
+                  </h4>
+                  <ScrollArea className="h-[200px] pr-4">
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {items
+                        ?.filter((item) => !sessionProducts.includes(item.id))
+                        .map((item) => (
+                          <div
+                            key={item.id}
+                            className={cn(
+                              "flex cursor-pointer items-center justify-between rounded-md border p-2 transition-colors hover:bg-gray-50",
+                              theme === "dark"
+                                ? "border-slate-600 hover:bg-slate-700/50"
+                                : "border-gray-200 hover:bg-gray-50",
+                            )}
+                            onClick={() => handleAddProduct(item.id)}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-medium">{item.name}</div>
+                              <div className="text-xs text-gray-500">
+                                ₱{item.sellingPrice.toFixed(2)} • Qty: {item.quantity}
+                              </div>
+                            </div>
+                            <Plus className="h-4 w-4 flex-shrink-0 text-blue-500" />
+                          </div>
+                        ))}
+                    </div>
+                  </ScrollArea>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Tabbed Interface */}
+          <div className="min-h-[400px] flex-1">
+            <LiveTabs />
+          </div>
         </div>
       </div>
     </div>
