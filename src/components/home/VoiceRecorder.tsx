@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
+import { useLiveSession } from "@/contexts/live-session-context";
 import { useTransactions } from "@/contexts/transaction-context";
 import { useChatService } from "@/hooks/useChatService";
 import { useSaveTransaction } from "@/hooks/useSaveTransaction";
@@ -20,6 +21,7 @@ import { saveSession } from "@/services/chat-session-service";
 import { getItemByName } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import { type VoiceCommandExpectedOutput, type VoiceCommandOutput } from "@/types/voice-command";
+import { type ItemInput } from "@/types/global";
 
 interface VoiceRecorderProps {
   disabled?: boolean;
@@ -56,6 +58,7 @@ function VoiceRecorder({ disabled = false }: VoiceRecorderProps) {
   // Get current inventory and transaction data for context
   const { items, isLoading: itemsLoading } = useItems();
   const { transactions, isLoading: transactionsLoading } = useTransactions();
+  const { sessionProducts } = useLiveSession();
 
   const saveTransaction = useSaveTransaction();
 
@@ -130,19 +133,66 @@ function VoiceRecorder({ disabled = false }: VoiceRecorderProps) {
 
     // if live mode on, no need for conversation, just process command
     if (isLive) {
-      const commandResult = await processVoiceCommand(transcribedText);
-      setVoiceResult({
-        ...commandResult,
-        items: await Promise.all(
+      try {
+        // Import the useTempTransactions store
+        const { useTempTransactions } = await import("@/stores/useTempTransactions");
+        const { addTransaction: addTempTransaction } = useTempTransactions.getState();
+
+        // Process the voice command
+        const commandResult = await processVoiceCommand(transcribedText);
+
+        // Filter items to only include those that exist in session products
+        const filteredItems = await Promise.all(
           commandResult.items.map(async (item) => {
             const foundItem = await getItemByName(item.name);
-            return {
-              ...item,
-              sellingPrice: foundItem ? foundItem.sellingPrice : item.sellingPrice,
-            };
+            // Only include items that are in the session products
+            if (foundItem && foundItem.id && sessionProducts.includes(foundItem.id)) {
+              return {
+                ...item,
+                id: foundItem.id,
+                sellingPrice: foundItem.sellingPrice,
+              };
+            }
+            return null;
           }),
-        ),
-      });
+        );
+
+        // Remove null items and set operation to "sell"
+        const validItems = filteredItems.filter(Boolean) as ItemInput[];
+
+        // If we have valid items, add to temporary transactions
+        if (validItems.length > 0) {
+          // Set the result for confirmation dialog
+          const validResult: VoiceCommandOutput = {
+            operation: "subtract", // Always use subtract for live selling
+            items: validItems,
+            transcribedText: transcribedText,
+          };
+
+          setVoiceResult(validResult);
+
+          // Add to temporary transactions store
+          validItems.forEach((item) => {
+            if (item) {
+              // Added null check
+              addTempTransaction({
+                productId: item.id || "",
+                productName: item.name,
+                quantity: item.quantity,
+                price: item.sellingPrice || 0,
+                operation: "subtract",
+                customerName: "Anonymous Customer",
+              });
+            }
+          });
+        } else {
+          // Show error if no valid items found
+          setVoiceError("Voice Error: No valid products found in selected session items");
+        }
+      } catch (error) {
+        console.error("Error processing voice command:", error);
+        setVoiceError(`Voice Error: ${error instanceof Error ? error.message : "Unknown error"}`);
+      }
       return;
     }
 

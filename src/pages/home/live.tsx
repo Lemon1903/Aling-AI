@@ -1,36 +1,106 @@
 import { useState } from "react";
 import { Package, AlertCircle, Plus, Trash2 } from "lucide-react";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
-import { BroadcastControlCard, LiveTabs } from "@/components/live";
+import {
+  BroadcastControlCard,
+  LiveTabs,
+  ViewerTracker,
+  LiveSessionDetails,
+} from "@/components/live";
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
+import { useLiveSession } from "@/contexts/live-session-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/contexts/theme-context";
 import { MIN_QUANTITY } from "@/lib/constants";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useTempTransactions } from "@/stores/useTempTransactions";
+
+// End Session Confirmation Dialog Component
+function EndSessionConfirmationDialog({
+  isOpen,
+  onClose,
+  onConfirm,
+  pendingTransactions,
+}: {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => Promise<void>;
+  pendingTransactions: number;
+}) {
+  return (
+    <AlertDialog open={isOpen}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>End Live Session?</AlertDialogTitle>
+          <AlertDialogDescription>
+            You have {pendingTransactions} pending transaction{pendingTransactions !== 1 ? "s" : ""}{" "}
+            that will be discarded. Are you sure you want to end this live session?
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={onClose}>Cancel</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm} className="bg-red-500 text-white hover:bg-red-600">
+            End Session
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
 
 function Live() {
   const { theme } = useTheme();
   const { items } = useItems();
   const { isLive, setIsLive } = useLiveMode();
+  const { startSession, endSession, isSessionActive } = useLiveSession();
+
   const [sessionStart, setSessionStart] = useState(false);
   const [sessionProducts, setSessionProducts] = useState<string[]>([]);
   const [showItemSelector, setShowItemSelector] = useState(false);
+  const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
+  const { transactions: tempTransactions, clearTransactions } = useTempTransactions();
 
   // Function to handle starting the live session
-  const handleStartSession = () => {
+  const handleStartSession = async () => {
     if (sessionProducts.length > 0) {
+      await startSession(sessionProducts);
       setSessionStart(true);
       setIsLive(true);
     }
   };
 
   // Function to handle ending the live session
-  const handleEndSession = () => {
+  const handleEndSession = async () => {
+    // Check if there are any pending transactions
+    if (tempTransactions.length > 0) {
+      // Show confirmation dialog
+      setShowEndSessionDialog(true);
+    } else {
+      // No pending transactions, end session immediately
+      await finalizeEndSession();
+    }
+  };
+
+  // Function to actually end the session
+  const finalizeEndSession = async () => {
+    await endSession();
     setSessionStart(false);
     setIsLive(false);
+    clearTransactions();
+    setShowEndSessionDialog(false);
   };
 
   // Function to add product to session
@@ -63,6 +133,13 @@ function Live() {
               disabled={sessionProducts.length === 0}
             />
           </div>
+          {/* Add Session Details and Viewer Tracker */}
+          {isSessionActive && (
+            <div className="w-full max-w-lg space-y-4">
+              <LiveSessionDetails />
+              <ViewerTracker />
+            </div>
+          )}
         </div>
 
         {/* Right Column - Tabbed Interface and Session Products */}
@@ -220,7 +297,7 @@ function Live() {
                   <ScrollArea className="h-[200px] pr-4">
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                       {items
-                        ?.filter((item) => !sessionProducts.includes(item.id))
+                        ?.filter((item) => item.id && !sessionProducts.includes(item.id))
                         .map((item) => (
                           <div
                             key={item.id}
@@ -230,7 +307,7 @@ function Live() {
                                 ? "border-slate-600 hover:bg-slate-700/50"
                                 : "border-gray-200 hover:bg-gray-50",
                             )}
-                            onClick={() => handleAddProduct(item.id)}
+                            onClick={() => item.id && handleAddProduct(item.id)}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="truncate font-medium">{item.name}</div>
@@ -254,6 +331,14 @@ function Live() {
           </div>
         </div>
       </div>
+
+      {/* End Session Confirmation Dialog */}
+      <EndSessionConfirmationDialog
+        isOpen={showEndSessionDialog}
+        onClose={() => setShowEndSessionDialog(false)}
+        onConfirm={finalizeEndSession}
+        pendingTransactions={tempTransactions.length}
+      />
     </div>
   );
 }
