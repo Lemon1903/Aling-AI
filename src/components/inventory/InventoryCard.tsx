@@ -87,7 +87,7 @@ export default function InventoryCard({ item }: { item: Item }) {
               <h3 className={cn("font-semibold text-gray-800 dark:text-white")}>{item.name}</h3>
             </div>
 
-            <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2 text-sm md:grid-cols-5">
               <div>
                 <p className="text-gray-600 dark:text-slate-400">Stock:</p>
                 <p className="font-semibold text-purple-800 dark:text-cyan-300">
@@ -99,8 +99,16 @@ export default function InventoryCard({ item }: { item: Item }) {
                 <p className="font-semibold text-purple-800 dark:text-cyan-300">6 pcs</p>
               </div>
               <div>
-                <p className="text-gray-600 dark:text-slate-400">Presyo:</p>
-                <p className="font-semibold text-purple-800 dark:text-cyan-300">₱{item.price}</p>
+                <p className="text-gray-600 dark:text-slate-400">Presyo ng pagbili:</p>
+                <p className="font-semibold text-purple-800 dark:text-cyan-300">
+                  ₱{item.buyingPrice}
+                </p>
+              </div>
+              <div>
+                <p className="text-gray-600 dark:text-slate-400">Presyo ng pagbenta:</p>
+                <p className="font-semibold text-purple-800 dark:text-cyan-300">
+                  ₱{item.sellingPrice}
+                </p>
               </div>
               <div>
                 <p className="text-gray-600 dark:text-slate-400">Status:</p>

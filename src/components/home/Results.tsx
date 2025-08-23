@@ -14,14 +14,15 @@ function Results({ results }: { results: ItemInput[] }) {
               <div className="flex items-center justify-between">
                 <h4 className="font-medium text-white">{item.name}</h4>
                 <span className="text-sm font-semibold text-green-400">
-                  ₱{getTotalPrice(item.quantity, item.price).toFixed(2)}
+                  ₱{getTotalPrice(item.quantity, item.sellingPrice).toFixed(2)}
                 </span>
               </div>
               <div className="mt-1 grid grid-cols-2 gap-2 text-xs text-gray-400">
                 <span>Brand: {item.brand || "N/A"}</span>
                 <span>Category: {item.category || "N/A"}</span>
                 <span>Quantity: {item.quantity}</span>
-                <span>Price: ₱{item.price.toFixed(2)}</span>
+                <span>Buying Price: ₱{item.buyingPrice.toFixed(2)}</span>
+                <span>Selling Price: ₱{item.sellingPrice.toFixed(2)}</span>
                 <span>Variant: {item.variant || "N/A"}</span>
                 <span>Size: {item.size || "N/A"}</span>
               </div>

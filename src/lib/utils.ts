@@ -25,7 +25,7 @@ export function getTotalPrice(quantity: number, price: number) {
 
 // Items functions
 export function getSubtotal(items: ItemInput[]) {
-  return items.reduce((total, item) => total + getTotalPrice(item.quantity, item.price), 0);
+  return items.reduce((total, item) => total + getTotalPrice(item.quantity, item.sellingPrice), 0);
 }
 
 export function getTotalItemsSold(items: ItemInput[]) {

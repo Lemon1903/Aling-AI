@@ -32,9 +32,7 @@ function ChatSessionDialog({ session }: { session: ChatSession }) {
           ) : (
             <QueryActivityCard query={session.messages[0].content} startedAt={session.startedAt} />
           )}
-          {session.type === "operation" && getTransaction() && (
-            <ChevronRight className="self-center stroke-gray-500 group-hover:stroke-gray-300" />
-          )}
+          <ChevronRight className="self-center stroke-gray-500 group-hover:stroke-gray-300" />
         </button>
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] max-w-3xl">

@@ -48,7 +48,18 @@ const buildInventoryContext = (items: Item[]): string => {
       } else if (item.quantity === 0) {
         status = " (OUT OF STOCK)";
       }
-      return `- ${item.name}: ${item.quantity} units @ ₱${item.price}${status}`;
+
+      // Build pricing information
+      const priceInfo = [];
+      if (item.buyingPrice) {
+        priceInfo.push(`₱${item.buyingPrice.toFixed(2)} buying`);
+      }
+      if (item.sellingPrice) {
+        priceInfo.push(`₱${item.sellingPrice.toFixed(2)} selling`);
+      }
+      const priceText = priceInfo.length > 0 ? ` @ ${priceInfo.join(", ")}` : "";
+
+      return `- ${item.name}: ${item.quantity} units${priceText}${status}`;
     })
     .join("\n");
   contextPrompt += inventorySummary;

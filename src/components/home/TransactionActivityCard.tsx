@@ -55,16 +55,11 @@ function TransactionActivityCard({ transaction }: TransactionActivityCardProps) 
         <p className="mb-0.5 truncate text-xs font-medium text-gray-900 sm:mb-1 sm:text-sm dark:text-white">
           {transaction.items.map((item, itemIndex) => (
             <span key={itemIndex}>
-              {item.quantity}x {item.name} - ₱{(item.price * item.quantity).toFixed(2)}
+              {item.quantity}x {item.name} - ₱{(item.sellingPrice * item.quantity).toFixed(2)}
               {itemIndex < transaction.items.length - 1 ? ", " : ""}
             </span>
           ))}
         </p>
-
-        {/* Transcribed Text */}
-        {/* <p className="mb-0.5 line-clamp-1 text-xs text-gray-500 sm:mb-1 dark:text-gray-400">
-          "{transaction.transcribedText || "No transcription available"}"
-        </p> */}
 
         {/* Timestamp */}
         <p className="text-xs text-gray-400 dark:text-gray-500">

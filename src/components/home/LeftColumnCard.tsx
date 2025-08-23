@@ -58,7 +58,7 @@ function LeftColumnCard() {
               Kabuuang Kita
             </p>
             <p className="text-lg font-bold sm:text-xl md:text-4xl">
-              {todaysSalesAmount ? "₱" + todaysSalesAmount.toFixed(2) : "--"}
+              {todaysSalesAmount ? "₱" + todaysSalesAmount.toFixed(2) : "0.00"}
             </p>
           </div>
 

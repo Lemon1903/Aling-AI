@@ -34,14 +34,20 @@ interface EditItemDialogProps {
 
 const editSchema = z.object({
   name: z.string().min(2).max(100),
-  quantity: z.number().min(0),
-  price: z.number().min(0),
+  quantity: z.coerce.number().min(0),
+  buyingPrice: z.coerce.number().min(0),
+  sellingPrice: z.coerce.number().min(0),
 });
 
 export default function EditItemDialog({ item, children }: EditItemDialogProps) {
   const form = useForm({
     resolver: zodResolver(editSchema),
-    defaultValues: item,
+    defaultValues: {
+      name: item.name,
+      quantity: item.quantity,
+      buyingPrice: item.buyingPrice,
+      sellingPrice: item.sellingPrice,
+    },
   });
 
   async function handleSubmit(values: z.infer<typeof editSchema>) {
@@ -50,7 +56,8 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
       await updateDoc(itemRef, {
         name: values.name,
         quantity: values.quantity,
-        price: values.price,
+        buyingPrice: values.buyingPrice,
+        sellingPrice: values.sellingPrice,
       });
     } catch (error) {
       console.error("Error updating item:", error);
@@ -86,7 +93,13 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
                 <FormItem>
                   <FormLabel>Dami</FormLabel>
                   <FormControl>
-                    <Input type="number" placeholder="Dami" {...field} />
+                    <Input
+                      type="number"
+                      placeholder="Dami"
+                      {...field}
+                      value={field.value?.toString() ?? ""}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -94,12 +107,39 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
             />
             <FormField
               control={form.control}
-              name="price"
+              name="buyingPrice"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Presyo</FormLabel>
+                  <FormLabel>Presyo ng pagbili</FormLabel>
                   <FormControl>
-                    <Input type="number" step="0.01" placeholder="Presyo" {...field} />
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="Presyo"
+                      {...field}
+                      value={field.value?.toString() ?? ""}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="sellingPrice"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Presyo ng pagbenta</FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      step="0.01"
+                      placeholder="Presyo"
+                      {...field}
+                      value={field.value?.toString() ?? ""}
+                      onChange={(e) => field.onChange(e.target.value)}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

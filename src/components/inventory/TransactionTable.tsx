@@ -86,8 +86,8 @@ export default function TransactionTable() {
           bValue = b.name.toLowerCase();
           break;
         case "price":
-          aValue = a.price;
-          bValue = b.price;
+          aValue = a.sellingPrice;
+          bValue = b.sellingPrice;
           break;
         case "quantity":
           aValue = a.quantity;
@@ -148,7 +148,8 @@ export default function TransactionTable() {
                     <TableHead>Brand</TableHead>
                     <TableHead>Category</TableHead>
                     <TableHead>Name</TableHead>
-                    <TableHead>Price</TableHead>
+                    <TableHead>Buying Price</TableHead>
+                    <TableHead>Selling Price</TableHead>
                     <TableHead>Quantity</TableHead>
                     <TableHead>Variant</TableHead>
                     <TableHead>Total</TableHead>
@@ -165,8 +166,11 @@ export default function TransactionTable() {
                       <TableCell>{transaction.brand ?? "--"}</TableCell>
                       <TableCell>{transaction.category ?? "--"}</TableCell>
                       <TableCell>{transaction.name}</TableCell>
+                      <TableCell className="text-yellow-600 dark:text-yellow-400">
+                        ₱{transaction.buyingPrice}
+                      </TableCell>
                       <TableCell className="text-green-600 dark:text-green-400">
-                        ₱{transaction.price}
+                        ₱{transaction.sellingPrice}
                       </TableCell>
                       <TableCell className="text-blue-600 dark:text-blue-400">
                         {transaction.quantity}

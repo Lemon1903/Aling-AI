@@ -7,15 +7,30 @@ import type { VoiceCommandExpectedOutput } from "@/types/voice-command";
 
 function ChatSessionMessage({ message }: { message: TChatSessionMessage }) {
   function formatMessageContent(content: string) {
-    if (content.includes(CONFIRMATION_KEYWORD)) {
-      const jsonContent = extractJsonObject<VoiceCommandExpectedOutput>(content);
+    // Remove ```json``` code blocks first
+    let cleanedContent = content.replace(/```json\n?/g, "").replace(/\n?```/g, "");
+
+    if (cleanedContent.includes(CONFIRMATION_KEYWORD)) {
+      const jsonContent = extractJsonObject<VoiceCommandExpectedOutput>(cleanedContent);
       if (jsonContent) {
         // Convert JSON to natural language description
         const operationText = jsonContent.operation === "add" ? "Restocking" : "Selling";
         const itemsText = jsonContent.items
           .map((item) => {
             const parts = [`${item.quantity} ${item.name}`];
-            if (item.price) parts.push(`at ₱${item.price.toFixed(2)} each`);
+
+            // Add pricing information for both buying and selling prices
+            const prices = [];
+            if (item.buyingPrice) {
+              prices.push(`₱${item.buyingPrice.toFixed(2)} buying`);
+            }
+            if (item.sellingPrice) {
+              prices.push(`₱${item.sellingPrice.toFixed(2)} selling`);
+            }
+            if (prices.length > 0) {
+              parts.push(`(${prices.join(", ")})`);
+            }
+
             if (item.brand) parts.push(`(${item.brand})`);
             if (item.variant) parts.push(`- ${item.variant}`);
             if (item.size) parts.push(`Size: ${item.size}`);
@@ -26,15 +41,15 @@ function ChatSessionMessage({ message }: { message: TChatSessionMessage }) {
         const readableFormat = `${operationText} ${itemsText}`;
 
         // Replace the original JSON in the content with the readable version
-        const match = content.match(JSON_REGEX);
+        const match = cleanedContent.match(JSON_REGEX);
 
         if (match) {
           const originalJson = match[0];
-          return content.replace(originalJson, readableFormat);
+          return cleanedContent.replace(originalJson, readableFormat);
         }
       }
     }
-    return content;
+    return cleanedContent;
   }
 
   return (
@@ -58,6 +73,7 @@ function ChatSessionMessage({ message }: { message: TChatSessionMessage }) {
         )}
       >
         <p className="text-sm whitespace-pre-wrap">{formatMessageContent(message.content)}</p>
+        {/* <p className="text-sm whitespace-pre-wrap">{message.content}</p> */}
         <p
           className={cn(
             "mt-1 text-xs",

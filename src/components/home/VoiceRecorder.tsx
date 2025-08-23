@@ -134,7 +134,7 @@ function VoiceRecorder() {
             const foundItem = await getItemByName(item.name);
             return {
               ...item,
-              price: foundItem ? foundItem.price : item.price,
+              sellingPrice: foundItem ? foundItem.sellingPrice : item.sellingPrice,
             };
           }),
         ),

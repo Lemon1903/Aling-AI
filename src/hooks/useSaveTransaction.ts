@@ -44,7 +44,7 @@ export function useSaveTransaction() {
       const transactionItems: TransactionItem[] = rest.items.map((item, index) => ({
         ...item,
         id: itemIds[index],
-        totalPrice: getTotalPrice(item.quantity, item.price),
+        totalPrice: getTotalPrice(item.quantity, item.sellingPrice),
       }));
 
       const transaction: TransactionInput = {

@@ -64,8 +64,8 @@ function InventoryList() {
           bValue = b.quantity;
           break;
         case "price":
-          aValue = a.price;
-          bValue = b.price;
+          aValue = a.sellingPrice;
+          bValue = b.sellingPrice;
           break;
         default:
           return 0;
@@ -126,9 +126,7 @@ function InventoryList() {
             </CardContent>
           </Card>
         ) : (
-          filteredItems.map((item) => (
-            <InventoryCard key={item.id} item={item} />
-          ))
+          filteredItems.map((item) => <InventoryCard key={item.id} item={item} />)
         )}
       </div>
     </div>
