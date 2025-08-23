@@ -1,11 +1,11 @@
 import { Clock } from "lucide-react";
 
-import ActivityCard from "@/components/home/ActivityCard";
+import ChatSessionDialog from "@/components/home/ChatSessionDialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useTransactions } from "@/contexts/transaction-context";
+import { useChatSession } from "@/contexts/chat-session-context";
 
 function RightColumnCard() {
-  const { transactions, isLoading, error } = useTransactions();
+  const { chatSessions, isLoading, error } = useChatSession();
 
   return (
     <Card className="flex w-full flex-col lg:h-[400px]">
@@ -24,14 +24,14 @@ function RightColumnCard() {
           <div className="flex flex-1 items-center justify-center py-4 text-center text-xs text-red-500 sm:py-6 sm:text-sm md:py-8 dark:text-red-400">
             {error.message}
           </div>
-        ) : transactions?.length === 0 ? (
+        ) : chatSessions?.length === 0 ? (
           <div className="flex flex-1 items-center justify-center py-4 text-center text-xs text-gray-500 sm:py-6 sm:text-sm md:py-8 dark:text-slate-400">
             Walang kamakailang aktibidad
           </div>
         ) : (
           <div className="custom-scrollbar max-h-40 flex-1 space-y-1 overflow-y-auto pr-1 sm:max-h-48 sm:space-y-1.5 md:max-h-none md:space-y-3">
-            {transactions?.map((transaction, index) => (
-              <ActivityCard key={index} transaction={transaction} />
+            {chatSessions?.map((session, index) => (
+              <ChatSessionDialog key={index} session={session} />
             ))}
           </div>
         )}

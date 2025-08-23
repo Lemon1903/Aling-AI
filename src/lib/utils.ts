@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
-import { MIN_QUANTITY } from "@/lib/constants";
+import { JSON_REGEX, MIN_QUANTITY } from "@/lib/constants";
 import type { Item, ItemInput, Transaction } from "@/types/global";
 
 export function cn(...inputs: ClassValue[]) {
@@ -10,7 +10,7 @@ export function cn(...inputs: ClassValue[]) {
 
 export function extractJsonObject<T>(text: string): T | null {
   try {
-    const match = text.match(/\{[\s\S]*\}/);
+    const match = text.match(JSON_REGEX);
     if (!match) return null;
     return JSON.parse(match[0]);
   } catch (err) {

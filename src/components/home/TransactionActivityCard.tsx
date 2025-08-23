@@ -3,11 +3,11 @@ import { cn } from "@/lib/utils";
 import type { Transaction } from "@/types/global";
 import { Package, ShoppingCart } from "lucide-react";
 
-interface ActivityCardProps {
-  transaction: Transaction;
+interface TransactionActivityCardProps {
+  transaction?: Transaction;
 }
 
-function ActivityCard({ transaction }: ActivityCardProps) {
+function TransactionActivityCard({ transaction }: TransactionActivityCardProps) {
   // Format timestamp
   const formatDate = (date: Date) => {
     return date.toLocaleTimeString("en-US", {
@@ -17,8 +17,10 @@ function ActivityCard({ transaction }: ActivityCardProps) {
     });
   };
 
+  if (!transaction) return null;
+
   return (
-    <div className="flex w-full items-start gap-1.5 rounded-lg p-1.5 transition-colors duration-200 hover:bg-gray-50 sm:gap-2 sm:p-2 md:gap-2.5 md:p-2.5 dark:hover:bg-slate-800/50">
+    <>
       {/* Circular Icon */}
       <div
         className={cn(
@@ -60,17 +62,17 @@ function ActivityCard({ transaction }: ActivityCardProps) {
         </p>
 
         {/* Transcribed Text */}
-        <p className="mb-0.5 line-clamp-1 text-xs text-gray-500 sm:mb-1 dark:text-gray-400">
+        {/* <p className="mb-0.5 line-clamp-1 text-xs text-gray-500 sm:mb-1 dark:text-gray-400">
           "{transaction.transcribedText || "No transcription available"}"
-        </p>
+        </p> */}
 
         {/* Timestamp */}
         <p className="text-xs text-gray-400 dark:text-gray-500">
           {formatDate(transaction.createdAt)}
         </p>
       </div>
-    </div>
+    </>
   );
 }
 
-export default ActivityCard;
+export default TransactionActivityCard;

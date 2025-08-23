@@ -12,7 +12,10 @@ export const chatSessionConverter: FirestoreDataConverter<ChatSession> = {
       id: snapshot.id,
       type: data.type,
       isActive: data.isActive,
-      messages: data.messages,
+      messages: data.messages.map((message: any) => ({
+        ...message,
+        timestamp: message.timestamp.toDate(),
+      })),
       startedAt: data.startedAt.toDate(),
       endedAt: data.endedAt ? data.endedAt.toDate() : null,
     };
