@@ -1,8 +1,20 @@
-import { XCircle } from "lucide-react";
+import { MessageCircle, XCircle } from "lucide-react";
 import { useState } from "react";
 
+import ChatSessionDialog from "@/components/home/ChatSessionDialog";
 import RecorderMic from "@/components/home/RecorderMic";
 import VoiceError from "@/components/home/VoiceError";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useItems } from "@/contexts/items-context";
@@ -39,6 +51,7 @@ function VoiceRecorder() {
     startSession,
     sendMessage,
     endSession,
+    resetSession,
   } = useChatService();
 
   const {
@@ -78,7 +91,6 @@ function VoiceRecorder() {
     if (!isLive) {
       // Start session asynchronously (don't await)
       const sessionPromiseRef = startSession({
-        sessionKey: "voice-command",
         systemPrompt: SYSTEM_PROMPT,
         contextData: { items, transactions },
         onSessionStart: (session) => {
@@ -156,7 +168,6 @@ function VoiceRecorder() {
           setTimeout(() => reject(new Error("Session creation timeout")), 15000),
         );
         await Promise.race([sessionPromise, timeoutPromise]);
-        console.log("Session is now ready!");
       } catch (error) {
         console.error("Session creation failed:", error);
         let errorMessage = "Failed to create voice session. Please try again.";
@@ -188,7 +199,7 @@ function VoiceRecorder() {
   };
 
   const handleAIResponse = (response: string) => {
-    if (response.includes(CONFIRMATION_KEYWORD)) {
+    if (response.toLowerCase().includes(CONFIRMATION_KEYWORD)) {
       return extractJsonObject<VoiceCommandExpectedOutput>(response);
     }
     return null;
@@ -213,7 +224,15 @@ function VoiceRecorder() {
 
   return (
     <div className="relative flex w-full flex-col items-center justify-center">
-      <div className="relative flex w-full flex-col items-center gap-y-2 sm:gap-y-3 md:gap-y-6">
+      <div className="flex w-full flex-col items-center gap-y-2 sm:gap-y-3 md:gap-y-6">
+        {currentSession && currentSession.messages.length > 0 && (
+          <ChatSessionDialog session={currentSession}>
+            <button className="absolute -top-20 right-0 grid size-10 cursor-pointer place-items-center rounded-full bg-blue-500">
+              <MessageCircle className="size-4" />
+            </button>
+          </ChatSessionDialog>
+        )}
+
         <RecorderMic
           isRecording={isRecording}
           isProcessing={isProcessing}
@@ -278,11 +297,33 @@ function VoiceRecorder() {
         </div>
 
         {/* End Session button */}
-        {hasActiveSession && !isProcessing && !isAISpeaking && !isRecording && (
-          <Button variant="destructive" onClick={() => endSession()}>
-            End Session
-          </Button>
-        )}
+        {hasActiveSession &&
+          !isProcessing &&
+          !isAISpeaking &&
+          !isRecording &&
+          currentSession &&
+          currentSession.messages.length > 0 && (
+            <div className="flex gap-4">
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button variant="destructive">Reset Session</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Are you sure you want to end this session?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      All unsaved progress will be lost.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>Cancel</AlertDialogCancel>
+                    <AlertDialogAction onClick={resetSession}>Continue</AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+              <Button onClick={() => endSession()}>Save Session</Button>
+            </div>
+          )}
 
         {/* Error Messages */}
         {errorMessage && <VoiceError errorMessage={errorMessage} />}
@@ -291,7 +332,6 @@ function VoiceRecorder() {
         {voiceResult && (
           <VoiceCommandResult
             result={voiceResult}
-            // isPending={saveTransaction.isPending}
             onClose={() => handleCancel()}
             onConfirm={() => handleConfirm(voiceResult)}
           />

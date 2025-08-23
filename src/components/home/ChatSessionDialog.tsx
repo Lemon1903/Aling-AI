@@ -1,8 +1,6 @@
-import { ChevronRight, MessageCircle } from "lucide-react";
+import { MessageCircle } from "lucide-react";
 
 import ChatSessionMessage from "@/components/home/ChatSessionMessage";
-import QueryActivityCard from "@/components/home/QueryActivityCard";
-import TransactionActivityCard from "@/components/home/TransactionActivityCard";
 import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
@@ -13,28 +11,17 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useTransactions } from "@/contexts/transaction-context";
 import type { ChatSession } from "@/types/global";
 
-function ChatSessionDialog({ session }: { session: ChatSession }) {
-  const { transactions } = useTransactions();
+interface ChatSessionDialogProps {
+  session: ChatSession;
+  children: React.ReactNode;
+}
 
-  function getTransaction() {
-    return transactions?.find((tx) => tx.id === session.id);
-  }
-
+function ChatSessionDialog({ session, children }: ChatSessionDialogProps) {
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <button className="group flex w-full items-start gap-1.5 rounded-lg p-1.5 text-start transition-colors duration-200 hover:bg-gray-100 sm:gap-2 sm:p-2 md:gap-2.5 md:p-2.5 dark:hover:bg-slate-800/50">
-          {session.type === "operation" ? (
-            <TransactionActivityCard transaction={getTransaction()} />
-          ) : (
-            <QueryActivityCard query={session.messages[0].content} startedAt={session.startedAt} />
-          )}
-          <ChevronRight className="self-center stroke-gray-500 group-hover:stroke-gray-300" />
-        </button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-h-[80vh] max-w-3xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
