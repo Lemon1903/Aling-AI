@@ -5,6 +5,7 @@ import useSpeechToText from "@/hooks/useSpeechToText";
 import { useTextToSpeech } from "@/hooks/useTextToSpeech";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { type SpeechVoices } from "@/services/text-to-speech-api";
+import type { ChatSessionType } from "@/types/global";
 import { type VoiceCommandOutput } from "@/types/voice-command";
 
 interface ConversationAIState {
@@ -36,7 +37,7 @@ interface ConversationAIActions {
 
   // Session actions
   startVoiceSession: (config: ChatServiceConfig) => Promise<string>;
-  endVoiceSession: (type?: "query" | "operation") => void;
+  endVoiceSession: (type?: ChatSessionType) => void;
   resetVoiceSession: () => void;
 
   // AI Speech actions
@@ -96,7 +97,7 @@ export function ConversationAIProvider({ children }: ConversationAIProviderProps
   );
 
   const endVoiceSession = useCallback(
-    (type: "query" | "operation" = "query") => {
+    (type: ChatSessionType = "query") => {
       chatService.endSession(type);
       setSessionPromise(null);
     },
