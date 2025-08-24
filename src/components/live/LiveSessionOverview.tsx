@@ -94,7 +94,7 @@ export function LiveSessionOverview() {
   const calculateTotalProfit = useCallback(() => {
     const sessionProfit = currentSession?.profit || 0;
     const tempProfit = tempTransactions.reduce((total, tx) => {
-      return total + (tx.price * tx.quantity);
+      return total + tx.price * tx.quantity;
     }, 0);
     return sessionProfit + tempProfit;
   }, [currentSession?.profit, tempTransactions]);
@@ -110,12 +110,12 @@ export function LiveSessionOverview() {
   const adjustViewerCount = async (adjustment: number) => {
     const newCount = Math.max(0, viewerCount + adjustment);
     setViewerCount(newCount);
-    
+
     try {
       await updateViewers(newCount);
       toast({
         title: "Viewer Count Updated",
-        description: `Viewers ${adjustment > 0 ? 'increased' : 'decreased'} by ${Math.abs(adjustment)} to ${newCount}`,
+        description: `Viewers ${adjustment > 0 ? "increased" : "decreased"} by ${Math.abs(adjustment)} to ${newCount}`,
         duration: 2000,
       });
     } catch (error) {
