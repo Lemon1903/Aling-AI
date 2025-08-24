@@ -36,6 +36,7 @@ import { useTempTransactions } from "@/stores/useTempTransactions";
 // Utility imports
 import LiveVoiceRecorder from "@/components/home/LiveVoiceRecorder";
 import { ensureValidDate } from "@/lib/date-utils";
+import type { TransactionItem } from "@/types/global";
 
 /**
  * Live Component
@@ -150,7 +151,7 @@ function Live() {
           }
 
           // Create transaction item with correct buying price from inventory
-          const transactionItem = {
+          const transactionItem: TransactionItem = {
             id: transaction.productId,
             name: transaction.productName,
             quantity: transaction.quantity,
@@ -160,8 +161,8 @@ function Live() {
           };
 
           // Create transaction with current date to ensure it's never null
+          const transactionId = nanoid();
           const newTransaction = {
-            id: nanoid(),
             operation: "subtract" as const,
             items: [transactionItem],
             subTotal: transaction.price * transaction.quantity,
@@ -174,11 +175,11 @@ function Live() {
           await updateItem(transaction.productId, { quantity: newQuantity });
 
           // Add to transaction history
-          await addTransaction(newTransaction);
+          await addTransaction(newTransaction, transactionId);
 
           // Link transaction to live session - check that session and ID exist
           if (currentSession && currentSession.id) {
-            await addTransactionToSession(currentSession.id, newTransaction.id);
+            await addTransactionToSession(currentSession.id, transactionId);
           }
         }
       }
