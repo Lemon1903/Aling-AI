@@ -309,13 +309,6 @@ function Live() {
             RIGHT COLUMN - Session Overview & Tabs
             ========================================== */}
         <div className="flex h-full flex-col space-y-4">
-          {/* Session Overview - Only visible during active session */}
-          {isSessionActive && (
-            <div className="w-full">
-              <LiveSessionOverview />
-            </div>
-          )}
-
           {/* Tabbed Interface for Session Management */}
           <LiveSessionTabs
             activeTab={activeTab}
