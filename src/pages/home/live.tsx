@@ -1,13 +1,13 @@
 import { useState } from "react";
-import { Package, AlertCircle, Plus, Trash2 } from "lucide-react";
+import { Package, AlertCircle, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { nanoid } from "nanoid";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { VoiceProductMatcher } from "@/components/live/VoiceProductMatcher";
 import {
   BroadcastControlCard,
-  LiveTabs,
   ViewerTracker,
   LiveSessionDetails,
+  TemporaryTransactions,
 } from "@/components/live";
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
@@ -15,6 +15,7 @@ import { useLiveSession } from "@/hooks/useLiveSession";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
 import { useTheme } from "@/contexts/theme-context";
 import { MIN_QUANTITY } from "@/lib/constants";
@@ -30,6 +31,208 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useTempTransactions } from "@/stores/useTempTransactions";
+
+// Session Products Component
+function SessionProductsList({
+  sessionProducts,
+  items,
+  theme,
+  showItemSelector,
+  setShowItemSelector,
+  handleAddProduct,
+  handleRemoveProduct,
+}: {
+  sessionProducts: string[];
+  items: { id?: string; name: string; sellingPrice: number; quantity: number; category?: string }[];
+  theme: string;
+  showItemSelector: boolean;
+  setShowItemSelector: (show: boolean) => void;
+  handleAddProduct: (id: string) => void;
+  handleRemoveProduct: (id: string) => void;
+}) {
+  return (
+    <div className="flex h-full flex-col">
+      <Card
+        className={cn(
+          "w-full flex-1 border",
+          theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
+        )}
+      >
+        <CardHeader className="px-3 py-2 sm:px-4 sm:py-3 md:pb-3">
+          <CardTitle
+            className={cn(
+              "flex items-center justify-between gap-2 text-sm sm:text-base",
+              theme === "dark" ? "text-white" : "text-gray-900",
+            )}
+          >
+            <div className="flex items-center gap-2">
+              <Package className="h-5 w-5" />
+              Session Products
+            </div>
+            <Button
+              onClick={() => setShowItemSelector(!showItemSelector)}
+              variant="outline"
+              size="sm"
+              className="flex items-center gap-1"
+            >
+              <Plus className="h-3 w-3" />
+              Add Items
+            </Button>
+          </CardTitle>
+          <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
+            {sessionProducts.length === 0
+              ? "No products selected for this session"
+              : `${sessionProducts.length} products selected`}
+          </p>
+        </CardHeader>
+        <CardContent className="flex-1 p-2 sm:p-4">
+          {sessionProducts.length === 0 ? (
+            <div className="flex flex-col items-center justify-center p-8 text-center">
+              <AlertCircle className="mb-2 h-8 w-8 text-yellow-500" />
+              <p
+                className={cn(
+                  "text-sm font-medium",
+                  theme === "dark" ? "text-slate-300" : "text-gray-700",
+                )}
+              >
+                Add products to start a live session
+              </p>
+              <p
+                className={cn(
+                  "mt-1 text-xs",
+                  theme === "dark" ? "text-slate-400" : "text-gray-500",
+                )}
+              >
+                You need to add at least one product
+              </p>
+            </div>
+          ) : (
+            <ScrollArea className="h-[300px] pr-4 md:h-[400px]">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
+                {sessionProducts.map((productId) => {
+                  const product = items?.find((item) => item.id === productId);
+                  const isLowStock =
+                    product?.quantity !== undefined && product.quantity < MIN_QUANTITY;
+
+                  return (
+                    <div
+                      key={productId}
+                      className={cn(
+                        "group relative rounded-lg border p-2 transition-all",
+                        theme === "dark"
+                          ? isLowStock
+                            ? "border-amber-700 bg-amber-900/20"
+                            : "border-slate-600 bg-slate-700/30"
+                          : isLowStock
+                            ? "border-amber-200 bg-amber-50"
+                            : "border-gray-200 bg-white/80",
+                      )}
+                    >
+                      <div className="flex justify-between">
+                        <div className="min-w-0 flex-1">
+                          <h4
+                            className={cn(
+                              "truncate font-medium",
+                              theme === "dark" ? "text-white" : "text-gray-900",
+                            )}
+                          >
+                            {product ? product.name : productId}
+                          </h4>
+                          {product && (
+                            <div className="mt-1 space-y-1 text-xs">
+                              <div
+                                className={cn(
+                                  "flex items-center gap-2",
+                                  theme === "dark" ? "text-slate-300" : "text-gray-600",
+                                )}
+                              >
+                                <span>Price: ₱{product.sellingPrice.toFixed(2)}</span>
+                                <span>•</span>
+                                <span
+                                  className={cn(
+                                    "font-medium",
+                                    isLowStock
+                                      ? "text-amber-500"
+                                      : theme === "dark"
+                                        ? "text-green-400"
+                                        : "text-green-600",
+                                  )}
+                                >
+                                  Qty: {product.quantity}
+                                </span>
+                              </div>
+                              {product.category && (
+                                <div
+                                  className={cn(
+                                    theme === "dark" ? "text-slate-400" : "text-gray-500",
+                                  )}
+                                >
+                                  Category: {product.category}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => handleRemoveProduct(productId)}
+                          className="h-7 w-7 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
+                        >
+                          <Trash2 className="h-4 w-4 text-red-500" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </ScrollArea>
+          )}
+
+          {/* Item Selector */}
+          {showItemSelector && (
+            <div className="mt-4 border-t pt-4">
+              <h4
+                className={cn(
+                  "mb-2 text-sm font-medium",
+                  theme === "dark" ? "text-white" : "text-gray-900",
+                )}
+              >
+                Select Products
+              </h4>
+              <ScrollArea className="h-[200px] pr-4">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {items
+                    ?.filter((item) => item.id && !sessionProducts.includes(item.id))
+                    .map((item) => (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          "flex cursor-pointer items-center justify-between rounded-md border p-2 transition-colors hover:bg-gray-50",
+                          theme === "dark"
+                            ? "border-slate-600 hover:bg-slate-700/50"
+                            : "border-gray-200 hover:bg-gray-50",
+                        )}
+                        onClick={() => item.id && handleAddProduct(item.id)}
+                      >
+                        <div className="min-w-0 flex-1">
+                          <div className="truncate font-medium">{item.name}</div>
+                          <div className="text-xs text-gray-500">
+                            ₱{item.sellingPrice.toFixed(2)} • Qty: {item.quantity}
+                          </div>
+                        </div>
+                        <Plus className="h-4 w-4 flex-shrink-0 text-blue-500" />
+                      </div>
+                    ))}
+                </div>
+              </ScrollArea>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
 
 // End Session Confirmation Dialog Component
 function EndSessionConfirmationDialog({
@@ -296,21 +499,6 @@ function Live() {
             {sessionStart && isSessionActive ? (
               <div className="flex w-full flex-col gap-6">
                 <VoiceRecorder disabled={!sessionStart || !isLive} />
-
-                {/* Add our enhanced voice product matcher as a fallback
-                <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50 p-4 dark:border-blue-800/30 dark:bg-blue-900/20">
-                  <h3 className="mb-2 text-center text-sm font-medium text-blue-800 dark:text-blue-300">
-                    Voice Recognition Fallback
-                  </h3>
-                  <p className="mb-3 text-center text-xs text-blue-600 dark:text-blue-400">
-                    If the standard voice recognition isn't finding your products, try this enhanced
-                    matcher.
-                  </p>
-
-                  <div className="flex justify-center">
-                    <VoiceProductMatcher disabled={!sessionStart || !isLive} />
-                  </div>
-                </div> */}
               </div>
             ) : (
               <VoiceRecorder disabled={!sessionStart || !isLive} />
@@ -325,200 +513,57 @@ function Live() {
             />
           </div>
           {/* Add Session Details and Viewer Tracker */}
+        </div>
+
+        {/* Right Column - Tabbed Interface */}
+        <div className="flex h-full flex-col space-y-4">
           {isSessionActive && (
-            <div className="w-full max-w-lg space-y-4">
+            <div className="w-full space-y-4">
               <LiveSessionDetails />
               <ViewerTracker />
             </div>
           )}
-        </div>
-
-        {/* Right Column - Tabbed Interface and Session Products */}
-        <div className="flex h-full flex-col space-y-4">
-          {/* Session Products Card */}
-          <Card
-            className={cn(
-              "w-full border",
-              theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
-            )}
-          >
-            <CardHeader className="px-3 py-2 sm:px-4 sm:py-3 md:pb-3">
-              <CardTitle
-                className={cn(
-                  "flex items-center justify-between gap-2 text-sm sm:text-base",
-                  theme === "dark" ? "text-white" : "text-gray-900",
-                )}
-              >
-                <div className="flex items-center gap-2">
-                  <Package className="h-5 w-5" />
-                  Session Products
-                </div>
-                <Button
-                  onClick={() => setShowItemSelector((prev) => !prev)}
-                  variant="outline"
-                  size="sm"
-                  className="flex items-center gap-1"
-                >
-                  <Plus className="h-3 w-3" />
-                  Add Items
-                </Button>
-              </CardTitle>
-              <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-                {sessionProducts.length === 0
-                  ? "No products selected for this session"
-                  : `${sessionProducts.length} products selected`}
-              </p>
-            </CardHeader>
-            <CardContent className="p-2 sm:p-4">
-              {sessionProducts.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-8 text-center">
-                  <AlertCircle className="mb-2 h-8 w-8 text-yellow-500" />
-                  <p
-                    className={cn(
-                      "text-sm font-medium",
-                      theme === "dark" ? "text-slate-300" : "text-gray-700",
-                    )}
-                  >
-                    Add products to start a live session
-                  </p>
-                  <p
-                    className={cn(
-                      "mt-1 text-xs",
-                      theme === "dark" ? "text-slate-400" : "text-gray-500",
-                    )}
-                  >
-                    You need to add at least one product
-                  </p>
-                </div>
-              ) : (
-                <ScrollArea className="h-[200px] pr-4 md:h-[250px]">
-                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
-                    {sessionProducts.map((productId) => {
-                      // Find the actual product from the items list
-                      const product = items?.find((item) => item.id === productId);
-                      const isLowStock =
-                        product?.quantity !== undefined && product.quantity < MIN_QUANTITY;
-
-                      return (
-                        <div
-                          key={productId}
-                          className={cn(
-                            "group relative rounded-lg border p-2 transition-all",
-                            theme === "dark"
-                              ? isLowStock
-                                ? "border-amber-700 bg-amber-900/20"
-                                : "border-slate-600 bg-slate-700/30"
-                              : isLowStock
-                                ? "border-amber-200 bg-amber-50"
-                                : "border-gray-200 bg-white/80",
-                          )}
-                        >
-                          <div className="flex justify-between">
-                            <div className="min-w-0 flex-1">
-                              <h4
-                                className={cn(
-                                  "truncate font-medium",
-                                  theme === "dark" ? "text-white" : "text-gray-900",
-                                )}
-                              >
-                                {product ? product.name : productId}
-                              </h4>
-                              {product && (
-                                <div className="mt-1 space-y-1 text-xs">
-                                  <div
-                                    className={cn(
-                                      "flex items-center gap-2",
-                                      theme === "dark" ? "text-slate-300" : "text-gray-600",
-                                    )}
-                                  >
-                                    <span>Price: ₱{product.sellingPrice.toFixed(2)}</span>
-                                    <span>•</span>
-                                    <span
-                                      className={cn(
-                                        "font-medium",
-                                        isLowStock
-                                          ? "text-amber-500"
-                                          : theme === "dark"
-                                            ? "text-green-400"
-                                            : "text-green-600",
-                                      )}
-                                    >
-                                      Qty: {product.quantity}
-                                    </span>
-                                  </div>
-                                  {product.category && (
-                                    <div
-                                      className={cn(
-                                        theme === "dark" ? "text-slate-400" : "text-gray-500",
-                                      )}
-                                    >
-                                      Category: {product.category}
-                                    </div>
-                                  )}
-                                </div>
-                              )}
-                            </div>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleRemoveProduct(productId)}
-                              className="h-7 w-7 rounded-full opacity-0 transition-opacity group-hover:opacity-100"
-                            >
-                              <Trash2 className="h-4 w-4 text-red-500" />
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </ScrollArea>
-              )}
-
-              {/* Item Selector (shown when Add Items is clicked) */}
-              {showItemSelector && (
-                <div className="mt-4 border-t pt-4">
-                  <h4
-                    className={cn(
-                      "mb-2 text-sm font-medium",
-                      theme === "dark" ? "text-white" : "text-gray-900",
-                    )}
-                  >
-                    Select Products
-                  </h4>
-                  <ScrollArea className="h-[200px] pr-4">
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                      {items
-                        ?.filter((item) => item.id && !sessionProducts.includes(item.id))
-                        .map((item) => (
-                          <div
-                            key={item.id}
-                            className={cn(
-                              "flex cursor-pointer items-center justify-between rounded-md border p-2 transition-colors hover:bg-gray-50",
-                              theme === "dark"
-                                ? "border-slate-600 hover:bg-slate-700/50"
-                                : "border-gray-200 hover:bg-gray-50",
-                            )}
-                            onClick={() => item.id && handleAddProduct(item.id)}
-                          >
-                            <div className="min-w-0 flex-1">
-                              <div className="truncate font-medium">{item.name}</div>
-                              <div className="text-xs text-gray-500">
-                                ₱{item.sellingPrice.toFixed(2)} • Qty: {item.quantity}
-                              </div>
-                            </div>
-                            <Plus className="h-4 w-4 flex-shrink-0 text-blue-500" />
-                          </div>
-                        ))}
-                    </div>
-                  </ScrollArea>
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Tabbed Interface */}
+          {/* Tabbed Interface for Session Products and Transactions */}
           <div className="min-h-[400px] flex-1">
-            <LiveTabs />
+            <Tabs defaultValue="transactions" className="flex h-full w-full flex-col">
+              {/* Tab Navigation */}
+              <TabsList className="mb-6 grid h-12 w-full flex-shrink-0 grid-cols-2 bg-gray-100/80 backdrop-blur-sm dark:bg-slate-800/80">
+                <TabsTrigger
+                  value="transactions"
+                  className="flex items-center gap-2 text-sm font-medium transition-all duration-200 data-[state=active]:bg-white data-[state=active]:text-purple-600 data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-700 dark:data-[state=active]:text-purple-400"
+                >
+                  <ShoppingBag className="h-4 w-4" />
+                  <span>Transactions</span>
+                </TabsTrigger>
+                <TabsTrigger
+                  value="products"
+                  className="flex items-center gap-2 text-sm font-medium transition-all duration-200 data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-700 dark:data-[state=active]:text-blue-400"
+                >
+                  <Package className="h-4 w-4" />
+                  <span>Session Products</span>
+                </TabsTrigger>
+              </TabsList>
+
+              <TabsContent value="transactions" className="mt-0 flex flex-1 flex-col space-y-0">
+                <div className="flex-1">
+                  <TemporaryTransactions />
+                </div>
+              </TabsContent>
+
+              <TabsContent value="products" className="mt-0 flex flex-1 flex-col space-y-0">
+                <div className="flex-1">
+                  <SessionProductsList
+                    sessionProducts={sessionProducts}
+                    items={items || []}
+                    theme={theme}
+                    showItemSelector={showItemSelector}
+                    setShowItemSelector={setShowItemSelector}
+                    handleAddProduct={handleAddProduct}
+                    handleRemoveProduct={handleRemoveProduct}
+                  />
+                </div>
+              </TabsContent>
+            </Tabs>
           </div>
         </div>
       </div>
