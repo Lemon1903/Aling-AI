@@ -1,3 +1,5 @@
+import type { LiveSession } from "@/types/global";
+
 export interface LiveSessionAnalytics {
   // Overall metrics
   totalSessions: number;
@@ -95,4 +97,40 @@ export interface LiveSessionRecommendation {
   expectedImpact: string;
   actionSteps: string[];
   priority: "high" | "medium" | "low";
+}
+
+export interface IndividualSessionAnalytics {
+  session: LiveSessionSummary;
+  insights: LiveSessionInsight[];
+  recommendations: LiveSessionRecommendation[];
+  detailedMetrics: {
+    viewerEngagement: {
+      peakViewers: number;
+      averageViewTime: number;
+      dropOffRate: number;
+    };
+    salesPerformance: {
+      conversionRate: number;
+      averageOrderValue: number;
+      revenuePerMinute: number;
+      profitMargin: number;
+    };
+    productPerformance: {
+      topProducts: string[];
+      productSalesCount: { [productId: string]: number };
+    };
+    timeAnalysis: {
+      optimalDuration: number;
+      performanceByTimeSlot: string;
+    };
+  };
+}
+
+export interface DetailedSessionData extends LiveSession {
+  // Additional computed fields for detailed analysis
+  computedMetrics?: {
+    viewerEngagement: number;
+    salesVelocity: number;
+    profitEfficiency: number;
+  };
 }

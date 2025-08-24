@@ -21,16 +21,19 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLiveSessions } from "@/contexts/live-sessions-context";
-import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { getLiveSessionAnalytics } from "@/services/live-session-analytics-api";
-import type { LiveSessionAnalytics } from "@/types/live-analytics";
+import { type LiveSessionAnalytics, type LiveSessionSummary } from "@/types/live-analytics";
+import { useToast } from "@/hooks/use-toast";
+import { IndividualSessionInsights } from "@/components/live";
 
 function Live() {
   const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(true);
   // const [isRefreshing, setIsRefreshing] = useState(false);
   const [analytics, setAnalytics] = useState<LiveSessionAnalytics | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedSession, setSelectedSession] = useState<LiveSessionSummary | null>(null);
+  const [isInsightsDialogOpen, setIsInsightsDialogOpen] = useState(false);
   const { toast } = useToast();
 
   const {
@@ -105,6 +108,16 @@ function Live() {
       return `${hours}h ${mins}m`;
     }
     return `${mins}m`;
+  };
+
+  const handleSessionClick = (session: LiveSessionSummary) => {
+    setSelectedSession(session);
+    setIsInsightsDialogOpen(true);
+  };
+
+  const handleCloseInsights = () => {
+    setIsInsightsDialogOpen(false);
+    setSelectedSession(null);
   };
 
   if (isLoading) {
@@ -434,6 +447,9 @@ function Live() {
             <CardTitle className="flex items-center gap-2">
               <Radio className="h-5 w-5 text-red-500" />
               Recent Live Sessions
+              <span className="text-muted-foreground ml-2 text-xs font-normal">
+                Click to view insights
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -441,7 +457,8 @@ function Live() {
               {analytics.recentSessions.slice(0, 5).map((session) => (
                 <div
                   key={session.id}
-                  className="flex items-center justify-between rounded-lg border p-3"
+                  className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+                  onClick={() => handleSessionClick(session)}
                 >
                   <div className="flex items-center gap-3">
                     <div>
@@ -612,6 +629,13 @@ function Live() {
           </CardContent>
         </Card>
       )}
+
+      {/* Session Insights Dialog */}
+      <IndividualSessionInsights
+        session={selectedSession}
+        isOpen={isInsightsDialogOpen}
+        onClose={handleCloseInsights}
+      />
     </div>
   );
 }

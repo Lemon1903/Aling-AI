@@ -9,10 +9,22 @@
  * - AI-powered recommendations for optimization
  */
 
-import { LIVE_ANALYSIS_PROMPT } from "@/lib/prompts";
+import { db } from "@/lib/firebase";
+import { INDIVIDUAL_SESSION_PROMPT, LIVE_ANALYSIS_PROMPT } from "@/lib/prompts";
 import { getSessionId, sendChatMessage } from "@/services/chat-service-api";
 import type { LiveSession } from "@/types/global";
-import type { LiveProductPerformance, LiveSessionAnalytics, LiveSessionInsight, LiveSessionRecommendation, LiveSessionSummary, PeakTime, ViewerTrend } from "@/types/live-analytics";
+import type {
+  DetailedSessionData,
+  IndividualSessionAnalytics,
+  LiveProductPerformance,
+  LiveSessionAnalytics,
+  LiveSessionInsight,
+  LiveSessionRecommendation,
+  LiveSessionSummary,
+  PeakTime,
+  ViewerTrend,
+} from "@/types/live-analytics";
+import { collection, getDocs, query, where } from "firebase/firestore";
 
 // ===========================================================================
 // UTILITY FUNCTIONS
@@ -261,45 +273,47 @@ export async function getAILiveSessionInsights(
       insights: [
         {
           type: "performance",
-          title: "Live Session Performance Overview",
-          description: `You have conducted ${analyticsData.totalSessions} live sessions with total revenue of ${analyticsData.totalRevenue.toLocaleString()} and profit of ${analyticsData.totalProfit.toLocaleString()}, achieving a ${analyticsData.averageProfitMargin.toFixed(1)}% average profit margin.`,
-          impact: "medium",
-          metric: "Profit Margin",
+          title: "Business Performance Overview",
+          description: `Your live selling business has generated ${analyticsData.totalRevenue.toLocaleString()} total revenue across ${analyticsData.totalSessions} sessions, with ${analyticsData.averageProfitMargin.toFixed(1)}% average profit margin - indicating strong market positioning.`,
+          impact: "high",
+          metric: "Business Growth",
           value: analyticsData.averageProfitMargin,
         },
         {
-          type: "viewer",
-          title: "Viewer Engagement Analysis",
-          description: `Average of ${analyticsData.averageViewersPerSession} viewers per session with ${analyticsData.profitPerViewer.toFixed(2)} profit per viewer.`,
-          impact: "medium",
-          metric: "Profit per Viewer",
+          type: "timing",
+          title: "Market Opportunity Analysis",
+          description: `With ${analyticsData.averageViewersPerSession} average viewers and ${analyticsData.profitPerViewer.toFixed(2)} profit per viewer, there's significant opportunity for scaling and market expansion.`,
+          impact: "high",
+          metric: "Scaling Potential",
           value: analyticsData.profitPerViewer,
         },
       ],
       recommendations: [
         {
           category: "timing",
-          title: "Optimize Session Timing for Profitability",
+          title: "Strategic Session Scheduling for Market Growth",
           description:
-            "Analyze your most profitable sessions and schedule future sessions during similar time slots to maximize both revenue and profit margins.",
-          expectedImpact: "Increase profit margin by 15-25%",
+            "Leverage your most profitable session patterns to develop a strategic scheduling approach that maximizes market reach and business growth.",
+          expectedImpact: "Scale revenue by 25-40% through strategic timing",
           actionSteps: [
-            "Review your top-performing sessions by profit margin",
-            "Identify common timing patterns",
-            "Schedule sessions during peak profitability hours",
+            "Analyze your top-performing sessions for strategic patterns",
+            "Develop a systematic scheduling strategy",
+            "Implement consistent timing for brand building",
+            "Track market response to optimized scheduling",
           ],
           priority: "high",
         },
         {
           category: "products",
-          title: "Focus on High-Margin Products",
+          title: "Strategic Product Portfolio Optimization",
           description:
-            "Prioritize products with higher profit margins during live sessions to improve overall profitability.",
-          expectedImpact: "Improve profit margins by 10-20%",
+            "Focus on building a strategic product portfolio that maximizes both market appeal and profit margins for sustainable business growth.",
+          expectedImpact: "Improve overall business profitability by 15-30%",
           actionSteps: [
-            "Analyze product profitability in live sessions",
-            "Feature high-margin products prominently",
-            "Consider bundle offers to increase average order value",
+            "Analyze product performance across all sessions",
+            "Identify high-margin, high-demand product categories",
+            "Develop strategic product sourcing and pricing",
+            "Build product bundles for market differentiation",
           ],
           priority: "high",
         },
@@ -313,25 +327,26 @@ export async function getAILiveSessionInsights(
       insights: [
         {
           type: "performance",
-          title: "Analytics Data Available",
+          title: "Business Analytics Available",
           description:
-            "Your live session profit and revenue data is being analyzed. Enhanced AI insights temporarily unavailable.",
-          impact: "low",
+            "Your live selling business data is being analyzed for strategic insights. Continue building your analytics foundation.",
+          impact: "medium",
         },
       ],
       recommendations: [
         {
           category: "engagement",
-          title: "Continue Building Analytics Data",
+          title: "Build Strategic Analytics Foundation",
           description:
-            "Keep conducting live sessions with proper transaction tracking to build comprehensive profit and revenue analytics.",
-          expectedImpact: "Better insights with more data",
+            "Continue conducting live sessions with comprehensive tracking to develop strategic business insights and growth opportunities.",
+          expectedImpact: "Enhanced strategic decision-making capability",
           actionSteps: [
-            "Conduct regular live sessions",
-            "Track all transactions accurately",
-            "Monitor profit margins per session",
+            "Maintain consistent live session scheduling",
+            "Track all business metrics accurately",
+            "Build comprehensive session and revenue data",
+            "Monitor market trends and competitive positioning",
           ],
-          priority: "medium",
+          priority: "high",
         },
       ],
     };
@@ -365,3 +380,340 @@ export async function getLiveSessionAnalytics(
 // export async function refreshLiveSessionAnalytics(): Promise<LiveSessionAnalytics> {
 //   return getLiveSessionAnalytics();
 // }
+
+// ============================================================================
+// INDIVIDUAL SESSION ANALYTICS FUNCTIONS
+// ============================================================================
+
+/**
+ * Fetch detailed data for a specific live session
+ */
+export async function getDetailedSessionData(
+  sessionId: string,
+): Promise<DetailedSessionData | null> {
+  try {
+    const q = query(collection(db, "live_sessions"), where("id", "==", sessionId));
+    const querySnapshot = await getDocs(q);
+
+    if (querySnapshot.empty) {
+      return null;
+    }
+
+    const sessionDoc = querySnapshot.docs[0];
+    const sessionData = sessionDoc.data() as LiveSession;
+
+    return await processSessionData(sessionData);
+  } catch (error) {
+    console.error("Error fetching detailed session data:", error);
+    throw new Error("Failed to fetch detailed session data");
+  }
+}
+
+async function processSessionData(sessionData: LiveSession): Promise<DetailedSessionData> {
+  // Add computed metrics for detailed analysis
+  const viewerStats = calculateViewerStats(sessionData.viewers);
+  const duration = calculateSessionDuration(sessionData.time_start, sessionData.time_end);
+  const revenue = sessionData.revenue || 0;
+  const profit = sessionData.profit || 0;
+  const transactions = sessionData.transactions?.length || 0;
+
+  const computedMetrics = {
+    viewerEngagement: viewerStats.max > 0 ? (viewerStats.average / viewerStats.max) * 100 : 0,
+    salesVelocity: duration > 0 ? transactions / duration : 0,
+    profitEfficiency: revenue > 0 ? (profit / revenue) * 100 : 0,
+  };
+
+  return {
+    ...sessionData,
+    computedMetrics,
+  };
+}
+
+/**
+ * Generate AI insights for an individual live session
+ */
+export async function getIndividualSessionInsights(
+  sessionId: string,
+): Promise<IndividualSessionAnalytics | null> {
+  try {
+    const sessionData = await getDetailedSessionData(sessionId);
+    if (!sessionData) {
+      return null;
+    }
+
+    // Convert to session summary format
+    const duration = calculateSessionDuration(sessionData.time_start, sessionData.time_end);
+    const viewerStats = calculateViewerStats(sessionData.viewers);
+    const revenue = sessionData.revenue || 0;
+    const profit = sessionData.profit || 0;
+    const capital = revenue - profit;
+    const transactions = sessionData.transactions?.length || 0;
+    const profitMargin = revenue > 0 ? (profit / revenue) * 100 : 0;
+
+    const sessionSummary: LiveSessionSummary = {
+      id: sessionData.id || "",
+      date: sessionData.time_start || sessionData.created_at,
+      duration,
+      maxViewers: viewerStats.max,
+      totalViewers: viewerStats.total,
+      averageViewers: viewerStats.average,
+      transactions,
+      revenue,
+      profit,
+      capital,
+      profitMargin,
+      products: sessionData.products || [],
+      conversionRate: viewerStats.max > 0 ? transactions / viewerStats.max : 0,
+      revenuePerViewer: viewerStats.max > 0 ? revenue / viewerStats.max : 0,
+      status: sessionData.time_end ? "completed" : "active",
+    };
+
+    // Calculate detailed metrics
+    const detailedMetrics = {
+      viewerEngagement: {
+        peakViewers: viewerStats.max,
+        averageViewTime: duration, // Simplified - would need more detailed tracking
+        dropOffRate:
+          viewerStats.max > 0
+            ? ((viewerStats.max - viewerStats.average) / viewerStats.max) * 100
+            : 0,
+      },
+      salesPerformance: {
+        conversionRate: sessionSummary.conversionRate,
+        averageOrderValue: transactions > 0 ? revenue / transactions : 0,
+        revenuePerMinute: duration > 0 ? revenue / duration : 0,
+        profitMargin,
+      },
+      productPerformance: {
+        topProducts: sessionData.products || [],
+        productSalesCount: {}, // Would need transaction details to populate
+      },
+      timeAnalysis: {
+        optimalDuration: duration,
+        performanceByTimeSlot: new Date(sessionSummary.date).getHours().toString(),
+      },
+    };
+
+    // Generate AI insights for this specific session
+    const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
+
+    return {
+      session: sessionSummary,
+      insights: aiInsights.insights,
+      recommendations: aiInsights.recommendations,
+      detailedMetrics,
+    };
+  } catch (error) {
+    console.error("Error generating individual session insights:", error);
+    throw new Error("Failed to generate session insights");
+  }
+}
+
+/**
+ * Get AI-powered insights for a specific session
+ */
+async function getAIIndividualSessionInsights(
+  session: LiveSessionSummary,
+  metrics: IndividualSessionAnalytics["detailedMetrics"],
+): Promise<{ insights: LiveSessionInsight[]; recommendations: LiveSessionRecommendation[] }> {
+  try {
+    const sessionId = `individual-session-analysis-${session.id}-${Date.now()}`;
+
+    const sessionJson = JSON.stringify(
+      {
+        sessionId: session.id,
+        date: session.date,
+        duration: session.duration,
+        viewerMetrics: {
+          maxViewers: session.maxViewers,
+          averageViewers: session.averageViewers,
+          totalViewers: session.totalViewers,
+        },
+        salesMetrics: {
+          transactions: session.revenue,
+          revenue: session.revenue,
+          profit: session.profit,
+          profitMargin: session.profitMargin,
+          conversionRate: session.conversionRate,
+          revenuePerViewer: session.revenuePerViewer,
+        },
+        productInfo: {
+          products: session.products,
+          productCount: session.products.length,
+        },
+        engagementMetrics: metrics.viewerEngagement,
+        performanceMetrics: metrics.salesPerformance,
+        timeAnalysis: metrics.timeAnalysis,
+      },
+      null,
+      2,
+    );
+
+    const fullPrompt = `${INDIVIDUAL_SESSION_PROMPT}\n${sessionJson}`;
+
+    const response = await fetch(`${import.meta.env.VITE_AI_API_URL}/ai/chat`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": import.meta.env.VITE_AI_API_KEY,
+        "session-id": sessionId,
+      },
+      body: JSON.stringify({
+        content: fullPrompt,
+      }),
+    });
+
+    if (!response.ok) {
+      throw new Error(`AI analysis failed: ${response.status}`);
+    }
+
+    const result = await response.json();
+
+    if (result.content) {
+      try {
+        const parsedContent = JSON.parse(result.content);
+        if (parsedContent.insights && parsedContent.recommendations) {
+          return {
+            insights: parsedContent.insights,
+            recommendations: parsedContent.recommendations,
+          };
+        }
+      } catch {
+        console.warn("Could not parse AI response as JSON, using fallback");
+      }
+    }
+
+    // Fallback insights for individual session
+    return {
+      insights: [
+        {
+          type: "performance",
+          title: "Session Performance Summary",
+          description: `This ${session.duration}-minute session achieved ${session.maxViewers} peak viewers with ${(session.conversionRate * 100).toFixed(1)}% conversion rate - ${session.conversionRate > 0.1 ? "strong performance to replicate" : "room for immediate improvement"}.`,
+          impact: session.conversionRate > 0.1 ? "high" : "medium",
+          metric: "Conversion Success",
+          value: session.conversionRate * 100,
+        },
+        {
+          type: "viewer",
+          title: "Viewer Engagement Analysis",
+          description: `Generated ₱${session.revenuePerViewer.toFixed(2)} per viewer with ${session.profitMargin.toFixed(1)}% profit margin - ${session.profitMargin > 20 ? "excellent pricing strategy" : "optimize pricing for next session"}.`,
+          impact: session.profitMargin > 20 ? "high" : "medium",
+          metric: "Revenue Efficiency",
+          value: session.revenuePerViewer,
+        },
+      ],
+      recommendations: [
+        {
+          category: "engagement",
+          title: "Replicate This Session's Best Moments",
+          description:
+            session.conversionRate > 0.1
+              ? "This session had strong conversion - identify and replicate the specific techniques that worked."
+              : "Focus on improving viewer engagement tactics used in this session for immediate wins.",
+          expectedImpact: "Improve next session performance by 15-25%",
+          actionSteps: [
+            "Note the exact products and presentation style from this session",
+            "Replicate the timing and pacing that worked best",
+            "Apply the same energy and engagement techniques",
+            "Fix any specific drop-off moments identified",
+          ],
+          priority: "high",
+        },
+        {
+          category: "products",
+          title: "Optimize Product Presentation Tactics",
+          description:
+            "Use this session's product performance data to refine your presentation approach for immediate improvement.",
+          expectedImpact: "Increase conversion rate by 10-20% in next session",
+          actionSteps: [
+            "Lead with products that performed best in this session",
+            "Adjust pricing strategy based on this session's results",
+            "Improve presentation techniques for underperforming products",
+            "Create urgency using tactics that worked here",
+          ],
+          priority: "high",
+        },
+      ],
+    };
+  } catch (error) {
+    console.error("Error getting individual session AI insights:", error);
+
+    // Simple fallback
+    return {
+      insights: [
+        {
+          type: "performance",
+          title: "Session Data Available",
+          description:
+            "This session's tactical insights are being processed. Use the basic metrics above to plan your next session improvements.",
+          impact: "medium",
+        },
+      ],
+      recommendations: [
+        {
+          category: "engagement",
+          title: "Review This Session's Performance",
+          description:
+            "Manually analyze this session's key moments to identify what worked and what can be improved immediately.",
+          expectedImpact: "Better tactical preparation for next session",
+          actionSteps: [
+            "Note which products got the best viewer response",
+            "Identify peak engagement moments and replicate them",
+            "Fix any obvious drop-off points in next session",
+            "Apply successful tactics from this session immediately",
+          ],
+          priority: "high",
+        },
+      ],
+    };
+  }
+}
+
+/**
+ * Simple fallback function to get session insights without complex database queries
+ * Uses the session data that's already available from the analytics
+ */
+export async function getSessionInsightsFromSummary(
+  sessionSummary: LiveSessionSummary,
+): Promise<IndividualSessionAnalytics> {
+  // Calculate detailed metrics from summary data
+  const detailedMetrics = {
+    viewerEngagement: {
+      peakViewers: sessionSummary.maxViewers,
+      averageViewTime: sessionSummary.duration, // Simplified
+      dropOffRate:
+        sessionSummary.maxViewers > 0
+          ? ((sessionSummary.maxViewers - sessionSummary.averageViewers) /
+              sessionSummary.maxViewers) *
+            100
+          : 0,
+    },
+    salesPerformance: {
+      conversionRate: sessionSummary.conversionRate,
+      averageOrderValue:
+        sessionSummary.transactions > 0 ? sessionSummary.revenue / sessionSummary.transactions : 0,
+      revenuePerMinute:
+        sessionSummary.duration > 0 ? sessionSummary.revenue / sessionSummary.duration : 0,
+      profitMargin: sessionSummary.profitMargin,
+    },
+    productPerformance: {
+      topProducts: sessionSummary.products,
+      productSalesCount: {}, // Would need more detailed data
+    },
+    timeAnalysis: {
+      optimalDuration: sessionSummary.duration,
+      performanceByTimeSlot: new Date(sessionSummary.date).getHours().toString(),
+    },
+  };
+
+  // Generate AI insights for this specific session
+  const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
+
+  return {
+    session: sessionSummary,
+    insights: aiInsights.insights,
+    recommendations: aiInsights.recommendations,
+    detailedMetrics,
+  };
+}
