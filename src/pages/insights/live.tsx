@@ -1,531 +1,614 @@
 "use client";
 
-import { Brain, Radio, TrendingUp, Users, Zap } from "lucide-react";
+import { Brain, Radio, TrendingUp, Users, Zap, RefreshCw, AlertTriangle } from "lucide-react";
+import { useEffect, useState, useCallback } from "react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line,
+} from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
+import {
+  getLiveSessionAnalytics,
+  refreshLiveSessionAnalytics,
+  type LiveSessionAnalytics,
+} from "@/services/live-session-analytics-api";
+import { useToast } from "@/hooks/use-toast";
 
-interface LiveProps {
-  theme: string;
-}
+function Live() {
+  const [analytics, setAnalytics] = useState<LiveSessionAnalytics | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
 
-function Live({ theme }: LiveProps) {
-  // Mock live session data
-  const liveSessionsData = [
-    {
-      date: "2025-08-16",
-      duration: "2h 15m",
-      viewers: 87,
-      sales: 23,
-      revenue: 12450.5,
-    },
-    {
-      date: "2025-08-15",
-      duration: "1h 45m",
-      viewers: 65,
-      sales: 18,
-      revenue: 9320.75,
-    },
-    {
-      date: "2025-08-14",
-      duration: "3h 05m",
-      viewers: 102,
-      sales: 31,
-      revenue: 18750.25,
-    },
-  ];
+  // Load analytics data on component mount
+  const loadAnalytics = useCallback(async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      const data = await getLiveSessionAnalytics();
+      setAnalytics(data);
+    } catch (err) {
+      console.error("Error loading live session analytics:", err);
+      setError(err instanceof Error ? err.message : "Failed to load analytics");
+      toast({
+        title: "Analytics Error",
+        description: "Failed to load live session analytics. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [toast]);
 
-  const topLiveProducts = [
-    { name: "Wireless Earbuds", liveSales: 45, normalSales: 12, improvement: "+275%" },
-    { name: "Phone Case", liveSales: 38, normalSales: 8, improvement: "+375%" },
-    { name: "Power Bank", liveSales: 29, normalSales: 15, improvement: "+93%" },
-  ];
+  useEffect(() => {
+    loadAnalytics();
+  }, [loadAnalytics]);
 
-  return (
-    <div className="space-y-6">
-      {/* Live Performance Metrics */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card
-          className={cn(
-            "border-2 border-[var(--color-insights-red-border-light)]",
-            theme === "dark"
-              ? "bg-[var(--color-insights-red-bg-dark)]/30"
-              : "bg-[var(--color-insights-red-bg-light)]",
-          )}
-        >
-          <CardContent className="p-4 text-center">
-            <Radio
-              className={cn(
-                "mx-auto mb-2 h-8 w-8",
-                theme === "dark"
-                  ? "text-[var(--color-insights-red-dark)]"
-                  : "text-[var(--color-insights-red-light)]",
-              )}
-            />
-            <div
-              className={cn(
-                "text-2xl font-bold",
-                theme === "dark"
-                  ? "text-[var(--color-insights-red-text-dark)]"
-                  : "text-[var(--color-insights-red-text-light)]",
-              )}
-            >
-              {liveSessionsData.length}
-            </div>
-            <div
-              className={cn(
-                "text-sm",
-                theme === "dark"
-                  ? "text-[var(--color-insights-red-dark)]"
-                  : "text-[var(--color-insights-red-light)]",
-              )}
-            >
-              Live Sessions
-            </div>
-          </CardContent>
-        </Card>
+  const handleRefresh = async () => {
+    try {
+      setIsRefreshing(true);
+      setError(null);
+      const data = await refreshLiveSessionAnalytics();
+      setAnalytics(data);
+      toast({
+        title: "Analytics Refreshed",
+        description: "Live session analytics have been updated.",
+        variant: "default",
+      });
+    } catch (err) {
+      console.error("Error refreshing analytics:", err);
+      setError(err instanceof Error ? err.message : "Failed to refresh analytics");
+      toast({
+        title: "Refresh Error",
+        description: "Failed to refresh analytics. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
 
-        <Card
-          className={cn(
-            "border-2 border-[var(--color-insights-blue-border-light)]",
-            theme === "dark"
-              ? "bg-[var(--color-insights-blue-bg-dark)]/30"
-              : "bg-[var(--color-insights-blue-bg-light)]",
-          )}
-        >
-          <CardContent className="p-4 text-center">
-            <Users
-              className={cn(
-                "mx-auto mb-2 h-8 w-8",
-                theme === "dark"
-                  ? "text-[var(--color-insights-blue-dark)]"
-                  : "text-[var(--color-insights-blue-light)]",
-              )}
-            />
-            <div
-              className={cn(
-                "text-2xl font-bold",
-                theme === "dark"
-                  ? "text-[var(--color-insights-blue-text-dark)]"
-                  : "text-[var(--color-insights-blue-text-light)]",
-              )}
-            >
-              {liveSessionsData.reduce((sum, session) => sum + session.viewers, 0)}
-            </div>
-            <div
-              className={cn(
-                "text-sm",
-                theme === "dark"
-                  ? "text-[var(--color-insights-blue-dark)]"
-                  : "text-[var(--color-insights-blue-light)]",
-              )}
-            >
-              Total Viewers
-            </div>
-          </CardContent>
-        </Card>
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-PH", {
+      style: "currency",
+      currency: "PHP",
+    }).format(amount);
+  };
 
-        <Card
-          className={cn(
-            "border-2 border-[var(--color-insights-green-border-light)]",
-            theme === "dark"
-              ? "bg-[var(--color-insights-green-bg-dark)]/30"
-              : "bg-[var(--color-insights-green-bg-light)]",
-          )}
-        >
-          <CardContent className="p-4 text-center">
-            <TrendingUp
-              className={cn(
-                "mx-auto mb-2 h-8 w-8",
-                theme === "dark"
-                  ? "text-[var(--color-insights-green-dark)]"
-                  : "text-[var(--color-insights-green-light)]",
-              )}
-            />
-            <div
-              className={cn(
-                "text-2xl font-bold",
-                theme === "dark"
-                  ? "text-[var(--color-insights-green-text-dark)]"
-                  : "text-[var(--color-insights-green-text-light)]",
-              )}
-            >
-              ₱{liveSessionsData.reduce((sum, session) => sum + session.revenue, 0).toFixed(2)}
-            </div>
-            <div
-              className={cn(
-                "text-sm",
-                theme === "dark"
-                  ? "text-[var(--color-insights-green-dark)]"
-                  : "text-[var(--color-insights-green-light)]",
-              )}
-            >
-              Live Revenue
+  const formatDuration = (minutes: number) => {
+    const hours = Math.floor(minutes / 60);
+    const mins = minutes % 60;
+    if (hours > 0) {
+      return `${hours}h ${mins}m`;
+    }
+    return `${mins}m`;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold">Live Session Analytics</h2>
+          <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-orange-500"></div>
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i} className="animate-pulse">
+              <CardHeader className="space-y-2">
+                <div className="h-4 w-3/4 rounded bg-gray-200"></div>
+                <div className="h-6 w-1/2 rounded bg-gray-200"></div>
+              </CardHeader>
+              <CardContent>
+                <div className="h-4 w-full rounded bg-gray-200"></div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold">Live Session Analytics</h2>
+          <Button onClick={handleRefresh} variant="outline" size="sm">
+            <RefreshCw className="mr-2 h-4 w-4" />
+            Retry
+          </Button>
+        </div>
+        <Alert variant="destructive">
+          <AlertTriangle className="h-4 w-4" />
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
+
+  if (!analytics || analytics.totalSessions === 0) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <h2 className="text-2xl font-bold">Live Session Analytics</h2>
+          <Button onClick={handleRefresh} variant="outline" size="sm" disabled={isRefreshing}>
+            <RefreshCw className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")} />
+            Refresh
+          </Button>
+        </div>
+        <Card>
+          <CardContent className="pt-6">
+            <div className="py-8 text-center">
+              <Radio className="mx-auto mb-4 h-12 w-12 text-gray-400" />
+              <h3 className="mb-2 text-lg font-semibold">No Live Sessions Yet</h3>
+              <p className="mb-4 text-gray-600">
+                Start conducting live selling sessions to see analytics and insights here.
+              </p>
+              <Button onClick={() => (window.location.href = "/live")} variant="outline">
+                Start Live Session
+              </Button>
             </div>
           </CardContent>
         </Card>
       </div>
+    );
+  }
 
-      {/* Live Sessions History */}
-      <Card
-        className={cn(
-          theme === "dark"
-            ? "border-[var(--color-insights-slate-border-dark)] bg-[var(--color-insights-slate-bg-dark)]"
-            : "border-[var(--color-insights-gray-border-light)] bg-white",
-        )}
-      >
-        <CardHeader>
-          <CardTitle
-            className={cn(
-              "flex items-center gap-2",
-              theme === "dark"
-                ? "text-[var(--color-insights-gray-text-dark)]"
-                : "text-[var(--color-insights-gray-text-light)]",
-            )}
-          >
-            <Radio className="h-5 w-5 text-[var(--color-insights-red-light)]" />
-            Recent Live Sessions
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr
-                  className={cn(
-                    "border-b",
-                    theme === "dark"
-                      ? "border-[var(--color-insights-slate-border-darker)]"
-                      : "border-[var(--color-insights-gray-border-light)]",
-                  )}
+  return (
+    <div className="space-y-6">
+      {/* Header with Refresh Button */}
+      <div className="flex items-center justify-between">
+        <h2 className="text-2xl font-bold">Live Session Analytics</h2>
+        <Button
+          onClick={handleRefresh}
+          variant="outline"
+          size="sm"
+          disabled={isRefreshing}
+          className="flex items-center gap-2"
+        >
+          <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
+          Refresh Analytics
+        </Button>
+      </div>
+
+      {/* Key Performance Metrics */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <Radio className="h-4 w-4 text-red-500" />
+              Total Sessions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{analytics.totalSessions}</div>
+            <p className="text-muted-foreground text-xs">
+              Avg {formatDuration(analytics.averageSessionDuration)} each
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <Users className="h-4 w-4 text-blue-500" />
+              Total Viewers
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{analytics.totalViewers.toLocaleString()}</div>
+            <p className="text-muted-foreground text-xs">
+              Avg {analytics.averageViewersPerSession} per session
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <TrendingUp className="h-4 w-4 text-green-500" />
+              Total Revenue
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(analytics.totalRevenue)}</div>
+            <p className="text-muted-foreground text-xs">
+              {formatCurrency(analytics.averageRevenuePerSession)} per session
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <Zap className="h-4 w-4 text-orange-500" />
+              Total Profit
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(analytics.totalProfit)}</div>
+            <p className="text-muted-foreground text-xs">
+              {analytics.averageProfitMargin.toFixed(1)}% margin
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <Brain className="h-4 w-4 text-purple-500" />
+              Total Capital
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(analytics.totalCapital)}</div>
+            <p className="text-muted-foreground text-xs">
+              {formatCurrency(analytics.averageCapitalPerSession)} per session
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <TrendingUp className="h-4 w-4 text-cyan-500" />
+              Conversion Rate
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{(analytics.conversionRate * 100).toFixed(1)}%</div>
+            <p className="text-muted-foreground text-xs">
+              {formatCurrency(analytics.profitPerViewer)} profit/viewer
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Revenue Breakdown Pie Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-green-500" />
+              Revenue Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  dataKey="value"
+                  data={[
+                    { name: "Profit", value: analytics.totalProfit, fill: "#f97316" },
+                    { name: "Capital", value: analytics.totalCapital, fill: "#8b5cf6" },
+                  ]}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={100}
+                  label={({ name, value }) => `${name}: ${formatCurrency(value || 0)}`}
                 >
-                  <th
-                    className={cn(
-                      "p-3 text-left",
-                      theme === "dark"
-                        ? "text-[var(--color-insights-gray-dark)]"
-                        : "text-[var(--color-insights-gray-text-light)]",
-                    )}
-                  >
-                    Date
-                  </th>
-                  <th
-                    className={cn(
-                      "p-3 text-left",
-                      theme === "dark"
-                        ? "text-[var(--color-insights-gray-dark)]"
-                        : "text-[var(--color-insights-gray-text-light)]",
-                    )}
-                  >
-                    Duration
-                  </th>
-                  <th
-                    className={cn(
-                      "p-3 text-left",
-                      theme === "dark"
-                        ? "text-[var(--color-insights-gray-dark)]"
-                        : "text-[var(--color-insights-gray-text-light)]",
-                    )}
-                  >
-                    Viewers
-                  </th>
-                  <th
-                    className={cn(
-                      "p-3 text-left",
-                      theme === "dark"
-                        ? "text-[var(--color-insights-gray-dark)]"
-                        : "text-[var(--color-insights-gray-text-light)]",
-                    )}
-                  >
-                    Sales
-                  </th>
-                  <th
-                    className={cn(
-                      "p-3 text-left",
-                      theme === "dark"
-                        ? "text-[var(--color-insights-gray-dark)]"
-                        : "text-[var(--color-insights-gray-text-light)]",
-                    )}
-                  >
-                    Revenue
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {liveSessionsData.map((session, index) => (
-                  <tr
-                    key={index}
-                    className={cn(
-                      "border-b",
-                      theme === "dark"
-                        ? "border-[var(--color-insights-slate-border-dark)]"
-                        : "border-[var(--color-insights-gray-border-lighter)]",
-                    )}
-                  >
-                    <td
-                      className={cn(
-                        "p-3",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-gray-text-dark)]"
-                          : "text-[var(--color-insights-gray-text-light)]",
-                      )}
-                    >
-                      {new Date(session.date).toLocaleDateString()}
-                    </td>
-                    <td
-                      className={cn(
-                        "p-3",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-gray-dark)]"
-                          : "text-[var(--color-insights-gray-light)]",
-                      )}
-                    >
-                      {session.duration}
-                    </td>
-                    <td
-                      className={cn(
-                        "p-3",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-blue-dark)]"
-                          : "text-[var(--color-insights-blue-light)]",
-                      )}
-                    >
-                      {session.viewers}
-                    </td>
-                    <td
-                      className={cn(
-                        "p-3",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-green-dark)]"
-                          : "text-[var(--color-insights-green-light)]",
-                      )}
-                    >
-                      {session.sales} items
-                    </td>
-                    <td
-                      className={cn(
-                        "p-3",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-green-dark)]"
-                          : "text-[var(--color-insights-green-light)]",
-                      )}
-                    >
-                      ₱{session.revenue.toFixed(2)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+                  <Cell fill="#f97316" />
+                  <Cell fill="#8b5cf6" />
+                </Pie>
+                <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
 
-      {/* Live vs Normal Performance */}
-      <Card
-        className={cn(
-          theme === "dark"
-            ? "border-[var(--color-insights-slate-border-dark)] bg-gradient-to-r from-[var(--color-insights-slate-bg-dark)] to-[var(--color-insights-slate-bg-darker)]"
-            : "border-[var(--color-insights-gray-border-light)] bg-gradient-to-r from-[var(--color-insights-gray-bg-light)] to-white",
-        )}
-      >
-        <CardHeader>
-          <CardTitle
-            className={cn(
-              "flex items-center gap-2",
-              theme === "dark"
-                ? "text-[var(--color-insights-gray-text-dark)]"
-                : "text-[var(--color-insights-gray-text-light)]",
-            )}
-          >
-            <Zap className="h-5 w-5 text-[var(--color-insights-yellow-accent)]" />
-            Live Selling Performance vs Normal Sales
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {topLiveProducts.map((product, index) => (
-              <div
-                key={index}
-                className={cn(
-                  "flex items-center justify-between rounded-lg border p-4",
-                  theme === "dark"
-                    ? "border-[var(--color-insights-slate-border-dark)] bg-[var(--color-insights-slate-bg-dark)]"
-                    : "border-[var(--color-insights-gray-border-light)] bg-white",
-                )}
+        {/* Session Performance Bar Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Radio className="h-5 w-5 text-blue-500" />
+              Recent Session Performance
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart
+                data={analytics.recentSessions
+                  .slice(0, 5)
+                  .reverse()
+                  .map((session, index) => ({
+                    session: `Session ${index + 1}`,
+                    revenue: session.revenue,
+                    profit: session.profit,
+                    capital: session.capital,
+                    date: new Date(session.date).toLocaleDateString(),
+                  }))}
               >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[var(--color-insights-yellow-accent)] text-sm font-bold text-white">
-                    {index + 1}
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="session" />
+                <YAxis />
+                <Tooltip
+                  formatter={(value, name) => [formatCurrency(Number(value)), name]}
+                  labelFormatter={(label, payload) =>
+                    payload && payload[0] ? `${label} (${payload[0].payload.date})` : label
+                  }
+                />
+                <Bar dataKey="revenue" fill="#10b981" name="Revenue" />
+                <Bar dataKey="profit" fill="#f97316" name="Profit" />
+                <Bar dataKey="capital" fill="#8b5cf6" name="Capital" />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Viewer and Profit Trends Line Chart */}
+      {analytics.recentSessions.length > 1 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-purple-500" />
+              Trends Over Time
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={400}>
+              <LineChart
+                data={analytics.recentSessions
+                  .slice(0, 10)
+                  .reverse()
+                  .map((session, index) => ({
+                    session: `S${index + 1}`,
+                    viewers: session.maxViewers,
+                    profit: session.profit,
+                    profitMargin: session.profitMargin,
+                    date: new Date(session.date).toLocaleDateString(),
+                  }))}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="session" />
+                <YAxis yAxisId="left" />
+                <YAxis yAxisId="right" orientation="right" />
+                <Tooltip
+                  formatter={(value, name) => {
+                    if (name === "Profit") return [formatCurrency(Number(value)), name];
+                    if (name === "Profit Margin") return [`${Number(value).toFixed(1)}%`, name];
+                    return [value, name];
+                  }}
+                  labelFormatter={(label, payload) =>
+                    payload && payload[0] ? `${label} (${payload[0].payload.date})` : label
+                  }
+                />
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="viewers"
+                  stroke="#3b82f6"
+                  name="Max Viewers"
+                  strokeWidth={2}
+                />
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="profit"
+                  stroke="#f97316"
+                  name="Profit"
+                  strokeWidth={2}
+                />
+                <Line
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="profitMargin"
+                  stroke="#8b5cf6"
+                  name="Profit Margin"
+                  strokeWidth={2}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Recent Sessions */}
+      {analytics.recentSessions.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Radio className="h-5 w-5 text-red-500" />
+              Recent Live Sessions
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {analytics.recentSessions.slice(0, 5).map((session) => (
+                <div
+                  key={session.id}
+                  className="flex items-center justify-between rounded-lg border p-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={cn(
+                        "h-3 w-3 rounded-full",
+                        session.status === "active" ? "animate-pulse bg-red-500" : "bg-gray-400",
+                      )}
+                    />
+                    <div>
+                      <p className="font-medium">
+                        {new Date(session.date).toLocaleDateString()} •{" "}
+                        {formatDuration(session.duration)}
+                      </p>
+                      <p className="text-muted-foreground text-sm">
+                        {session.maxViewers} viewers • {session.transactions} transactions
+                      </p>
+                    </div>
                   </div>
-                  <div>
-                    <h4
-                      className={cn(
-                        "font-medium",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-gray-text-dark)]"
-                          : "text-[var(--color-insights-gray-text-light)]",
-                      )}
-                    >
-                      {product.name}
-                    </h4>
-                    <p
-                      className={cn(
-                        "text-sm",
-                        theme === "dark"
-                          ? "text-[var(--color-insights-gray-light)]"
-                          : "text-[var(--color-insights-gray-light)]",
-                      )}
-                    >
-                      Live: {product.liveSales} | Normal: {product.normalSales}
+                  <div className="text-right">
+                    <div className="space-y-1">
+                      <p className="font-semibold text-green-600">
+                        {formatCurrency(session.revenue)}
+                      </p>
+                      <p className="text-sm font-medium text-orange-600">
+                        {formatCurrency(session.profit)} profit
+                      </p>
+                      <p className="text-sm text-purple-600">
+                        {formatCurrency(session.capital)} capital
+                      </p>
+                    </div>
+                    <p className="text-muted-foreground text-xs">
+                      {session.profitMargin.toFixed(1)}% margin
                     </p>
                   </div>
                 </div>
-                <div className="text-right">
-                  <div className="text-lg font-bold text-[var(--color-insights-green-light)]">
-                    {product.improvement}
-                  </div>
-                  <p
-                    className={cn(
-                      "text-xs",
-                      theme === "dark"
-                        ? "text-[var(--color-insights-gray-light)]"
-                        : "text-[var(--color-insights-gray-light)]",
-                    )}
-                  >
-                    improvement
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Live Insights and Tips */}
-      <Card
-        className={cn(
-          theme === "dark"
-            ? "border-[var(--color-insights-slate-border-dark)] bg-[var(--color-insights-slate-bg-dark)]"
-            : "border-[var(--color-insights-gray-border-light)] bg-white",
-        )}
-      >
-        <CardHeader>
-          <CardTitle
-            className={cn(
-              "flex items-center gap-2",
-              theme === "dark"
-                ? "text-[var(--color-insights-gray-text-dark)]"
-                : "text-[var(--color-insights-gray-text-light)]",
-            )}
-          >
-            <Brain className="h-5 w-5 text-[var(--color-insights-purple-accent)]" />
-            Live Streaming Insights & Tips
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="space-y-4">
-              <h4
-                className={cn(
-                  "font-semibold",
-                  theme === "dark"
-                    ? "text-[var(--color-insights-blue-text-dark)]"
-                    : "text-[var(--color-insights-blue-text-light)]",
-                )}
-              >
-                📊 Performance Insights
-              </h4>
-              <div className="space-y-2 text-sm">
-                <p
+      {/* AI Insights */}
+      {analytics.insights.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Brain className="h-5 w-5 text-purple-500" />
+              AI-Powered Insights
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid gap-4 md:grid-cols-2">
+              {analytics.insights.map((insight, index) => (
+                <div
+                  key={index}
                   className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
+                    "rounded-lg border-l-4 p-4",
+                    insight.impact === "high" && "border-l-red-500 bg-red-50 dark:bg-red-950/20",
+                    insight.impact === "medium" &&
+                      "border-l-yellow-500 bg-yellow-50 dark:bg-yellow-950/20",
+                    insight.impact === "low" && "border-l-blue-500 bg-blue-50 dark:bg-blue-950/20",
                   )}
                 >
-                  • Best performing time: 7-9 PM (avg 85 viewers)
-                </p>
-                <p
-                  className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
+                  <div className="mb-2 flex items-start justify-between">
+                    <h4 className="font-semibold">{insight.title}</h4>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-1 text-xs font-medium",
+                        insight.impact === "high" &&
+                          "bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100",
+                        insight.impact === "medium" &&
+                          "bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100",
+                        insight.impact === "low" &&
+                          "bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100",
+                      )}
+                    >
+                      {insight.impact} impact
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground text-sm">{insight.description}</p>
+                  {insight.metric && insight.value && (
+                    <p className="mt-2 text-sm font-medium">
+                      {insight.metric}: {insight.value}
+                    </p>
                   )}
-                >
-                  • Optimal session length: 2-3 hours for max sales
-                </p>
-                <p
-                  className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
-                  )}
-                >
-                  • Conversion rate: 28% higher during live sessions
-                </p>
-                <p
-                  className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
-                  )}
-                >
-                  • Peak performance: First 30 mins and last 15 mins
-                </p>
-              </div>
+                </div>
+              ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Recommendations */}
+      {analytics.recommendations.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Zap className="h-5 w-5 text-orange-500" />
+              AI Recommendations
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
             <div className="space-y-4">
-              <h4
-                className={cn(
-                  "font-semibold",
-                  theme === "dark"
-                    ? "text-[var(--color-insights-green-text-dark)]"
-                    : "text-[var(--color-insights-green-text-light)]",
-                )}
-              >
-                💡 Optimization Tips
-              </h4>
-              <div className="space-y-2 text-sm">
-                <p
+              {analytics.recommendations.map((rec, index) => (
+                <div
+                  key={index}
                   className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
+                    "rounded-lg border p-4",
+                    rec.priority === "high" && "border-red-200 bg-red-50 dark:bg-red-950/20",
+                    rec.priority === "medium" &&
+                      "border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20",
+                    rec.priority === "low" && "border-blue-200 bg-blue-50 dark:bg-blue-950/20",
                   )}
                 >
-                  • Start with high-performing products (phones, accessories)
-                </p>
-                <p
-                  className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
-                  )}
-                >
-                  • Use limited-time offers every 30 minutes
-                </p>
-                <p
-                  className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
-                  )}
-                >
-                  • Interact with viewers at least every 2-3 minutes
-                </p>
-                <p
-                  className={cn(
-                    theme === "dark"
-                      ? "text-[var(--color-insights-gray-text-dark)]"
-                      : "text-[var(--color-insights-gray-text-light)]",
-                  )}
-                >
-                  • Bundle slow-moving items with bestsellers
-                </p>
-              </div>
+                  <div className="mb-2 flex items-start justify-between">
+                    <h4 className="font-semibold">{rec.title}</h4>
+                    <span
+                      className={cn(
+                        "rounded-full px-2 py-1 text-xs font-medium",
+                        rec.priority === "high" &&
+                          "bg-red-100 text-red-800 dark:bg-red-800 dark:text-red-100",
+                        rec.priority === "medium" &&
+                          "bg-yellow-100 text-yellow-800 dark:bg-yellow-800 dark:text-yellow-100",
+                        rec.priority === "low" &&
+                          "bg-blue-100 text-blue-800 dark:bg-blue-800 dark:text-blue-100",
+                      )}
+                    >
+                      {rec.priority} priority
+                    </span>
+                  </div>
+                  <p className="text-muted-foreground mb-3 text-sm">{rec.description}</p>
+                  <div className="mb-3">
+                    <p className="mb-2 text-sm font-medium text-green-600">
+                      Expected Impact: {rec.expectedImpact}
+                    </p>
+                    <div className="space-y-1">
+                      <p className="text-sm font-medium">Action Steps:</p>
+                      <ul className="text-muted-foreground space-y-1 text-sm">
+                        {rec.actionSteps.map((step, stepIndex) => (
+                          <li key={stepIndex} className="flex items-start gap-2">
+                            <span className="mt-1 text-xs">•</span>
+                            <span>{step}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-        </CardContent>
-      </Card>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Viewer Trends */}
+      {analytics.viewerTrends.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Users className="h-5 w-5 text-blue-500" />
+              Viewer Trends by Hour
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
+              {analytics.viewerTrends.map((trend, index) => (
+                <div key={index} className="rounded-lg border p-3 text-center">
+                  <p className="text-sm font-medium">{trend.timeSlot}</p>
+                  <p className="text-lg font-bold text-blue-600">{trend.averageViewers}</p>
+                  <p className="text-muted-foreground text-xs">{trend.totalSessions} sessions</p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

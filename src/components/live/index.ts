@@ -1,7 +1,9 @@
 export { BroadcastControlCard } from "./BroadcastControlCard";
-export { LiveSummaryCard } from "./LiveSummaryCard";
 export { LiveIndicator } from "./LiveIndicator";
-export { LiveTabs } from "./LiveTabs";
-export { InventoryTabContent } from "./InventoryTabContent";
-export { InventoryTabs } from "./InventoryTabs";
 export { AIInsights } from "./AIInsights";
+export { LiveSessionDetails } from "./LiveSessionDetails";
+export { LiveSessionOverview } from "./LiveSessionOverview";
+export { TemporaryTransactions } from "./TemporaryTransactions";
+export { SessionProductsList } from "./SessionProductsList";
+export { EndSessionConfirmationDialog } from "./EndSessionConfirmationDialog";
+export { LiveSessionTabs } from "./LiveSessionTabs";

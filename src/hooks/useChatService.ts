@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import { MIN_QUANTITY } from "@/lib/constants";
 import {
@@ -28,7 +28,6 @@ interface ContextData {
 }
 
 interface ChatServiceConfig {
-  sessionKey: string;
   systemPrompt: string;
   contextData?: ContextData;
   onSessionStart?: (session: ChatSession) => void;
@@ -178,7 +177,7 @@ export function useChatService() {
         }
 
         // Get or create session ID
-        const sessionId = await getSessionId(config.sessionKey);
+        const sessionId = await getSessionId();
 
         // Build the complete prompt with context data
         const contextPrompt = buildContextPrompt(config.contextData);
@@ -285,12 +284,10 @@ export function useChatService() {
   /**
    * Reset session manager (useful for cleanup)
    */
-  const reset = useCallback(() => {
-    if (currentSession) {
-      endSession();
-    }
-    currentSession.current = null;
+  const resetSession = useCallback(() => {
     configRef.current = null;
+    currentSession.current = null;
+    setHasActiveSession(false);
   }, [currentSession, endSession]);
 
   function saveChatMessage(content: string, role: ChatSessionMessageRole) {
@@ -303,15 +300,6 @@ export function useChatService() {
     }
   }
 
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      if (configRef.current && currentSession.current?.isActive) {
-        configRef.current.onSessionEnd?.(currentSession.current);
-      }
-    };
-  }, []); // Only run on unmount
-
   return {
     currentSession: currentSession.current,
     error,
@@ -322,7 +310,7 @@ export function useChatService() {
     pauseSession,
     endSession,
     getSessionDuration,
-    reset,
+    resetSession,
   };
 }
 

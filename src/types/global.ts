@@ -56,3 +56,22 @@ export interface ChatSessionMessage {
 export type ChatSessionMessageRole = "user" | "assistant";
 
 export type ChatSessionType = "operation" | "query";
+
+export type LiveSessionViewer = {
+  count: number;
+  timestamp: Date;
+};
+
+export interface LiveSession {
+  id?: string;
+  transactions: string[];
+  time_start: Date | null;
+  time_end: Date | null;
+  created_at: Date;
+  viewers: LiveSessionViewer[];
+  products: string[];
+  profit: number;
+  revenue?: number;
+}
+
+export type LiveSessionInput = Omit<LiveSession, "id">;
