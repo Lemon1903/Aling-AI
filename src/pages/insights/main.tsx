@@ -38,7 +38,6 @@ function Main() {
   const { transactions, isLoading: isTransactionsLoading, error } = useTransactions();
 
   const isLoading = isTransactionsLoading || isAnalysisLoading;
-  const errorMessage = error?.message || analysisError;
 
   const loadAnalysis = async (transactions: Transaction[]) => {
     try {
@@ -76,7 +75,7 @@ function Main() {
     );
   }
 
-  if (errorMessage) {
+  if (error) {
     return (
       <Card className="border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
         <CardHeader>
@@ -86,7 +85,7 @@ function Main() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="mb-3 text-red-700 dark:text-red-300">{errorMessage}</p>
+          <p className="mb-3 text-red-700 dark:text-red-300">{error.message}</p>
           <Button
             onClick={() => loadAnalysis(transactions)}
             disabled={isLoading}
