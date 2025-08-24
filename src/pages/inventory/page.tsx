@@ -13,9 +13,6 @@ export default function InventoryPage() {
     <div className="dark:bg-background mb-36 min-h-screen bg-gradient-to-b">
       <Header />
 
-      {/* Live Mode Banner */}
-      <LiveModeBanner />
-
       {/* Main Content */}
       <main className="container mx-auto px-4 pt-12 pb-8">
         <div className="space-y-6">

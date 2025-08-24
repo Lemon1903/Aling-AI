@@ -1,0 +1,113 @@
+import { ShoppingBag, Trash2 } from "lucide-react";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { useTheme } from "@/contexts/theme-context";
+import { useLiveSession } from "@/hooks/useLiveSession";
+import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/format";
+import { useTempTransactions, type TempTransaction } from "@/stores/useTempTransactions";
+
+export function TemporaryTransactions() {
+  const { theme } = useTheme();
+  const { isSessionActive } = useLiveSession();
+
+  // Use the zustand store for temp transactions
+  const { transactions: tempTransactions, removeTransaction: removeTempTransaction } =
+    useTempTransactions();
+
+  // Calculate total for a transaction
+  const calculateTotal = (transaction: TempTransaction) => {
+    return transaction.price * transaction.quantity;
+  };
+
+  return (
+    <Card
+      className={cn(
+        "w-full border",
+        theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
+      )}
+    >
+      <CardHeader className="px-4 py-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <ShoppingBag
+            className={cn("h-5 w-5", theme === "dark" ? "text-green-400" : "text-green-600")}
+          />
+          Voice Transactions
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="px-4 py-3">
+        {!isSessionActive ? (
+          <div className="flex flex-col items-center justify-center p-6 text-center">
+            <p className={cn("text-sm", theme === "dark" ? "text-slate-300" : "text-gray-500")}>
+              Start a live session to record voice transactions
+            </p>
+          </div>
+        ) : tempTransactions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-6 text-center">
+            <p className={cn("text-sm", theme === "dark" ? "text-slate-300" : "text-gray-500")}>
+              No pending voice transactions
+            </p>
+            <p
+              className={cn("mt-1 text-xs", theme === "dark" ? "text-slate-400" : "text-gray-400")}
+            >
+              Use the voice recorder to add transactions
+            </p>
+          </div>
+        ) : (
+          <ScrollArea className="h-[250px] pr-2">
+            <div className="space-y-3">
+              {tempTransactions.map((transaction) => (
+                <div
+                  key={transaction.id}
+                  className={cn(
+                    "rounded-lg border p-3 transition-all",
+                    theme === "dark"
+                      ? "border-slate-600 bg-slate-700/30"
+                      : "border-gray-200 bg-white/80",
+                  )}
+                >
+                  <div className="mb-2 flex items-center justify-between">
+                    <div className="font-medium">
+                      {transaction.customerName || "Anonymous Customer"}
+                    </div>
+                    <div
+                      className={cn(
+                        "text-sm font-semibold",
+                        theme === "dark" ? "text-green-400" : "text-green-600",
+                      )}
+                    >
+                      {formatCurrency(calculateTotal(transaction))}
+                    </div>
+                  </div>
+
+                  <div className="mb-3 space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <div className={theme === "dark" ? "text-slate-300" : "text-gray-700"}>
+                        {transaction.quantity}x {transaction.productName}
+                      </div>
+                      <div className={theme === "dark" ? "text-slate-400" : "text-gray-500"}>
+                        {formatCurrency(transaction.price * transaction.quantity)}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-2 flex justify-end">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => removeTempTransaction(transaction.id)}
+                      className="h-8 w-8 p-0"
+                    >
+                      <Trash2 className="h-4 w-4 text-red-500" />
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

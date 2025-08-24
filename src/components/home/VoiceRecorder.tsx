@@ -1,5 +1,5 @@
-import { XCircle } from "lucide-react";
-
+import { XCircle, AlertCircle } from "lucide-react";
+import { useState } from "react";
 import RecorderMic from "@/components/home/RecorderMic";
 import VoiceError from "@/components/home/VoiceError";
 import {
@@ -18,6 +18,7 @@ import { VoiceCommandResult } from "@/components/VoiceCommandResult";
 import { useConversationAI } from "@/contexts/conversation-ai-context";
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
+import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTransactions } from "@/contexts/transaction-context";
 import { useSaveTransaction } from "@/hooks/useSaveTransaction";
 import { CONFIRMATION_KEYWORD, SPEECH_VOICE } from "@/lib/constants";
@@ -27,8 +28,13 @@ import { saveSession } from "@/services/chat-session-service";
 import { getItemByName } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import { type VoiceCommandExpectedOutput, type VoiceCommandOutput } from "@/types/voice-command";
+import { type ItemInput } from "@/types/global";
 
-function VoiceRecorder() {
+interface VoiceRecorderProps {
+  disabled?: boolean;
+}
+
+function VoiceRecorder({ disabled = false }: VoiceRecorderProps) {
   const { isLive } = useLiveMode();
 
   // Use global voice context instead of local hooks
@@ -54,6 +60,7 @@ function VoiceRecorder() {
   // Get current inventory and transaction data for context
   const { items, isLoading: itemsLoading } = useItems();
   const { transactions, isLoading: transactionsLoading } = useTransactions();
+  const { sessionProducts } = useLiveSession();
 
   const saveTransaction = useSaveTransaction();
 
@@ -61,7 +68,7 @@ function VoiceRecorder() {
   const isDataLoading = itemsLoading || transactionsLoading;
 
   const handleVoiceInput = () => {
-    if (isDataLoading || isProcessing || isAISpeaking) {
+    if (disabled || isDataLoading || isProcessing || isAISpeaking) {
       return;
     }
 
@@ -102,19 +109,80 @@ function VoiceRecorder() {
 
     // if live mode on, no need for conversation, just process command
     if (isLive) {
-      const commandResult = await processVoiceCommand(transcribedText);
-      setVoiceResult({
-        ...commandResult,
-        items: await Promise.all(
+      try {
+        // Import the useTempTransactions store
+        const { useTempTransactions } = await import("@/stores/useTempTransactions");
+        const { addTransaction: addTempTransaction } = useTempTransactions.getState();
+
+        // Process the voice command
+        const commandResult = await processVoiceCommand(transcribedText);
+
+        // Filter items to only include those that exist in session products
+        const filteredItems = await Promise.all(
           commandResult.items.map(async (item) => {
-            const foundItem = await getItemByName(item.name);
-            return {
-              ...item,
-              sellingPrice: foundItem ? foundItem.sellingPrice : item.sellingPrice,
-            };
+            // Try to find item by exact name first
+            let foundItem = await getItemByName(item.name);
+
+            // If not found by exact name, try to find a partial match among session products
+            if (!foundItem || !foundItem.id || !sessionProducts.includes(foundItem.id)) {
+              // Get all session product items
+              const sessionItemsPromises = sessionProducts.map((id) => getItemById(id));
+              const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
+
+              // Find closest match by name (case insensitive partial match)
+              const lowerCaseItemName = item.name.toLowerCase();
+              const matchItem = sessionItems.find(
+                (sessItem) =>
+                  sessItem?.name.toLowerCase().includes(lowerCaseItemName) ||
+                  lowerCaseItemName.includes(sessItem?.name.toLowerCase() || ""),
+              );
+
+              if (matchItem) foundItem = matchItem;
+            }
+
+            // Only include items that are in the session products
+            if (foundItem && foundItem.id && sessionProducts.includes(foundItem.id)) {
+              console.log(`Found matching product: ${foundItem.name}`);
+              return {
+                ...item,
+                id: foundItem.id,
+                name: foundItem.name, // Use the actual item name from the database
+                sellingPrice: foundItem.sellingPrice,
+              };
+            }
+
+            console.log(`Product not found or not in session: ${item.name}`);
+            return null;
           }),
-        ),
-      });
+        );
+
+        // Remove null items
+        const validItems = filteredItems.filter(Boolean) as ItemInput[];
+
+        // If we have valid items, add to temporary transactions
+        if (validItems.length > 0) {
+          // Add to temporary transactions store without showing confirmation dialog
+          validItems.forEach((item) => {
+            if (item) {
+              // Added null check
+              addTempTransaction({
+                productId: item.id || "",
+                productName: item.name,
+                quantity: item.quantity,
+                price: item.sellingPrice || 0,
+                operation: "subtract",
+                customerName: "Anonymous Customer",
+              });
+            }
+          });
+        } else {
+          // Show error if no valid items found
+          setVoiceError("Voice Error: No valid products found in selected session items");
+        }
+      } catch (error) {
+        console.error("Error processing voice command:", error);
+        setVoiceError(`Voice Error: ${error instanceof Error ? error.message : "Unknown error"}`);
+      }
       return;
     }
 
@@ -193,6 +261,7 @@ function VoiceRecorder() {
           isAISpeaking={isAISpeaking}
           isDataLoading={isDataLoading}
           handleVoiceInput={handleVoiceInput}
+          disabled={disabled}
         />
 
         {/* Location and Status */}
@@ -213,40 +282,46 @@ function VoiceRecorder() {
           <div
             className={cn(
               "inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs transition-colors duration-300 sm:gap-2 sm:px-3 sm:py-1",
-              isRecording
-                ? "border-cyan-500/30 bg-cyan-500/20 text-cyan-400"
-                : isProcessing
-                  ? "border-purple-500/30 bg-purple-500/20 text-purple-400"
-                  : isAISpeaking
-                    ? "border-green-500/30 bg-green-500/20 text-green-400"
-                    : isDataLoading
-                      ? "border-yellow-500/30 bg-yellow-500/20 text-yellow-600"
-                      : "border-gray-300/40 bg-gray-200/60 text-gray-600 dark:border-slate-600/30 dark:bg-slate-600/20 dark:text-slate-400",
+              disabled
+                ? "border-gray-300/40 bg-gray-200/60 text-gray-400 dark:border-slate-700/30 dark:bg-slate-700/20 dark:text-slate-500"
+                : isRecording
+                  ? "border-cyan-500/30 bg-cyan-500/20 text-cyan-400"
+                  : isProcessing
+                    ? "border-purple-500/30 bg-purple-500/20 text-purple-400"
+                    : isAISpeaking
+                      ? "border-green-500/30 bg-green-500/20 text-green-400"
+                      : isDataLoading
+                        ? "border-yellow-500/30 bg-yellow-500/20 text-yellow-600"
+                        : "border-gray-300/40 bg-gray-200/60 text-gray-600 dark:border-slate-600/30 dark:bg-slate-600/20 dark:text-slate-400",
             )}
           >
             <div
               className={cn(
                 "h-1.5 w-1.5 rounded-full sm:h-2 sm:w-2",
-                isRecording
-                  ? "animate-pulse bg-cyan-400"
-                  : isProcessing
-                    ? "animate-pulse bg-purple-400"
-                    : isAISpeaking
-                      ? "animate-pulse bg-green-400"
-                      : isDataLoading
-                        ? "animate-pulse bg-yellow-500"
-                        : "bg-gray-500 dark:bg-slate-400",
+                disabled
+                  ? "bg-gray-400 dark:bg-slate-600"
+                  : isRecording
+                    ? "animate-pulse bg-cyan-400"
+                    : isProcessing
+                      ? "animate-pulse bg-purple-400"
+                      : isAISpeaking
+                        ? "animate-pulse bg-green-400"
+                        : isDataLoading
+                          ? "animate-pulse bg-yellow-500"
+                          : "bg-gray-500 dark:bg-slate-400",
               )}
             />
-            {isAISpeaking
-              ? "AI nagsasalita..."
-              : isProcessing
-                ? "Processing..."
-                : isRecording
-                  ? "Nakikinig..."
-                  : isDataLoading
-                    ? "Loading data..."
-                    : "Pindutin at Magsalita"}
+            {disabled
+              ? "Broadcast first"
+              : isAISpeaking
+                ? "AI nagsasalita..."
+                : isProcessing
+                  ? "Processing..."
+                  : isRecording
+                    ? "Nakikinig..."
+                    : isDataLoading
+                      ? "Loading data..."
+                      : "Pindutin at Magsalita"}
           </div>
         </div>
 
@@ -288,6 +363,14 @@ function VoiceRecorder() {
             onClose={() => handleCancel()}
             onConfirm={() => handleConfirm(voiceResult)}
           />
+        )}
+
+        {/* Disabled Message */}
+        {disabled && (
+          <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800 dark:border-yellow-800/30 dark:bg-yellow-900/20 dark:text-yellow-300">
+            <AlertCircle className="h-4 w-4" />
+            <span>Select products and start broadcasting to use voice commands</span>
+          </div>
         )}
       </div>
     </div>
