@@ -53,7 +53,13 @@ function Live() {
   const { theme } = useTheme();
   const { items } = useItems();
   const { isLive, setIsLive } = useLiveMode();
-  const { startSession, endSession, isSessionActive, currentSession } = useLiveSession();
+  const {
+    startSession,
+    endSession,
+    isSessionActive,
+    currentSession,
+    addTransaction: addTransactionToSession,
+  } = useLiveSession();
   const { transactions: tempTransactions, clearTransactions } = useTempTransactions();
   const { toast } = useToast();
 
@@ -127,21 +133,22 @@ function Live() {
 
   /**
    * Finalizes the session ending process
-   * Processes all temporary transactions and updates inventory
+   * Processes all temporary transactions locally and defers Firebase write until session end
    */
   const finalizeEndSession = async () => {
     console.log("finalizeEndSession called with", tempTransactions.length, "transactions");
 
     try {
-      // If there are pending transactions, process them all
+      // If there are pending transactions, process them locally first
       if (tempTransactions.length > 0) {
         // Import the inventory service to update inventory and add transactions
         const { getItemById, updateItem, addTransaction } = await import(
           "@/services/inventory-service"
         );
-        const { addTransactionToSession } = await import("@/services/live-session-service");
 
-        // Process each transaction
+        // Process each transaction - save locally but defer Firebase session save
+        const processedTransactionIds: string[] = [];
+
         for (const transaction of tempTransactions) {
           // Get the current inventory item to fetch the buying price
           const currentItem = await getItemById(transaction.productId);
@@ -174,24 +181,37 @@ function Live() {
           const newQuantity = Math.max(0, currentItem.quantity - transaction.quantity);
           await updateItem(transaction.productId, { quantity: newQuantity });
 
-          // Add to transaction history
+          // Add to transaction history (this saves to Firebase for transaction itself)
           await addTransaction(newTransaction, transactionId);
 
-          // Link transaction to live session - check that session and ID exist
-          if (currentSession && currentSession.id) {
-            await addTransactionToSession(currentSession.id, transactionId);
-          }
+          // Add to local session state (will be saved to Firebase when session ends)
+          processedTransactionIds.push(transactionId);
         }
-      }
 
-      // End the session
-      await endSession();
+        // Add all transaction IDs to the local session sequentially and wait for each update
+        for (const transactionId of processedTransactionIds) {
+          console.log("Adding transaction to session:", transactionId);
+          await addTransactionToSession(transactionId);
+          // Add a small delay between each transaction addition to ensure state updates
+          await new Promise((resolve) => setTimeout(resolve, 50));
+        }
+
+        console.log("About to end session. Current session state:", currentSession);
+        console.log("Processed transaction IDs:", processedTransactionIds);
+        console.log("Current session transactions:", currentSession?.transactions);
+
+        // End the session with all transaction IDs to ensure they're included
+        await endSession(processedTransactionIds);
+      } else {
+        // End the session without additional transactions
+        await endSession();
+      }
       clearTransactions();
       setShowEndSessionDialog(false);
 
       toast({
         title: "Live Session Ended",
-        description: `Session completed with ${tempTransactions.length} transactions processed`,
+        description: `Session completed with ${tempTransactions.length} transactions processed and saved to Firebase`,
         duration: 4000,
       });
     } catch (error) {

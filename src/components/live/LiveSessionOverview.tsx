@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Clock, DollarSign, ShoppingCart, Users, Eye } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,11 +17,8 @@ export function LiveSessionOverview() {
   const { transactions: tempTransactions } = useTempTransactions();
   const { toast } = useToast();
   const [duration, setDuration] = useState<number>(0);
-  const [viewerCount, setViewerCount] = useState<number>(
-    currentSession?.viewers?.length
-      ? currentSession.viewers[currentSession.viewers.length - 1].count
-      : 0,
-  );
+  const [viewerCount, setViewerCount] = useState<number>(0);
+  const lastIncrementRef = useRef<number>(0); // Track the last incremented count
 
   // Format date for display
   const formatDate = (date: Date | null) => {
@@ -69,7 +66,7 @@ export function LiveSessionOverview() {
     ].join(":");
   };
 
-  // Get current viewer count (most recent entry)
+  // Get current viewer count (most recent entry) - simplified dependencies
   const getCurrentViewerCount = useCallback(() => {
     if (!currentSession?.viewers?.length) return 0;
 
@@ -80,15 +77,17 @@ export function LiveSessionOverview() {
     });
 
     return sortedViewers[0].count;
-  }, [currentSession?.viewers]);
+  }, [currentSession?.viewers]); // Include the full viewers array
 
-  // Update viewer count state when session changes
+  // Initialize viewer count when session starts
   useEffect(() => {
     if (currentSession?.viewers?.length) {
       const currentCount = getCurrentViewerCount();
-      setViewerCount(currentCount);
+      setViewerCount((prevCount) => Math.max(prevCount, currentCount)); // Never decrease
+    } else if (!currentSession) {
+      setViewerCount(0); // Reset when no session
     }
-  }, [currentSession?.viewers, getCurrentViewerCount]);
+  }, [currentSession?.id, getCurrentViewerCount]);
 
   // Calculate total profit including temporary transactions
   const calculateTotalProfit = useCallback(() => {
@@ -105,6 +104,53 @@ export function LiveSessionOverview() {
     const tempTransactionCount = tempTransactions.length;
     return sessionTransactions + tempTransactionCount;
   }, [currentSession?.transactions?.length, tempTransactions.length]);
+
+  // Automatic viewer increment effect - only increments, never decrements
+  useEffect(() => {
+    if (!isSessionActive) return;
+
+    let timeoutId: NodeJS.Timeout;
+
+    const scheduleNextIncrement = () => {
+      // Random interval between 5-10 seconds (5000-10000ms)
+      const randomInterval = Math.floor(Math.random() * 5000) + 5000;
+
+      timeoutId = setTimeout(() => {
+        // Random increment between +1 to +5
+        const randomIncrement = Math.floor(Math.random() * 5) + 1;
+
+        setViewerCount((prevCount) => {
+          const newCount = prevCount + randomIncrement;
+
+          // Update viewers in the context with the new count
+          updateViewers(newCount)
+            .then(() => {
+              console.log(
+                `Auto-incremented viewers by +${randomIncrement} from ${prevCount} to ${newCount}`,
+              );
+            })
+            .catch((error) => {
+              console.error("Failed to auto-increment viewers:", error);
+            });
+
+          return newCount;
+        });
+
+        // Schedule the next increment
+        scheduleNextIncrement();
+      }, randomInterval);
+    };
+
+    // Start the first increment after session becomes active
+    scheduleNextIncrement();
+
+    // Cleanup timeout on unmount or when session becomes inactive
+    return () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+      }
+    };
+  }, [isSessionActive, updateViewers]); // Only depend on session activity
 
   // Handle viewer count adjustments with toast notifications
   const adjustViewerCount = async (adjustment: number) => {
@@ -249,10 +295,9 @@ export function LiveSessionOverview() {
             {getCurrentViewerCount()}
           </div>
 
-          {/* Viewer Adjustment Controls */}
-          {isSessionActive && (
+          {/* Viewer Adjustment Controls - DISABLED: Now using automatic increment */}
+          {/* isSessionActive && (
             <div className="mt-4 space-y-3">
-              {/* Quick adjustment buttons */}
               <div className="flex items-center justify-center gap-2">
                 <Button
                   variant="outline"
@@ -281,7 +326,6 @@ export function LiveSessionOverview() {
                   -1
                 </Button>
 
-                {/* Manual input */}
                 <Input
                   type="number"
                   min="0"
@@ -324,7 +368,9 @@ export function LiveSessionOverview() {
                 </Button>
               </div>
             </div>
-          )}
+          ) */}
+
+          {/* Automatic Viewer Increment Indicator */}
         </div>
 
         {/* Stats Grid */}
