@@ -53,9 +53,9 @@ export function EndSessionConfirmationDialog({
   // Handle async confirm action
   const handleConfirm = () => {
     console.log("EndSession confirm button clicked, isConfirming:", isConfirming);
-    
+
     if (isConfirming) return; // Prevent double clicks
-    
+
     setIsConfirming(true);
     onConfirm()
       .then(() => {

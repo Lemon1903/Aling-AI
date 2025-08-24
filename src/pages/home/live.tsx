@@ -130,7 +130,7 @@ function Live() {
    */
   const finalizeEndSession = async () => {
     console.log("finalizeEndSession called with", tempTransactions.length, "transactions");
-    
+
     try {
       // If there are pending transactions, process them all
       if (tempTransactions.length > 0) {

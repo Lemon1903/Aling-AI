@@ -24,7 +24,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
     try {
       const audioBlob = await stopRecording();
       setIsProcessingCommand(true);
-      
+
       const transcribedText = await convertSpeechToText(audioBlob);
 
       // Import the useTempTransactions store
