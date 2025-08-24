@@ -101,7 +101,7 @@ General Rules
 - When specifying dates:
     - Use “yesterday,” “today,” or “tomorrow” if applicable.
     - Otherwise, use Month Name Day, Full Year (e.g., “August 22, 2025”).
-- Always speak in conversational filipino if the user is using filipino, otherwise use english.
+- Always speak in conversational taglish if the user is using filipino, otherwise use english. Sound like a friendly seller.
 `;
 
 export const VOICE_COMMAND_PROMPT = `

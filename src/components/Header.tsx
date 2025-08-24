@@ -31,37 +31,64 @@ function Header() {
   return (
     <header
       className={cn(
-        "border-b p-4 backdrop-blur-sm",
-        theme === "dark" ? "border-slate-700 bg-slate-800/80" : "border-gray-200 bg-white/80",
-        headingKey === "home" && "border-none bg-transparent p-6",
+        "relative border-b px-6 py-5 backdrop-blur-md transition-all duration-300",
+        theme === "dark" 
+          ? "border-slate-700/50 bg-gradient-to-r from-slate-900/90 via-slate-800/90 to-slate-900/90 shadow-lg shadow-slate-900/20" 
+          : "border-gray-200/60 bg-gradient-to-r from-white/95 via-gray-50/95 to-white/95 shadow-sm shadow-gray-900/5",
+        headingKey === "home" && "border-none bg-transparent shadow-none px-8 py-6",
       )}
     >
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-4">
-          <div>
-            <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between max-w-7xl mx-auto">
+        <div className="flex items-center gap-5">
+          <div className="flex items-center gap-4">
+            <img
+              src="/alingaiLogo.svg"
+              alt="AlingAI Logo"
+              className={cn(
+                "transition-all duration-300",
+                headingKey === "home" ? "h-10 w-10" : "h-8 w-8"
+              )}
+            />
+            <div>
               <h1
                 className={cn(
-                  "text-2xl font-bold",
-                  theme === "dark" ? "text-white" : "text-gray-800",
+                  "font-bold tracking-tight transition-all duration-300",
+                  headingKey === "home" ? "text-3xl" : "text-2xl",
+                  theme === "dark" 
+                    ? "bg-gradient-to-r from-white to-slate-200 bg-clip-text text-transparent" 
+                    : "bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent",
                 )}
               >
                 {headings[headingKey].title}
               </h1>
+              {headings[headingKey].description && (
+                <p className={cn(
+                  "text-sm mt-1 transition-all duration-300",
+                  theme === "dark" ? "text-slate-400" : "text-gray-600"
+                )}>
+                  {headings[headingKey].description}
+                </p>
+              )}
             </div>
-            <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
-              {headings[headingKey].description}
-            </p>
           </div>
         </div>
         <div
           className={cn(
-            "border-opacity-30 ml-2 border-l pl-2",
-            theme === "dark" ? "border-cyan-400" : "border-purple-400",
-            headingKey === "home" && "border-l-0",
+            "flex items-center gap-3 transition-all duration-300",
+            headingKey !== "home" && cn(
+              "border-l pl-4 ml-4",
+              theme === "dark" ? "border-slate-600/50" : "border-gray-300/50"
+            )
           )}
         >
-          <MiniThemeToggle />
+          <div className={cn(
+            "p-1 rounded-lg transition-all duration-300",
+            theme === "dark" 
+              ? "bg-slate-800/50 hover:bg-slate-700/50" 
+              : "bg-white/80 hover:bg-gray-50/80"
+          )}>
+            <MiniThemeToggle />
+          </div>
         </div>
       </div>
     </header>

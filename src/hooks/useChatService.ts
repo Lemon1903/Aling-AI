@@ -245,7 +245,7 @@ export function useChatService() {
   /**
    * End the current session
    */
-  const endSession = useCallback(
+  const endSession =
     (type: ChatSessionType = "query") => {
       if (configRef.current && currentSession.current) {
         const updatedSession = {
@@ -259,10 +259,8 @@ export function useChatService() {
         currentSession.current = null;
         setHasActiveSession(false);
       }
-    },
-    [currentSession],
-  );
-
+    };
+   
   /**
    * Pause the current session
    */
