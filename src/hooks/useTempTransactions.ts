@@ -8,6 +8,8 @@ interface TempTransaction {
     name: string;
     quantity: number;
     sellingPrice?: number;
+    buyingPrice?: number;
+    totalPrice?: number;
   }>;
 }
 
@@ -32,6 +34,8 @@ export const useTempTransactions = create<TempTransactionState>((set, get) => ({
         name: item.name,
         quantity: item.quantity,
         sellingPrice: item.sellingPrice,
+        buyingPrice: item.buyingPrice,
+        totalPrice: item.totalPrice,
       })),
     };
 

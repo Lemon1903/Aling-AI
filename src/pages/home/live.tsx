@@ -144,13 +144,20 @@ function Live() {
 
         // Process each transaction
         for (const transaction of tempTransactions) {
-          // Create transaction item
+          // Get the current inventory item to fetch the buying price
+          const currentItem = await getItemById(transaction.productId);
+          if (!currentItem) {
+            console.error(`Item not found: ${transaction.productId}`);
+            continue;
+          }
+
+          // Create transaction item with correct buying price from inventory
           const transactionItem = {
             id: transaction.productId,
             name: transaction.productName,
             quantity: transaction.quantity,
             sellingPrice: transaction.price,
-            buyingPrice: 0,
+            buyingPrice: currentItem.buyingPrice, // ✅ Use actual buying price from inventory
             totalPrice: transaction.price * transaction.quantity,
           };
 
@@ -164,12 +171,9 @@ function Live() {
             createdAt: ensureValidDate(new Date()), // Using helper to ensure valid date
           };
 
-          // Update inventory
-          const currentItem = await getItemById(transaction.productId);
-          if (currentItem) {
-            const newQuantity = Math.max(0, currentItem.quantity - transaction.quantity);
-            await updateItem(transaction.productId, { quantity: newQuantity });
-          }
+          // Update inventory quantity
+          const newQuantity = Math.max(0, currentItem.quantity - transaction.quantity);
+          await updateItem(transaction.productId, { quantity: newQuantity });
 
           // Add to transaction history
           await addTransaction(newTransaction);
