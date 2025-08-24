@@ -1,9 +1,9 @@
 import { collection, doc, getFirestore, onSnapshot, setDoc, updateDoc } from "firebase/firestore";
 import { createContext, useCallback, useEffect, useState, type ReactNode } from "react";
 
-import { liveSessionConverter } from "@/converters/live-session-converter";
 import { useItems } from "@/contexts/items-context";
 import { useTransactions } from "@/contexts/transaction-context";
+import { liveSessionConverter } from "@/converters/live-session-converter";
 import { addTransactionToSession } from "@/services/live-session-service";
 import { useTempTransactions } from "@/stores/useTempTransactions";
 import type { LiveSession, LiveSessionInput, LiveSessionViewer } from "@/types/global";

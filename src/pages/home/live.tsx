@@ -36,6 +36,7 @@ import { useTempTransactions } from "@/stores/useTempTransactions";
 // Utility imports
 import LiveVoiceRecorder from "@/components/home/LiveVoiceRecorder";
 import { ensureValidDate } from "@/lib/date-utils";
+import type { TransactionItem } from "@/types/global";
 
 /**
  * Live Component
@@ -59,9 +60,6 @@ function Live() {
   // ==========================================
   // LOCAL STATE
   // ==========================================
-
-  /** Whether the live session has been started */
-  const [sessionStart, setSessionStart] = useState(false);
 
   /** Array of product IDs selected for the current session */
   const [sessionProducts, setSessionProducts] = useState<string[]>([]);
@@ -87,7 +85,6 @@ function Live() {
     if (sessionProducts.length > 0) {
       try {
         await startSession(sessionProducts);
-        setSessionStart(true);
         setIsLive(true);
         toast({
           title: "Live Session Started",
@@ -133,6 +130,8 @@ function Live() {
    * Processes all temporary transactions and updates inventory
    */
   const finalizeEndSession = async () => {
+    console.log("finalizeEndSession called with", tempTransactions.length, "transactions");
+
     try {
       // If there are pending transactions, process them all
       if (tempTransactions.length > 0) {
@@ -152,7 +151,7 @@ function Live() {
           }
 
           // Create transaction item with correct buying price from inventory
-          const transactionItem = {
+          const transactionItem: TransactionItem = {
             id: transaction.productId,
             name: transaction.productName,
             quantity: transaction.quantity,
@@ -162,8 +161,8 @@ function Live() {
           };
 
           // Create transaction with current date to ensure it's never null
+          const transactionId = nanoid();
           const newTransaction = {
-            id: nanoid(),
             operation: "subtract" as const,
             items: [transactionItem],
             subTotal: transaction.price * transaction.quantity,
@@ -176,19 +175,17 @@ function Live() {
           await updateItem(transaction.productId, { quantity: newQuantity });
 
           // Add to transaction history
-          await addTransaction(newTransaction);
+          await addTransaction(newTransaction, transactionId);
 
           // Link transaction to live session - check that session and ID exist
           if (currentSession && currentSession.id) {
-            await addTransactionToSession(currentSession.id, newTransaction.id);
+            await addTransactionToSession(currentSession.id, transactionId);
           }
         }
       }
 
       // End the session
       await endSession();
-      setSessionStart(false);
-      // setIsLive(false);
       clearTransactions();
       setShowEndSessionDialog(false);
 
@@ -206,7 +203,6 @@ function Live() {
         duration: 4000,
       });
       // Continue with UI state cleanup even if database update fails
-      setSessionStart(false);
       setIsLive(false);
       clearTransactions();
       setShowEndSessionDialog(false);
@@ -269,19 +265,19 @@ function Live() {
         <div className="flex flex-col items-center space-y-4 md:space-y-6">
           {/* Voice Recorder Section */}
           <div className="flex min-h-[300px] w-full max-w-lg items-center justify-center md:min-h-[400px]">
-            {sessionStart && isSessionActive ? (
+            {isSessionActive ? (
               <div className="flex w-full flex-col gap-6">
-                <LiveVoiceRecorder disabled={!sessionStart || !isLive} />
+                <LiveVoiceRecorder disabled={!isSessionActive || !isLive} />
               </div>
             ) : (
-              <LiveVoiceRecorder disabled={!sessionStart || !isLive} />
+              <LiveVoiceRecorder disabled={!isSessionActive || !isLive} />
             )}
           </div>
 
           {/* Broadcast Control Section */}
           <div className="w-full max-w-lg">
             <BroadcastControlCard
-              isBroadcasting={sessionStart}
+              isBroadcasting={isSessionActive}
               onStartBroadcast={handleStartSession}
               onStopBroadcast={handleEndSession}
               disabled={sessionProducts.length === 0}

@@ -14,7 +14,7 @@ export const transactionConverter: FirestoreDataConverter<Transaction> = {
       operation: data.operation,
       items: data.items,
       transcribedText: data.transcribedText,
-      createdAt: data.createdAt.toDate(),
+      createdAt: data.createdAt?.toDate() || new Date(),
       subTotal: data.subTotal,
       mode: data.mode,
     };
