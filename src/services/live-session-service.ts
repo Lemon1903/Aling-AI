@@ -88,8 +88,11 @@ export async function addTransactionToSession(
     transactions,
   });
 
-  // Automatically recalculate and update profit when a transaction is added
-  await calculateAndUpdateSessionProfit(sessionId);
+  // Automatically recalculate and update both profit and revenue when a transaction is added
+  await Promise.all([
+    calculateAndUpdateSessionProfit(sessionId),
+    calculateAndUpdateSessionRevenue(sessionId),
+  ]);
 }
 
 // Add a viewer count entry to a live session
@@ -138,7 +141,7 @@ export async function calculateAndUpdateSessionProfit(sessionId: string): Promis
     if (transactionDoc.exists()) {
       const transaction = transactionDoc.data();
 
-      // Calculate profit for each item in the transaction
+      // Calculate profit for each item in the transaction: (sellingPrice - buyingPrice) * quantity
       const transactionProfit = transaction.items.reduce((itemTotal, item) => {
         const itemProfit = (item.sellingPrice - item.buyingPrice) * item.quantity;
         return itemTotal + itemProfit;
@@ -156,18 +159,62 @@ export async function calculateAndUpdateSessionProfit(sessionId: string): Promis
   return totalProfit;
 }
 
-// Recalculate profit for all sessions (useful for fixing existing data)
-export async function recalculateAllSessionProfits(): Promise<void> {
+// Calculate and update session revenue based on actual transactions
+export async function calculateAndUpdateSessionRevenue(sessionId: string): Promise<number> {
+  const sessionRef = doc(liveSessionsCollection, sessionId);
+  const sessionDoc = await getDoc(sessionRef);
+
+  if (!sessionDoc.exists()) {
+    throw new Error(`Session with ID ${sessionId} not found`);
+  }
+
+  const session = sessionDoc.data();
+
+  // Get all transactions for this session
+  const transactionsCollection = collection(db, "transactions").withConverter(transactionConverter);
+  let totalRevenue = 0;
+
+  // Calculate revenue from each transaction
+  for (const transactionId of session.transactions) {
+    const transactionRef = doc(transactionsCollection, transactionId);
+    const transactionDoc = await getDoc(transactionRef);
+
+    if (transactionDoc.exists()) {
+      const transaction = transactionDoc.data();
+
+      // Calculate revenue for each item in the transaction: sellingPrice * quantity
+      const transactionRevenue = transaction.items.reduce((itemTotal, item) => {
+        const itemRevenue = item.sellingPrice * item.quantity;
+        return itemTotal + itemRevenue;
+      }, 0);
+
+      totalRevenue += transactionRevenue;
+    }
+  }
+
+  // Update the session with the calculated revenue
+  await updateDoc(sessionRef, {
+    revenue: totalRevenue,
+  });
+
+  return totalRevenue;
+}
+
+// Recalculate profit and revenue for all sessions (useful for fixing existing data)
+export async function recalculateAllSessionMetrics(): Promise<void> {
   const querySnapshot = await getDocs(liveSessionsCollection);
 
   for (const doc of querySnapshot.docs) {
     const session = doc.data();
     if (session.id && session.transactions.length > 0) {
       try {
-        await calculateAndUpdateSessionProfit(session.id);
-        console.log(`Updated profit for session ${session.id}`);
+        await Promise.all([
+          calculateAndUpdateSessionProfit(session.id),
+          calculateAndUpdateSessionRevenue(session.id),
+        ]);
+        console.log(`Updated profit and revenue for session ${session.id}`);
       } catch (error) {
-        console.error(`Failed to update profit for session ${session.id}:`, error);
+        console.error(`Failed to update metrics for session ${session.id}:`, error);
       }
     }
   }

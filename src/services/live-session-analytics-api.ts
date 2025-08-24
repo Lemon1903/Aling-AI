@@ -9,8 +9,18 @@
  * - AI-powered recommendations for optimization
  */
 
-import { collection, getDocs, getFirestore, orderBy, query, where } from "firebase/firestore";
+import {
+  collection,
+  doc,
+  getDoc,
+  getDocs,
+  getFirestore,
+  orderBy,
+  query,
+  where,
+} from "firebase/firestore";
 import { liveSessionConverter } from "@/converters/live-session-converter";
+import { transactionConverter } from "@/converters/transaction-converter";
 import type { LiveSession } from "@/types/global";
 
 // ============================================================================
@@ -209,6 +219,40 @@ function getHour(date: Date): number {
   return date.getHours();
 }
 
+/**
+ * Calculate actual revenue from transactions
+ * Revenue = sellingPrice * quantity for all items
+ */
+async function calculateActualRevenue(transactionIds: string[]): Promise<number> {
+  if (!transactionIds || transactionIds.length === 0) {
+    return 0;
+  }
+
+  const db = getFirestore();
+  const transactionsCollection = collection(db, "transactions").withConverter(transactionConverter);
+  let totalRevenue = 0;
+
+  // Calculate revenue from each transaction
+  for (const transactionId of transactionIds) {
+    const transactionRef = doc(transactionsCollection, transactionId);
+    const transactionDoc = await getDoc(transactionRef);
+
+    if (transactionDoc.exists()) {
+      const transaction = transactionDoc.data();
+
+      // Calculate revenue for each item in the transaction
+      const transactionRevenue = transaction.items.reduce((itemTotal, item) => {
+        const itemRevenue = item.sellingPrice * item.quantity;
+        return itemTotal + itemRevenue;
+      }, 0);
+
+      totalRevenue += transactionRevenue;
+    }
+  }
+
+  return totalRevenue;
+}
+
 // ============================================================================
 // MAIN ANALYTICS FUNCTIONS
 // ============================================================================
@@ -253,9 +297,9 @@ export async function getRecentLiveSessions(): Promise<LiveSession[]> {
 /**
  * Process raw session data into analytics summary
  */
-export function processLiveSessionData(
+export async function processLiveSessionData(
   sessions: LiveSession[],
-): Omit<LiveSessionAnalytics, "insights" | "recommendations"> {
+): Promise<Omit<LiveSessionAnalytics, "insights" | "recommendations">> {
   if (sessions.length === 0) {
     return {
       totalSessions: 0,
@@ -277,28 +321,32 @@ export function processLiveSessionData(
     };
   }
 
-  // Process each session
-  const sessionSummaries: LiveSessionSummary[] = sessions.map((session) => {
-    const duration = calculateSessionDuration(session.time_start, session.time_end);
-    const viewerStats = calculateViewerStats(session.viewers);
-    const revenue = session.profit || 0;
-    const transactions = session.transactions?.length || 0;
+  // Process each session - calculate actual revenue from transactions
+  const sessionSummaries: LiveSessionSummary[] = await Promise.all(
+    sessions.map(async (session) => {
+      const duration = calculateSessionDuration(session.time_start, session.time_end);
+      const viewerStats = calculateViewerStats(session.viewers);
 
-    return {
-      id: session.id || "",
-      date: session.time_start || session.created_at,
-      duration,
-      maxViewers: viewerStats.max,
-      totalViewers: viewerStats.total,
-      averageViewers: viewerStats.average,
-      transactions,
-      revenue,
-      products: session.products || [],
-      conversionRate: viewerStats.max > 0 ? transactions / viewerStats.max : 0,
-      revenuePerViewer: viewerStats.max > 0 ? revenue / viewerStats.max : 0,
-      status: session.time_end ? "completed" : "active",
-    };
-  });
+      // Calculate actual revenue from transactions (sellingPrice * quantity)
+      const revenue = await calculateActualRevenue(session.transactions || []);
+      const transactions = session.transactions?.length || 0;
+
+      return {
+        id: session.id || "",
+        date: session.time_start || session.created_at,
+        duration,
+        maxViewers: viewerStats.max,
+        totalViewers: viewerStats.total,
+        averageViewers: viewerStats.average,
+        transactions,
+        revenue,
+        products: session.products || [],
+        conversionRate: viewerStats.max > 0 ? transactions / viewerStats.max : 0,
+        revenuePerViewer: viewerStats.max > 0 ? revenue / viewerStats.max : 0,
+        status: session.time_end ? "completed" : "active",
+      };
+    }),
+  );
 
   // Calculate overall metrics
   const totalSessions = sessions.length;
@@ -499,7 +547,7 @@ export async function getAILiveSessionInsights(
 export async function getLiveSessionAnalytics(): Promise<LiveSessionAnalytics> {
   try {
     const sessions = await getRecentLiveSessions();
-    const processedData = processLiveSessionData(sessions);
+    const processedData = await processLiveSessionData(sessions);
     const aiInsights = await getAILiveSessionInsights(processedData);
 
     return {
