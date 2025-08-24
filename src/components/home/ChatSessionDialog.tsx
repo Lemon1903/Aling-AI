@@ -22,7 +22,7 @@ function ChatSessionDialog({ session, children }: ChatSessionDialogProps) {
   return (
     <Dialog>
       <DialogTrigger asChild>{children}</DialogTrigger>
-      <DialogContent className="max-h-[80vh] max-w-3xl">
+      <DialogContent className="max-h-[80vh] max-w-[90%] max-sm:px-4 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <MessageCircle className="h-5 w-5" />

@@ -23,10 +23,12 @@ function useRealtimeData<T>({ collectionName, queryConstraints, converter }: Rea
     const unsubscribe = onSnapshot(
       q,
       (snapshot) => {
+        console.log("Received snapshot for", collectionName);
         setIsLoading(false);
         setData(snapshot.docs.map((doc) => doc.data()));
       },
       (error) => {
+        console.error("Error fetching snapshot for", collectionName, error);
         setIsLoading(false);
         setError(error);
         setData([]);

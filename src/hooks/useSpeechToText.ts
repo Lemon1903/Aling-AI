@@ -58,6 +58,9 @@ function useSpeechToText() {
 
         // Call the simplified API function
         const text = await speechToTextAPI(audioFile);
+        if (!text.trim()) {
+          throw new Error("No speech detected");
+        }
 
         setTranscribedText(text);
         return text;

@@ -16,7 +16,6 @@ interface ConversationAIState {
 
   // Voice result and error states
   voiceResult: VoiceCommandOutput | null;
-  voiceError: string | null;
 
   // Session state
   sessionPromise: Promise<string> | null;
@@ -28,12 +27,11 @@ interface ConversationAIState {
 interface ConversationAIActions {
   // Recording actions
   startRecording: () => Promise<void>;
-  stopAndProcessRecording: () => Promise<string | undefined>;
+  stopAndProcessRecording: () => Promise<string>;
   cancelOperation: () => void;
 
   // Voice result actions
   setVoiceResult: (result: VoiceCommandOutput | null) => void;
-  setVoiceError: (error: string | null) => void;
 
   // Session actions
   startVoiceSession: (config: ChatServiceConfig) => Promise<string>;
@@ -63,7 +61,6 @@ interface ConversationAIProviderProps {
 export function ConversationAIProvider({ children }: ConversationAIProviderProps) {
   // Local state management
   const [voiceResult, setVoiceResult] = useState<VoiceCommandOutput | null>(null);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
   const [sessionPromise, setSessionPromise] = useState<Promise<string> | null>(null);
 
   // Initialize all voice-related hooks
@@ -79,16 +76,11 @@ export function ConversationAIProvider({ children }: ConversationAIProviderProps
   const isAISpeaking = textToSpeech.isSpeaking;
 
   const errorMessage =
-    voiceRecording.error ||
-    speechToText.error ||
-    chatService.error ||
-    textToSpeech.error ||
-    voiceError;
+    voiceRecording.error || speechToText.error || chatService.error || textToSpeech.error;
 
   // Voice session management
   const startVoiceSession = useCallback(
     async (config: ChatServiceConfig): Promise<string> => {
-      setVoiceError(null);
       const sessionPromiseRef = chatService.startSession(config);
       setSessionPromise(sessionPromiseRef);
       return sessionPromiseRef;
@@ -107,7 +99,6 @@ export function ConversationAIProvider({ children }: ConversationAIProviderProps
   const resetVoiceSession = useCallback(() => {
     chatService.resetSession();
     setSessionPromise(null);
-    setVoiceError(null);
     setVoiceResult(null);
   }, [chatService]);
 
@@ -116,23 +107,15 @@ export function ConversationAIProvider({ children }: ConversationAIProviderProps
     if (isProcessing || isAISpeaking) {
       return;
     }
-    setVoiceError(null);
     voiceRecording.startRecording();
   }, [voiceRecording, isProcessing, isAISpeaking]);
 
   const stopAndProcessRecording = useCallback(async () => {
+    // Stop recording and get audio blob
     const audioBlob = await voiceRecording.stopRecording();
-    if (!audioBlob) {
-      setVoiceError("Voice Error: No audio recorded");
-      return;
-    }
 
     // Convert speech to text
     const transcribedText = await speechToText.convertSpeechToText(audioBlob);
-    if (!transcribedText.trim()) {
-      setVoiceError("Voice Error: No speech detected");
-      return;
-    }
 
     return transcribedText;
   }, [voiceRecording, speechToText]);
@@ -164,7 +147,6 @@ export function ConversationAIProvider({ children }: ConversationAIProviderProps
     isProcessing,
     isAISpeaking,
     voiceResult,
-    voiceError,
     sessionPromise,
     errorMessage,
 
@@ -173,7 +155,6 @@ export function ConversationAIProvider({ children }: ConversationAIProviderProps
     stopAndProcessRecording,
     cancelOperation,
     setVoiceResult,
-    setVoiceError,
     startVoiceSession,
     endVoiceSession,
     resetVoiceSession,
