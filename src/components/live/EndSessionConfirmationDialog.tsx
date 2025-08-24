@@ -1,6 +1,5 @@
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -8,11 +7,12 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
 import { useTheme } from "@/contexts/theme-context";
 import { useTempTransactions } from "@/stores/useTempTransactions";
 import { useItems } from "@/contexts/items-context";
 import { cn } from "@/lib/utils";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 /**
  * Props interface for EndSessionConfirmationDialog component
@@ -48,6 +48,26 @@ export function EndSessionConfirmationDialog({
   const { theme } = useTheme();
   const { transactions: tempTransactions } = useTempTransactions();
   const { items } = useItems();
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  // Handle async confirm action
+  const handleConfirm = () => {
+    console.log("EndSession confirm button clicked, isConfirming:", isConfirming);
+    
+    if (isConfirming) return; // Prevent double clicks
+    
+    setIsConfirming(true);
+    onConfirm()
+      .then(() => {
+        console.log("Session ended successfully");
+      })
+      .catch((error) => {
+        console.error("Error confirming session end:", error);
+      })
+      .finally(() => {
+        setIsConfirming(false);
+      });
+  };
 
   /**
    * Calculate total revenue and profit from all temporary transactions
@@ -78,7 +98,7 @@ export function EndSessionConfirmationDialog({
   }, [tempTransactions, items]);
 
   return (
-    <AlertDialog open={isOpen}>
+    <AlertDialog open={isOpen} onOpenChange={(open) => !isConfirming && !open && onClose()}>
       <AlertDialogContent className="max-w-lg">
         {/* Dialog Header */}
         <AlertDialogHeader>
@@ -222,13 +242,16 @@ export function EndSessionConfirmationDialog({
 
         {/* Dialog Actions */}
         <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose}>Cancel</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={onConfirm}
-            className="bg-green-600 text-white hover:bg-green-700"
+          <AlertDialogCancel onClick={onClose} disabled={isConfirming}>
+            Cancel
+          </AlertDialogCancel>
+          <Button
+            onClick={handleConfirm}
+            disabled={isConfirming}
+            className="bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
           >
-            End Session & Apply Changes
-          </AlertDialogAction>
+            {isConfirming ? "Processing..." : "End Session & Apply Changes"}
+          </Button>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

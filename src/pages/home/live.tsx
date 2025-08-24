@@ -60,9 +60,6 @@ function Live() {
   // LOCAL STATE
   // ==========================================
 
-  /** Whether the live session has been started */
-  const [sessionStart, setSessionStart] = useState(false);
-
   /** Array of product IDs selected for the current session */
   const [sessionProducts, setSessionProducts] = useState<string[]>([]);
 
@@ -87,7 +84,6 @@ function Live() {
     if (sessionProducts.length > 0) {
       try {
         await startSession(sessionProducts);
-        setSessionStart(true);
         setIsLive(true);
         toast({
           title: "Live Session Started",
@@ -133,6 +129,8 @@ function Live() {
    * Processes all temporary transactions and updates inventory
    */
   const finalizeEndSession = async () => {
+    console.log("finalizeEndSession called with", tempTransactions.length, "transactions");
+    
     try {
       // If there are pending transactions, process them all
       if (tempTransactions.length > 0) {
@@ -187,8 +185,6 @@ function Live() {
 
       // End the session
       await endSession();
-      setSessionStart(false);
-      // setIsLive(false);
       clearTransactions();
       setShowEndSessionDialog(false);
 
@@ -206,7 +202,6 @@ function Live() {
         duration: 4000,
       });
       // Continue with UI state cleanup even if database update fails
-      setSessionStart(false);
       setIsLive(false);
       clearTransactions();
       setShowEndSessionDialog(false);
@@ -269,19 +264,19 @@ function Live() {
         <div className="flex flex-col items-center space-y-4 md:space-y-6">
           {/* Voice Recorder Section */}
           <div className="flex min-h-[300px] w-full max-w-lg items-center justify-center md:min-h-[400px]">
-            {sessionStart && isSessionActive ? (
+            {isSessionActive ? (
               <div className="flex w-full flex-col gap-6">
-                <LiveVoiceRecorder disabled={!sessionStart || !isLive} />
+                <LiveVoiceRecorder disabled={!isSessionActive || !isLive} />
               </div>
             ) : (
-              <LiveVoiceRecorder disabled={!sessionStart || !isLive} />
+              <LiveVoiceRecorder disabled={!isSessionActive || !isLive} />
             )}
           </div>
 
           {/* Broadcast Control Section */}
           <div className="w-full max-w-lg">
             <BroadcastControlCard
-              isBroadcasting={sessionStart}
+              isBroadcasting={isSessionActive}
               onStartBroadcast={handleStartSession}
               onStopBroadcast={handleEndSession}
               disabled={sessionProducts.length === 0}
