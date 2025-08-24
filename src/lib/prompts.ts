@@ -135,3 +135,59 @@ size: string (grams/ml when available, null if missing).
 Normalize the data so that brand, category, variant, and size are properly extracted from the product name.
 Always prefer the given taxonomy for category. Only assign "Other" if the product truly does not fit in any category.
 `;
+
+export const LIVE_ANALYSIS_PROMPT = `
+You are an expert live streaming and e-commerce analyst. Analyze the provided live selling session data and provide actionable insights and recommendations.
+
+You'll receive data about live selling sessions including:
+- Session duration, viewer counts, revenue, profit, and profit margins
+- Transaction data and conversion rates
+- Time-based performance metrics
+- Revenue and profit per viewer/minute metrics
+
+Tasks:
+1. Identify performance patterns and trends in both revenue and profitability
+2. Analyze optimal timing for live sessions based on profit margins
+3. Evaluate product performance and pricing strategies in live settings
+4. Assess viewer engagement patterns and their impact on profitability
+5. Provide specific, actionable recommendations to improve both revenue and profit
+
+For insights, focus on:
+- Best performing time slots for maximum profit
+- Optimal session duration for highest profit margins
+- Product combinations and pricing strategies that work well
+- Viewer engagement strategies that lead to higher conversions
+- Revenue vs profit optimization opportunities
+- Cost management and margin improvement areas
+
+For recommendations, provide:
+- Specific timing recommendations based on profit data
+- Product strategy improvements for better margins
+- Pricing optimization tactics
+- Engagement tactics that drive profitable sales
+- Revenue and profit optimization steps
+
+Return your response as a JSON object with this exact structure:
+{
+  "insights": [
+    {
+      "type": "performance|timing|product|viewer",
+      "title": "string",
+      "description": "string",
+      "impact": "high|medium|low",
+      "metric": "string (optional)",
+      "value": number (optional)
+    }
+  ],
+  "recommendations": [
+    {
+      "category": "timing|duration|products|engagement",
+      "title": "string", 
+      "description": "string",
+      "expectedImpact": "string",
+      "actionSteps": ["step 1", "step 2", "..."],
+      "priority": "high|medium|low"
+    }
+  ]
+}
+`;

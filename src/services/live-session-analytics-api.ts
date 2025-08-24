@@ -9,186 +9,14 @@
  * - AI-powered recommendations for optimization
  */
 
-import { collection, getDocs, getFirestore, orderBy, query, where } from "firebase/firestore";
-import { liveSessionConverter } from "@/converters/live-session-converter";
+import { LIVE_ANALYSIS_PROMPT } from "@/lib/prompts";
+import { getSessionId, sendChatMessage } from "@/services/chat-service-api";
 import type { LiveSession } from "@/types/global";
+import type { LiveProductPerformance, LiveSessionAnalytics, LiveSessionInsight, LiveSessionRecommendation, LiveSessionSummary, PeakTime, ViewerTrend } from "@/types/live-analytics";
 
-// ============================================================================
-// INTERFACES AND TYPES
-// ============================================================================
-
-export interface LiveSessionAnalytics {
-  // Overall metrics
-  totalSessions: number;
-  totalRevenue: number;
-  totalProfit: number;
-  totalCapital: number; // Total capital/cost (revenue - profit)
-  totalViewers: number;
-  totalDuration: number; // in minutes
-  averageViewersPerSession: number;
-  averageSessionDuration: number; // in minutes
-  averageRevenuePerSession: number;
-  averageProfitPerSession: number;
-  averageCapitalPerSession: number; // Average capital per session
-  averageProfitMargin: number;
-
-  // Performance metrics
-  conversionRate: number; // transactions per viewer
-  revenuePerViewer: number;
-  profitPerViewer: number;
-  revenuePerMinute: number;
-  profitPerMinute: number;
-
-  // Session data
-  sessions: LiveSessionSummary[];
-  topPerformingSessions: LiveSessionSummary[];
-  recentSessions: LiveSessionSummary[];
-
-  // Product insights
-  topLiveProducts: LiveProductPerformance[];
-
-  // Viewer insights
-  viewerTrends: ViewerTrend[];
-  peakViewingTimes: PeakTime[];
-
-  // AI insights
-  insights: LiveSessionInsight[];
-  recommendations: LiveSessionRecommendation[];
-}
-
-export interface LiveSessionSummary {
-  id: string;
-  date: Date;
-  duration: number; // in minutes
-  maxViewers: number;
-  totalViewers: number; // sum of all viewer counts
-  averageViewers: number;
-  transactions: number;
-  revenue: number;
-  profit: number;
-  capital: number; // Cost/buying price (revenue - profit)
-  products: string[];
-  conversionRate: number;
-  revenuePerViewer: number;
-  profitMargin: number;
-  status: "completed" | "active";
-}
-
-export interface LiveProductPerformance {
-  productId: string;
-  productName: string;
-  appearancesInSessions: number;
-  totalRevenue: number;
-  averageRevenuePerSession: number;
-  conversionImpact: number; // how much it improves session conversion
-}
-
-export interface ViewerTrend {
-  timeSlot: string; // hour of day or day of week
-  averageViewers: number;
-  totalSessions: number;
-  conversionRate: number;
-}
-
-export interface PeakTime {
-  hour: number;
-  dayOfWeek: number;
-  averageViewers: number;
-  sessionCount: number;
-  averageRevenue: number;
-}
-
-export interface LiveSessionInsight {
-  type: "performance" | "timing" | "product" | "viewer";
-  title: string;
-  description: string;
-  impact: "high" | "medium" | "low";
-  metric?: string;
-  value?: number;
-}
-
-export interface LiveSessionRecommendation {
-  category: "timing" | "duration" | "products" | "engagement";
-  title: string;
-  description: string;
-  expectedImpact: string;
-  actionSteps: string[];
-  priority: "high" | "medium" | "low";
-}
-
-// ============================================================================
-// API CONFIGURATION
-// ============================================================================
-
-const API_BASE_URL = "https://ai-tools.rev21labs.com/api/v1";
-const API_KEY = "NWRmMGU0NWItZjYyMy00YjYyLTkxMTYtZDBiOTBhMjNhZDQ0";
-
-const LIVE_ANALYSIS_PROMPT = `You are an expert live streaming and e-commerce analyst. Analyze the provided live selling session data and provide actionable insights and recommendations.
-
-You'll receive data about live selling sessions including:
-- Session duration, viewer counts, revenue, profit, and profit margins
-- Transaction data and conversion rates
-- Time-based performance metrics
-- Revenue and profit per viewer/minute metrics
-
-Tasks:
-1. Identify performance patterns and trends in both revenue and profitability
-2. Analyze optimal timing for live sessions based on profit margins
-3. Evaluate product performance and pricing strategies in live settings
-4. Assess viewer engagement patterns and their impact on profitability
-5. Provide specific, actionable recommendations to improve both revenue and profit
-
-For insights, focus on:
-- Best performing time slots for maximum profit
-- Optimal session duration for highest profit margins
-- Product combinations and pricing strategies that work well
-- Viewer engagement strategies that lead to higher conversions
-- Revenue vs profit optimization opportunities
-- Cost management and margin improvement areas
-
-For recommendations, provide:
-- Specific timing recommendations based on profit data
-- Product strategy improvements for better margins
-- Pricing optimization tactics
-- Engagement tactics that drive profitable sales
-- Revenue and profit optimization steps
-
-Return your response as a JSON object with this exact structure:
-{
-  "insights": [
-    {
-      "type": "performance|timing|product|viewer",
-      "title": "string",
-      "description": "string",
-      "impact": "high|medium|low",
-      "metric": "string (optional)",
-      "value": number (optional)
-    }
-  ],
-  "recommendations": [
-    {
-      "category": "timing|duration|products|engagement",
-      "title": "string", 
-      "description": "string",
-      "expectedImpact": "string",
-      "actionSteps": ["step 1", "step 2", "..."],
-      "priority": "high|medium|low"
-    }
-  ]
-}
-
-Analyze this live session data:`;
-
-// ============================================================================
-// DATABASE SETUP
-// ============================================================================
-
-const db = getFirestore();
-const liveSessionsCollection = collection(db, "live_sessions").withConverter(liveSessionConverter);
-
-// ============================================================================
+// ===========================================================================
 // UTILITY FUNCTIONS
-// ============================================================================
+// ===========================================================================
 
 /**
  * Calculate session duration in minutes
@@ -215,60 +43,16 @@ function calculateViewerStats(viewers: { count: number; timestamp: Date }[]) {
   return { max, total, average };
 }
 
-/**
- * Get hour of day (0-23)
- */
-function getHour(date: Date): number {
-  return date.getHours();
-}
-
 // ============================================================================
 // MAIN ANALYTICS FUNCTIONS
 // ============================================================================
 
 /**
- * Fetch all live sessions from Firebase
- */
-export async function getAllLiveSessions(): Promise<LiveSession[]> {
-  try {
-    const q = query(liveSessionsCollection, orderBy("created_at", "desc"));
-    const querySnapshot = await getDocs(q);
-
-    return querySnapshot.docs.map((doc) => doc.data());
-  } catch (error) {
-    console.error("Error fetching live sessions:", error);
-    throw new Error("Failed to fetch live session data");
-  }
-}
-
-/**
- * Fetch recent live sessions (last 30 days)
- */
-export async function getRecentLiveSessions(): Promise<LiveSession[]> {
-  try {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-
-    const q = query(
-      liveSessionsCollection,
-      where("created_at", ">=", thirtyDaysAgo),
-      orderBy("created_at", "desc"),
-    );
-
-    const querySnapshot = await getDocs(q);
-    return querySnapshot.docs.map((doc) => doc.data());
-  } catch (error) {
-    console.error("Error fetching recent live sessions:", error);
-    throw new Error("Failed to fetch recent live session data");
-  }
-}
-
-/**
  * Process raw session data into analytics summary
  */
-export async function processLiveSessionData(
+export function processLiveSessionData(
   sessions: LiveSession[],
-): Promise<Omit<LiveSessionAnalytics, "insights" | "recommendations">> {
+): Omit<LiveSessionAnalytics, "insights" | "recommendations"> {
   if (sessions.length === 0) {
     return {
       totalSessions: 0,
@@ -369,7 +153,7 @@ export async function processLiveSessionData(
   } = {};
 
   sessionSummaries.forEach((session) => {
-    const hour = getHour(new Date(session.date));
+    const hour = new Date(session.date).getHours();
     if (!hourlyTrends[hour]) {
       hourlyTrends[hour] = { viewers: [], sessions: 0, conversions: [] };
     }
@@ -434,8 +218,6 @@ export async function getAILiveSessionInsights(
   analyticsData: Omit<LiveSessionAnalytics, "insights" | "recommendations">,
 ): Promise<{ insights: LiveSessionInsight[]; recommendations: LiveSessionRecommendation[] }> {
   try {
-    const sessionId = `live-session-analysis-${Date.now()}`;
-
     const analyticsJson = JSON.stringify(
       {
         totalSessions: analyticsData.totalSessions,
@@ -457,38 +239,21 @@ export async function getAILiveSessionInsights(
       2,
     );
 
-    const fullPrompt = `${LIVE_ANALYSIS_PROMPT}\n${analyticsJson}`;
+    const fullPrompt = `${LIVE_ANALYSIS_PROMPT}\nAnalyze this live session data:\n${analyticsJson}`;
 
-    const response = await fetch(`${API_BASE_URL}/ai/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": API_KEY,
-        "session-id": sessionId,
-      },
-      body: JSON.stringify({
-        content: fullPrompt,
-      }),
-    });
+    const sessionId = await getSessionId();
+    const aiResponse = await sendChatMessage(sessionId, fullPrompt);
 
-    if (!response.ok) {
-      throw new Error(`AI analysis failed: ${response.status}`);
-    }
-
-    const result = await response.json();
-
-    if (result.content) {
-      try {
-        const parsedContent = JSON.parse(result.content);
-        if (parsedContent.insights && parsedContent.recommendations) {
-          return {
-            insights: parsedContent.insights,
-            recommendations: parsedContent.recommendations,
-          };
-        }
-      } catch {
-        console.warn("Could not parse AI response as JSON, using fallback");
+    try {
+      const parsedContent = JSON.parse(aiResponse);
+      if (parsedContent.insights && parsedContent.recommendations) {
+        return {
+          insights: parsedContent.insights,
+          recommendations: parsedContent.recommendations,
+        };
       }
+    } catch {
+      console.warn("Could not parse AI response as JSON, using fallback");
     }
 
     // Fallback insights if AI fails
@@ -576,10 +341,11 @@ export async function getAILiveSessionInsights(
 /**
  * Get comprehensive live session analytics
  */
-export async function getLiveSessionAnalytics(): Promise<LiveSessionAnalytics> {
+export async function getLiveSessionAnalytics(
+  sessions: LiveSession[],
+): Promise<LiveSessionAnalytics> {
   try {
-    const sessions = await getRecentLiveSessions();
-    const processedData = await processLiveSessionData(sessions);
+    const processedData = processLiveSessionData(sessions);
     const aiInsights = await getAILiveSessionInsights(processedData);
 
     return {
@@ -596,6 +362,6 @@ export async function getLiveSessionAnalytics(): Promise<LiveSessionAnalytics> {
 /**
  * Refresh analytics data (for manual refresh button)
  */
-export async function refreshLiveSessionAnalytics(): Promise<LiveSessionAnalytics> {
-  return getLiveSessionAnalytics();
-}
+// export async function refreshLiveSessionAnalytics(): Promise<LiveSessionAnalytics> {
+//   return getLiveSessionAnalytics();
+// }
