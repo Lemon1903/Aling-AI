@@ -10,7 +10,7 @@ function ChatSessionMessage({ message }: { message: TChatSessionMessage }) {
     // Remove ```json``` code blocks first
     let cleanedContent = content.replace(/```json\n?/g, "").replace(/\n?```/g, "");
 
-    if (cleanedContent.includes(CONFIRMATION_KEYWORD)) {
+    if (cleanedContent.toLowerCase().includes(CONFIRMATION_KEYWORD)) {
       const jsonContent = extractJsonObject<VoiceCommandExpectedOutput>(cleanedContent);
       if (jsonContent) {
         // Convert JSON to natural language description
@@ -36,9 +36,9 @@ function ChatSessionMessage({ message }: { message: TChatSessionMessage }) {
             if (item.size) parts.push(`Size: ${item.size}`);
             return parts.join(" ");
           })
-          .join(", ");
+          .join("\n- ");
 
-        const readableFormat = `${operationText} ${itemsText}`;
+        const readableFormat = `${operationText}:\n- ${itemsText}`;
 
         // Replace the original JSON in the content with the readable version
         const match = cleanedContent.match(JSON_REGEX);
