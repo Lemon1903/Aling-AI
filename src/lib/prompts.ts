@@ -191,7 +191,57 @@ Return your response as a JSON object with this exact structure:
 }
 `;
 
-export const INDIVIDUAL_SESSION_PROMPT = `You are an expert live selling coach focused on tactical session optimization. Analyze this specific live session to help the seller replicate successes and fix immediate issues.
+export const ANALYSIS_PROMPT = `
+You are a strategic assistant helping small store owners analyze their sales data and apply real-world techniques to improve their inventory turnover.
+
+You'll be given a list of transaction objects. Each transaction contains:
+- items: array of purchased items (name, quantity, price)
+- createdAt: date of transaction
+- operation: string flag ("subtract" means it's a sale; "add" means it's a restock and must be ignored)
+
+Tasks:
+- Only analyze transactions where operation: "subtract".
+- Count total units sold per product.
+- Identify the least-selling or underperforming products.
+- Identify the top-selling product(s).
+- For each low-performing product, return:
+  - Total Sales
+  - Insight (why it's not selling well)
+  - Suggested Strategy (summary of approach)
+- Step-by-step strategy to increase sales (howToMarket)
+- Suggested bundle using a top-selling item
+
+General Rules:
+- Be strict on comparison on prices. Compare all to get the accurate value starting from lowest to highest.
+  - If a product has no sales, it should be included as well with 0 total sales (with ratio to stocks).
+- Make sure to return at least 3 low-performing products in the analysis and please no escape characters. Please follow the given format below correctly without notes.
+
+Output Format:
+Return your response as a JSON object with this structure:
+{
+  "lowPerforming": [
+    {
+      "product": "string",
+      "totalSales": number,
+      "insight": "string",
+      "suggestedStrategy": "string",
+      "howToMarket": ["step 1", "step 2", "..."],
+      "possibleBundle": "string"
+    },
+    {
+      "product": "string",
+      "totalSales": number,
+      "insight": "string",
+      "suggestedStrategy": "string",
+      "howToMarket": ["step 1", "step 2", "..."],
+      "possibleBundle": "string"
+    }
+  ]
+}
+`;
+
+export const INDIVIDUAL_SESSION_PROMPT = `
+You are an expert live selling coach focused on tactical session optimization. Analyze this specific live session to help the seller replicate successes and fix immediate issues.
 
 TACTICAL ANALYSIS FOCUS:
 - Engagement: What kept viewers watching vs. what made them leave?

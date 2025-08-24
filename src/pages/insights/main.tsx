@@ -2,17 +2,17 @@
 
 import {
   AlertTriangle,
+  BarChart,
   Loader2,
   ShoppingCart,
   Star,
   TrendingDown,
   TrendingUp,
-  BarChart,
 } from "lucide-react";
 import {
   Bar,
-  BarChart as RechartsBarChart,
   CartesianGrid,
+  BarChart as RechartsBarChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -22,147 +22,131 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useTheme } from "@/contexts/theme-context";
+import { useTransactions } from "@/contexts/transaction-context";
+import { analyzeSalesData, calculateSalesData } from "@/services/sales-analysis-api";
+import type { Transaction } from "@/types/global";
+import type { SalesAnalysisResponse } from "@/types/store-analytics";
+import { useEffect, useState } from "react";
 
-interface Product {
-  name: string;
-  sales: number;
-  revenue: number;
-}
+function Main() {
+  const { theme } = useTheme();
+  const [aiAnalysis, setAiAnalysis] = useState<SalesAnalysisResponse | null>(null);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const [isAnalysisLoading, setIsAnalysisLoading] = useState(true);
 
-interface StockData {
-  name: string;
-  restocked: number;
-  cost: number;
-}
+  const { transactions, isLoading: isTransactionsLoading, error } = useTransactions();
 
-interface AnalysisProduct {
-  product: string;
-  totalSales: number;
-  insight: string;
-  suggestedStrategy: string;
-  possibleBundle: string;
-  howToMarket: string[] | string;
-}
+  const isLoading = isTransactionsLoading || isAnalysisLoading;
+  const errorMessage = error?.message || analysisError;
 
-interface SalesData {
-  products: Product[];
-  stock: StockData[];
-  summary: {
-    totalRevenue: number;
-    totalItems: number;
-    salesTransactions: number;
-    totalRestocked: number;
-    totalRestockCost: number;
-    restockTransactions: number;
+  const loadAnalysis = async (transactions: Transaction[]) => {
+    try {
+      setAnalysisError(null);
+      setIsAnalysisLoading(true);
+      const analysis = await analyzeSalesData(transactions);
+      setAiAnalysis(analysis);
+    } catch (error) {
+      console.error("Failed to load AI analysis:", error);
+      setAnalysisError(error instanceof Error ? error.message : "Failed to analyze sales data");
+    } finally {
+      setIsAnalysisLoading(false);
+    }
   };
-}
 
-interface MainProps {
-  theme: string;
-  salesData: SalesData;
-  isLoading: boolean;
-  analysisError: string | null;
-  aiAnalysis: { lowPerforming: AnalysisProduct[] } | null;
-  onRetryAnalysis: () => void;
-}
+  useEffect(() => {
+    if (transactions) {
+      loadAnalysis(transactions);
+    }
+  }, [transactions]);
 
-function Main({
-  theme,
-  salesData,
-  isLoading,
-  analysisError,
-  aiAnalysis,
-  onRetryAnalysis,
-}: MainProps) {
+  if (isTransactionsLoading || !transactions) {
+    return (
+      <Card>
+        <CardContent className="p-8 text-center">
+          <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-purple-500 dark:text-cyan-400" />
+          <div className="mb-2 text-lg font-semibold text-gray-800 dark:text-white">
+            Loading Your Transactions...
+          </div>
+          <div className="text-sm text-gray-600 dark:text-slate-400">
+            Fetching data to provide insights
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (errorMessage) {
+    return (
+      <Card className="border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-red-800 dark:text-red-400">
+            <AlertTriangle className="h-5 w-5" />
+            Error Loading Transactions
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="mb-3 text-red-700 dark:text-red-300">{errorMessage}</p>
+          <Button
+            onClick={() => loadAnalysis(transactions)}
+            disabled={isLoading}
+            className="bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:hover:bg-red-600"
+          >
+            {isLoading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Loading...
+              </>
+            ) : (
+              "Retry"
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const salesData = calculateSalesData(transactions);
+
   return (
     <div className="space-y-6">
       {/* Quick Stats Summary */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <Card
-          className={`${
-            theme === "dark" ? "border-slate-700 bg-slate-800" : "border-gray-200 bg-white"
-          }`}
-        >
+        <Card className="border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800">
           <CardContent className="p-4 text-center">
-            <TrendingUp
-              className={`h-8 w-8 ${
-                theme === "dark" ? "text-blue-400" : "text-blue-600"
-              } mx-auto mb-2`}
-            />
-            <div
-              className={`text-2xl font-bold ${
-                theme === "dark" ? "text-blue-300" : "text-blue-700"
-              }`}
-            >
+            <TrendingUp className="mx-auto mb-2 h-8 w-8 text-blue-600 dark:text-blue-400" />
+            <div className="text-2xl font-bold text-blue-700 dark:text-blue-300">
               ₱{salesData.summary.totalRevenue.toFixed(2)}
             </div>
-            <div className={`text-sm ${theme === "dark" ? "text-blue-400" : "text-blue-600"}`}>
-              Kabuuang Kita
-            </div>
+            <div className="text-sm text-blue-600 dark:text-blue-400">Kabuuang Kita</div>
           </CardContent>
         </Card>
 
-        <Card
-          className={`${
-            theme === "dark" ? "border-slate-700 bg-slate-800" : "border-gray-200 bg-white"
-          }`}
-        >
+        <Card className="border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800">
           <CardContent className="p-4 text-center">
-            <ShoppingCart
-              className={`h-8 w-8 ${
-                theme === "dark" ? "text-green-400" : "text-green-600"
-              } mx-auto mb-2`}
-            />
-            <div
-              className={`text-2xl font-bold ${
-                theme === "dark" ? "text-green-300" : "text-green-700"
-              }`}
-            >
+            <ShoppingCart className="mx-auto mb-2 h-8 w-8 text-green-600 dark:text-green-400" />
+            <div className="text-2xl font-bold text-green-700 dark:text-green-300">
               {salesData.summary.totalItems}
             </div>
-            <div className={`text-sm ${theme === "dark" ? "text-green-400" : "text-green-600"}`}>
-              Kabuuang Nakita
-            </div>
+            <div className="text-sm text-green-600 dark:text-green-400">Kabuuang Nakita</div>
           </CardContent>
         </Card>
 
-        <Card
-          className={`${
-            theme === "dark" ? "border-slate-700 bg-slate-800" : "border-gray-200 bg-white"
-          }`}
-        >
+        <Card className="border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800">
           <CardContent className="p-4 text-center">
-            <Star
-              className={`h-8 w-8 ${
-                theme === "dark" ? "text-yellow-400" : "text-yellow-600"
-              } mx-auto mb-2`}
-            />
-            <div
-              className={`text-2xl font-bold ${
-                theme === "dark" ? "text-yellow-300" : "text-yellow-700"
-              }`}
-            >
+            <Star className="mx-auto mb-2 h-8 w-8 text-yellow-600 dark:text-yellow-400" />
+            <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">
               {salesData.summary.salesTransactions}
             </div>
-            <div className={`text-sm ${theme === "dark" ? "text-yellow-400" : "text-yellow-600"}`}>
-              Mga Benta Ngayon
-            </div>
+            <div className="text-sm text-yellow-600 dark:text-yellow-400">Mga Benta Ngayon</div>
           </CardContent>
         </Card>
       </div>
 
       {/* Sales Chart */}
-      <Card
-        className={`border backdrop-blur-sm ${
-          theme === "dark" ? "border-slate-700 bg-slate-800/70" : "border-gray-200 bg-white/70"
-        }`}
-      >
+      <Card className="border border-gray-200 bg-white/70 backdrop-blur-sm dark:border-slate-700 dark:bg-slate-800/70">
         <CardHeader>
-          <CardTitle
-            className={`flex items-center gap-2 ${
-              theme === "dark" ? "text-white" : "text-gray-800"
-            }`}
-          >
+          <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-white">
             <BarChart className="h-5 w-5" />
             Pinaka-mabentang Produkto (Ngayong Linggo)
           </CardTitle>
@@ -189,25 +173,13 @@ function Main({
 
       {/* Loading State */}
       {isLoading && (
-        <Card
-          className={`border ${
-            theme === "dark" ? "border-slate-700 bg-slate-800/50" : "border-gray-200 bg-white"
-          }`}
-        >
+        <Card className="border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800/50">
           <CardContent className="p-8 text-center">
-            <Loader2
-              className={`mx-auto mb-4 h-8 w-8 animate-spin ${
-                theme === "dark" ? "text-cyan-400" : "text-purple-500"
-              }`}
-            />
-            <div
-              className={`mb-2 text-lg font-semibold ${
-                theme === "dark" ? "text-white" : "text-gray-800"
-              }`}
-            >
+            <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-purple-500 dark:text-cyan-400" />
+            <div className="mb-2 text-lg font-semibold text-gray-800 dark:text-white">
               Analyzing Your Sales Data...
             </div>
-            <div className={`text-sm ${theme === "dark" ? "text-slate-400" : "text-gray-600"}`}>
+            <div className="text-sm text-gray-600 dark:text-slate-400">
               AI is processing your transactions to provide insights
             </div>
           </CardContent>
@@ -216,31 +188,19 @@ function Main({
 
       {/* AI Analysis Section */}
       {analysisError && (
-        <Card
-          className={`border ${
-            theme === "dark" ? "border-red-800 bg-red-900/20" : "border-red-200 bg-red-50"
-          }`}
-        >
+        <Card className="border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
           <CardHeader>
-            <CardTitle
-              className={`flex items-center gap-2 ${
-                theme === "dark" ? "text-red-400" : "text-red-800"
-              }`}
-            >
+            <CardTitle className="flex items-center gap-2 text-red-800 dark:text-red-400">
               <AlertTriangle className="h-5 w-5" />
               Analysis Error
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className={`mb-3 ${theme === "dark" ? "text-red-300" : "text-red-700"}`}>
-              {analysisError}
-            </p>
+            <p className="mb-3 text-red-700 dark:text-red-300">{analysisError}</p>
             <Button
-              onClick={onRetryAnalysis}
+              onClick={() => loadAnalysis(transactions)}
               disabled={isLoading}
-              className={`text-white disabled:opacity-50 ${
-                theme === "dark" ? "bg-red-700 hover:bg-red-600" : "bg-red-600 hover:bg-red-700"
-              }`}
+              className="bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:hover:bg-red-600"
             >
               {isLoading ? (
                 <>
@@ -259,143 +219,73 @@ function Main({
         aiAnalysis.lowPerforming &&
         Array.isArray(aiAnalysis.lowPerforming) &&
         aiAnalysis.lowPerforming.length > 0 && (
-          <Card
-            className={`border ${
-              theme === "dark"
-                ? "border-slate-700 bg-gradient-to-r from-slate-800 to-slate-900"
-                : "border-gray-200 bg-gradient-to-r from-gray-50 to-white"
-            }`}
-          >
+          <Card className="border border-gray-200 bg-gradient-to-r from-gray-50 to-white dark:border-slate-700 dark:bg-gradient-to-r dark:from-slate-800 dark:to-slate-900">
             <CardHeader>
-              <CardTitle
-                className={`flex items-center gap-2 ${
-                  theme === "dark" ? "text-white" : "text-gray-800"
-                }`}
-              >
+              <CardTitle className="flex items-center gap-2 text-gray-800 dark:text-white">
                 <AlertTriangle className="h-5 w-5" />
                 AI Strategic Analysis: Low-Performing Products ({aiAnalysis.lowPerforming.length})
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="max-h-96 space-y-4 overflow-y-auto pr-2">
-                {aiAnalysis.lowPerforming.map((product: AnalysisProduct, index: number) => (
+              <div className="custom-scrollbar max-h-96 space-y-4 overflow-y-auto pr-2">
+                {aiAnalysis.lowPerforming.map((product, index: number) => (
                   <div
                     key={index}
-                    className={`rounded-lg border p-4 ${
-                      theme === "dark"
-                        ? "border-slate-600 bg-slate-700"
-                        : "border-gray-200 bg-white"
-                    }`}
+                    className="rounded-lg border border-gray-200 bg-white p-4 dark:border-slate-600 dark:bg-slate-700"
                   >
                     <div className="mb-3 flex items-center justify-between">
-                      <h3
-                        className={`text-lg font-semibold ${
-                          theme === "dark" ? "text-white" : "text-gray-800"
-                        }`}
-                      >
+                      <h3 className="text-lg font-semibold text-gray-800 dark:text-white">
                         #{index + 1}: {product.product}
                       </h3>
-                      <Badge
-                        className={`${
-                          theme === "dark"
-                            ? "bg-red-900/50 text-red-300"
-                            : "bg-red-100 text-red-800"
-                        }`}
-                      >
+                      <Badge className="bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300">
                         {product.totalSales} units sold
                       </Badge>
                     </div>
 
                     <div className="space-y-3">
                       <div>
-                        <h4
-                          className={`mb-1 font-medium ${
-                            theme === "dark" ? "text-gray-300" : "text-gray-800"
-                          }`}
-                        >
+                        <h4 className="mb-1 font-medium text-gray-800 dark:text-gray-300">
                           Market Insight
                         </h4>
-                        <p
-                          className={`text-sm ${
-                            theme === "dark" ? "text-gray-400" : "text-gray-700"
-                          }`}
-                        >
+                        <p className="text-sm text-gray-700 dark:text-gray-400">
                           {product.insight}
                         </p>
                       </div>
 
                       <div>
-                        <h4
-                          className={`mb-1 font-medium ${
-                            theme === "dark" ? "text-gray-300" : "text-gray-800"
-                          }`}
-                        >
+                        <h4 className="mb-1 font-medium text-gray-800 dark:text-gray-300">
                           Suggested Strategy
                         </h4>
-                        <p
-                          className={`text-sm ${
-                            theme === "dark" ? "text-gray-400" : "text-gray-700"
-                          }`}
-                        >
+                        <p className="text-sm text-gray-700 dark:text-gray-400">
                           {product.suggestedStrategy}
                         </p>
                       </div>
 
                       <div>
-                        <h4
-                          className={`mb-1 font-medium ${
-                            theme === "dark" ? "text-gray-300" : "text-gray-800"
-                          }`}
-                        >
+                        <h4 className="mb-1 font-medium text-gray-800 dark:text-gray-300">
                           Bundle Opportunity
                         </h4>
-                        <p
-                          className={`rounded border p-2 text-sm ${
-                            theme === "dark"
-                              ? "border-blue-800 bg-blue-900/30 text-blue-300"
-                              : "border-blue-200 bg-blue-50 text-gray-700"
-                          }`}
-                        >
+                        <p className="rounded border border-blue-200 bg-blue-50 p-2 text-sm text-gray-700 dark:border-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
                           {product.possibleBundle}
                         </p>
                       </div>
 
                       <div>
-                        <h4
-                          className={`mb-2 font-medium ${
-                            theme === "dark" ? "text-gray-300" : "text-gray-800"
-                          }`}
-                        >
+                        <h4 className="mb-2 font-medium text-gray-800 dark:text-gray-300">
                           Marketing Action Plan
                         </h4>
                         <div className="max-h-36 space-y-2">
                           {Array.isArray(product.howToMarket) ? (
                             product.howToMarket.map((step: string, stepIndex: number) => (
                               <div key={stepIndex} className="flex items-start gap-2">
-                                <div
-                                  className={`mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full text-xs font-bold text-white ${
-                                    theme === "dark" ? "bg-cyan-500" : "bg-purple-500"
-                                  }`}
-                                >
+                                <div className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-purple-500 text-xs font-bold text-white dark:bg-cyan-500">
                                   {stepIndex + 1}
                                 </div>
-                                <p
-                                  className={`text-sm ${
-                                    theme === "dark" ? "text-gray-400" : "text-gray-700"
-                                  }`}
-                                >
-                                  {step}
-                                </p>
+                                <p className="text-sm text-gray-700 dark:text-gray-400">{step}</p>
                               </div>
                             ))
                           ) : (
-                            <p
-                              className={`rounded p-2 text-sm ${
-                                theme === "dark"
-                                  ? "bg-slate-800 text-gray-400"
-                                  : "bg-gray-50 text-gray-700"
-                              }`}
-                            >
+                            <p className="rounded bg-gray-50 p-2 text-sm text-gray-700 dark:bg-slate-800 dark:text-gray-400">
                               {product.howToMarket || "No marketing steps provided"}
                             </p>
                           )}
@@ -411,17 +301,9 @@ function Main({
 
       {/* Top and Bottom Performers */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <Card
-          className={`border ${
-            theme === "dark" ? "border-green-800 bg-green-900/20" : "border-green-200 bg-green-50"
-          }`}
-        >
+        <Card className="border border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/20">
           <CardHeader>
-            <CardTitle
-              className={`flex items-center gap-2 ${
-                theme === "dark" ? "text-green-400" : "text-green-800"
-              }`}
-            >
+            <CardTitle className="flex items-center gap-2 text-green-800 dark:text-green-400">
               <TrendingUp className="h-5 w-5" />
               Patok na Paninda
             </CardTitle>
@@ -430,52 +312,30 @@ function Main({
             {salesData.products.slice(0, 3).map((item, index) => (
               <div
                 key={item.name}
-                className={`flex items-center justify-between rounded-lg p-3 ${
-                  theme === "dark" ? "bg-slate-700" : "bg-white"
-                }`}
+                className="flex items-center justify-between rounded-lg bg-white p-3 dark:bg-slate-700"
               >
                 <div className="flex items-center gap-3">
                   <div className="flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-sm font-bold text-white">
                     {index + 1}
                   </div>
-                  <span
-                    className={`font-medium ${
-                      theme === "dark" ? "text-green-300" : "text-green-800"
-                    }`}
-                  >
+                  <span className="font-medium text-green-800 dark:text-green-300">
                     {item.name}
                   </span>
                 </div>
                 <div className="text-right">
-                  <p
-                    className={`font-semibold ${
-                      theme === "dark" ? "text-green-300" : "text-green-800"
-                    }`}
-                  >
+                  <p className="font-semibold text-green-800 dark:text-green-300">
                     {item.sales} pcs
                   </p>
-                  <p
-                    className={`text-sm ${theme === "dark" ? "text-green-500" : "text-green-600"}`}
-                  >
-                    ₱{item.revenue}
-                  </p>
+                  <p className="text-sm text-green-600 dark:text-green-500">₱{item.revenue}</p>
                 </div>
               </div>
             ))}
           </CardContent>
         </Card>
 
-        <Card
-          className={`border ${
-            theme === "dark" ? "border-red-800 bg-red-900/20" : "border-red-200 bg-red-50"
-          }`}
-        >
+        <Card className="border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
           <CardHeader>
-            <CardTitle
-              className={`flex items-center gap-2 ${
-                theme === "dark" ? "text-red-400" : "text-red-800"
-              }`}
-            >
+            <CardTitle className="flex items-center gap-2 text-red-800 dark:text-red-400">
               <TrendingDown className="h-5 w-5" />
               Mabagal na Benta
             </CardTitle>
@@ -487,33 +347,17 @@ function Main({
               .map((item, index) => (
                 <div
                   key={item.name}
-                  className={`flex items-center justify-between rounded-lg p-3 ${
-                    theme === "dark" ? "bg-slate-700" : "bg-white"
-                  }`}
+                  className="flex items-center justify-between rounded-lg bg-white p-3 dark:bg-slate-700"
                 >
                   <div className="flex items-center gap-3">
                     <div className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-sm font-bold text-white">
                       {index + 1}
                     </div>
-                    <span
-                      className={`font-medium ${
-                        theme === "dark" ? "text-red-300" : "text-red-800"
-                      }`}
-                    >
-                      {item.name}
-                    </span>
+                    <span className="font-medium text-red-800 dark:text-red-300">{item.name}</span>
                   </div>
                   <div className="text-right">
-                    <p
-                      className={`font-semibold ${
-                        theme === "dark" ? "text-red-300" : "text-red-800"
-                      }`}
-                    >
-                      {item.sales} pcs
-                    </p>
-                    <p className={`text-sm ${theme === "dark" ? "text-red-500" : "text-red-600"}`}>
-                      ₱{item.revenue}
-                    </p>
+                    <p className="font-semibold text-red-800 dark:text-red-300">{item.sales} pcs</p>
+                    <p className="text-sm text-red-600 dark:text-red-500">₱{item.revenue}</p>
                   </div>
                 </div>
               ))}
@@ -522,17 +366,9 @@ function Main({
       </div>
 
       {/* Inventory Turnover Analysis */}
-      <Card
-        className={`${
-          theme === "dark" ? "border-slate-700 bg-slate-800" : "border-gray-200 bg-white"
-        }`}
-      >
+      <Card className="border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800">
         <CardHeader>
-          <CardTitle
-            className={`${
-              theme === "dark" ? "text-indigo-300" : "text-indigo-600"
-            } flex items-center gap-2`}
-          >
+          <CardTitle className="flex items-center gap-2 text-indigo-600 dark:text-indigo-300">
             <TrendingUp className="h-5 w-5" />
             Galaw ng Paninda
           </CardTitle>
@@ -567,65 +403,41 @@ function Main({
 
               return turnoverData.length > 0 ? (
                 <div className="space-y-3">
-                  <p
-                    className={`${
-                      theme === "dark" ? "text-indigo-400" : "text-indigo-600"
-                    } mb-3 text-sm`}
-                  >
+                  <p className="mb-3 text-sm text-indigo-600 dark:text-indigo-400">
                     Turnover ratio shows how much of restocked inventory was sold (Sold/Restocked *
                     100%)
                   </p>
                   {turnoverData.map((item, index) => (
                     <div
                       key={item?.name}
-                      className={`flex items-center justify-between p-3 ${
-                        theme === "dark"
-                          ? "border-slate-600 bg-slate-700"
-                          : "border-gray-200 bg-gray-50"
-                      } rounded-lg border`}
+                      className="flex items-center justify-between rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-slate-600 dark:bg-slate-700"
                     >
                       <div className="flex items-center gap-3">
                         <div
-                          className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-bold text-white ${
+                          className={
                             item?.status === "High Turnover"
-                              ? "bg-green-500"
+                              ? "flex h-6 w-6 items-center justify-center rounded-full bg-green-500 text-xs font-bold text-white"
                               : item?.status === "Medium Turnover"
-                                ? "bg-yellow-500"
-                                : "bg-red-500"
-                          }`}
+                                ? "flex h-6 w-6 items-center justify-center rounded-full bg-yellow-500 text-xs font-bold text-white"
+                                : "flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white"
+                          }
                         >
                           {index + 1}
                         </div>
                         <div>
-                          <span
-                            className={`font-medium ${
-                              theme === "dark" ? "text-indigo-300" : "text-indigo-600"
-                            }`}
-                          >
+                          <span className="font-medium text-indigo-600 dark:text-indigo-300">
                             {item?.name}
                           </span>
-                          <div
-                            className={`text-xs ${
-                              theme === "dark" ? "text-indigo-400" : "text-indigo-500"
-                            }`}
-                          >
+                          <div className="text-xs text-indigo-500 dark:text-indigo-400">
                             {item?.status}
                           </div>
                         </div>
                       </div>
                       <div className="text-right">
-                        <p
-                          className={`font-semibold ${
-                            theme === "dark" ? "text-indigo-300" : "text-indigo-600"
-                          }`}
-                        >
+                        <p className="font-semibold text-indigo-600 dark:text-indigo-300">
                           {item?.turnoverRatio}%
                         </p>
-                        <p
-                          className={`text-xs ${
-                            theme === "dark" ? "text-indigo-400" : "text-indigo-500"
-                          }`}
-                        >
+                        <p className="text-xs text-indigo-500 dark:text-indigo-400">
                           {item?.sold} sold / {item?.restocked} restocked
                         </p>
                       </div>
@@ -634,7 +446,7 @@ function Main({
                 </div>
               ) : (
                 <div className="py-4 text-center">
-                  <p className={`${theme === "dark" ? "text-indigo-400" : "text-indigo-500"}`}>
+                  <p className="text-indigo-500 dark:text-indigo-400">
                     No products with both sales and restock data found
                   </p>
                 </div>

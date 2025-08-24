@@ -517,8 +517,6 @@ async function getAIIndividualSessionInsights(
   metrics: IndividualSessionAnalytics["detailedMetrics"],
 ): Promise<{ insights: LiveSessionInsight[]; recommendations: LiveSessionRecommendation[] }> {
   try {
-    const sessionId = `individual-session-analysis-${session.id}-${Date.now()}`;
-
     const sessionJson = JSON.stringify(
       {
         sessionId: session.id,
@@ -551,36 +549,19 @@ async function getAIIndividualSessionInsights(
 
     const fullPrompt = `${INDIVIDUAL_SESSION_PROMPT}\n${sessionJson}`;
 
-    const response = await fetch(`${import.meta.env.VITE_AI_API_URL}/ai/chat`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": import.meta.env.VITE_AI_API_KEY,
-        "session-id": sessionId,
-      },
-      body: JSON.stringify({
-        content: fullPrompt,
-      }),
-    });
+    const sessionId = await getSessionId();
+    const aiResponse = await sendChatMessage(sessionId, fullPrompt);
 
-    if (!response.ok) {
-      throw new Error(`AI analysis failed: ${response.status}`);
-    }
-
-    const result = await response.json();
-
-    if (result.content) {
-      try {
-        const parsedContent = JSON.parse(result.content);
-        if (parsedContent.insights && parsedContent.recommendations) {
-          return {
-            insights: parsedContent.insights,
-            recommendations: parsedContent.recommendations,
-          };
-        }
-      } catch {
-        console.warn("Could not parse AI response as JSON, using fallback");
+    try {
+      const parsedContent = JSON.parse(aiResponse);
+      if (parsedContent.insights && parsedContent.recommendations) {
+        return {
+          insights: parsedContent.insights,
+          recommendations: parsedContent.recommendations,
+        };
       }
+    } catch {
+      console.warn("Could not parse AI response as JSON, using fallback");
     }
 
     // Fallback insights for individual session
