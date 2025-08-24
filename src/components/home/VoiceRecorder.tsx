@@ -41,13 +41,15 @@ function VoiceRecorder({
   }, [isRecording, isAISpeaking]);
 
   const handleVoiceInput = () => {
-    if (disabled || isDataLoading || isProcessing || isAISpeaking) {
+    if (disabled || isDataLoading || isAISpeaking) {
       return;
     }
 
-    if (isRecording) {
+    // Allow stopping during recording or processing
+    if (isRecording || isProcessing) {
       onStop();
     } else {
+      // Only start recording if not in any busy state
       onRecord();
     }
   };
@@ -83,7 +85,7 @@ function VoiceRecorder({
                   : isAISpeaking
                     ? "border-green-400 bg-gradient-to-r from-green-500/20 to-blue-500/20 shadow-2xl shadow-green-500/20"
                     : "border-gray-300 bg-white/80 shadow-lg hover:border-gray-400 dark:border-slate-600 dark:bg-slate-800/50 dark:hover:border-slate-500",
-              (disabled || isAISpeaking || isProcessing || isDataLoading) && "cursor-not-allowed",
+              (disabled || isAISpeaking || isDataLoading) && "cursor-not-allowed",
             )}
             style={{
               transform: disabled ? "scale(1)" : `scale(${1 + amplitude * 0.1})`,

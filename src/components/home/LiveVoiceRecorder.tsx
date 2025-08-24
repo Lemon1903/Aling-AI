@@ -11,20 +11,22 @@ import type { ItemInput } from "@/types/global";
 
 function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [isProcessingCommand, setIsProcessingCommand] = useState(false);
 
   const { isRecording, startRecording, stopRecording, error } = useVoiceRecording();
   const { convertSpeechToText, isLoading } = useSpeechToText();
   const { sessionProducts } = useLiveSession();
 
-  const isProcessing = isRecording || isLoading;
+  const isProcessing = isProcessingCommand || isLoading;
   const errorMessage = error || voiceError;
 
   const handleStopAndProcess = async () => {
-    const audioBlob = await stopRecording();
-
-    const transcribedText = await convertSpeechToText(audioBlob);
-
     try {
+      const audioBlob = await stopRecording();
+      setIsProcessingCommand(true);
+
+      const transcribedText = await convertSpeechToText(audioBlob);
+
       // Import the useTempTransactions store
       const { useTempTransactions } = await import("@/stores/useTempTransactions");
       const { addTransaction: addTempTransaction } = useTempTransactions.getState();
@@ -97,11 +99,14 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
     } catch (error) {
       console.error("Error processing voice command:", error);
       setVoiceError(`Voice Error: ${error instanceof Error ? error.message : "Unknown error"}`);
+    } finally {
+      setIsProcessingCommand(false);
     }
   };
 
   const handleCancel = () => {
     setVoiceError(null);
+    setIsProcessingCommand(false);
     stopRecording();
   };
 

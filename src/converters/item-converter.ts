@@ -19,8 +19,8 @@ export const itemConverter: FirestoreDataConverter<Item> = {
       category: data.category,
       variant: data.variant,
       size: data.size,
-      createdAt: data.createdAt.toDate(),
-      lastUpdated: data.lastUpdated.toDate(),
+      createdAt: data.createdAt?.toDate() || new Date(),
+      lastUpdated: data.lastUpdated?.toDate() || new Date(),
     };
   },
 };
