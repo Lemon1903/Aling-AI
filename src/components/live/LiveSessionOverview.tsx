@@ -6,12 +6,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTheme } from "@/contexts/theme-context";
+import { useTempTransactions } from "@/stores/useTempTransactions";
+import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
 
 export function LiveSessionOverview() {
   const { currentSession, isSessionActive, updateViewers } = useLiveSession();
   const { theme } = useTheme();
+  const { transactions: tempTransactions } = useTempTransactions();
+  const { toast } = useToast();
   const [duration, setDuration] = useState<number>(0);
   const [viewerCount, setViewerCount] = useState<number>(
     currentSession?.viewers?.length
@@ -86,17 +90,64 @@ export function LiveSessionOverview() {
     }
   }, [currentSession?.viewers, getCurrentViewerCount]);
 
-  // Handle viewer count adjustments
+  // Calculate total profit including temporary transactions
+  const calculateTotalProfit = useCallback(() => {
+    const sessionProfit = currentSession?.profit || 0;
+    const tempProfit = tempTransactions.reduce((total, tx) => {
+      return total + (tx.price * tx.quantity);
+    }, 0);
+    return sessionProfit + tempProfit;
+  }, [currentSession?.profit, tempTransactions]);
+
+  // Calculate total transactions including temporary ones
+  const calculateTotalTransactions = useCallback(() => {
+    const sessionTransactions = currentSession?.transactions?.length || 0;
+    const tempTransactionCount = tempTransactions.length;
+    return sessionTransactions + tempTransactionCount;
+  }, [currentSession?.transactions?.length, tempTransactions.length]);
+
+  // Handle viewer count adjustments with toast notifications
   const adjustViewerCount = async (adjustment: number) => {
     const newCount = Math.max(0, viewerCount + adjustment);
     setViewerCount(newCount);
-    await updateViewers(newCount);
+    
+    try {
+      await updateViewers(newCount);
+      toast({
+        title: "Viewer Count Updated",
+        description: `Viewers ${adjustment > 0 ? 'increased' : 'decreased'} by ${Math.abs(adjustment)} to ${newCount}`,
+        duration: 2000,
+      });
+    } catch (error) {
+      console.error("Failed to update viewer count:", error);
+      toast({
+        title: "Update Failed",
+        description: "Failed to update viewer count. Please try again.",
+        variant: "destructive",
+        duration: 3000,
+      });
+    }
   };
 
-  // Handle manual viewer count update
+  // Handle manual viewer count update with toast
   const handleManualUpdate = async () => {
     if (viewerCount >= 0) {
-      await updateViewers(viewerCount);
+      try {
+        await updateViewers(viewerCount);
+        toast({
+          title: "Viewer Count Set",
+          description: `Viewer count manually set to ${viewerCount}`,
+          duration: 2000,
+        });
+      } catch (error) {
+        console.error("Failed to update viewer count:", error);
+        toast({
+          title: "Update Failed",
+          description: "Failed to update viewer count. Please try again.",
+          variant: "destructive",
+          duration: 3000,
+        });
+      }
     }
   };
 
@@ -320,7 +371,7 @@ export function LiveSessionOverview() {
                 theme === "dark" ? "text-white" : "text-gray-900",
               )}
             >
-              {currentSession.transactions?.length || 0}
+              {calculateTotalTransactions()}
             </span>
           </div>
 
@@ -346,7 +397,7 @@ export function LiveSessionOverview() {
                 theme === "dark" ? "text-white" : "text-gray-900",
               )}
             >
-              {formatCurrency(currentSession.profit || 0)}
+              {formatCurrency(calculateTotalProfit())}
             </span>
           </div>
         </div>

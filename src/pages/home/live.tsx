@@ -10,6 +10,8 @@ import {
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
 import { useLiveSession } from "@/hooks/useLiveSession";
+import { useTempTransactions } from "@/stores/useTempTransactions";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -28,7 +30,6 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useTempTransactions } from "@/stores/useTempTransactions";
 
 // Session Products Component
 function SessionProductsList({
@@ -374,12 +375,14 @@ function Live() {
   const { items } = useItems();
   const { isLive, setIsLive } = useLiveMode();
   const { startSession, endSession, isSessionActive, currentSession } = useLiveSession();
+  const { transactions: tempTransactions, clearTransactions } = useTempTransactions();
+  const { toast } = useToast();
 
   const [sessionStart, setSessionStart] = useState(false);
   const [sessionProducts, setSessionProducts] = useState<string[]>([]);
   const [showItemSelector, setShowItemSelector] = useState(false);
   const [showEndSessionDialog, setShowEndSessionDialog] = useState(false);
-  const { transactions: tempTransactions, clearTransactions } = useTempTransactions();
+  const [activeTab, setActiveTab] = useState("transactions");
 
   // Function to handle starting the live session
   const handleStartSession = async () => {
@@ -388,11 +391,27 @@ function Live() {
         await startSession(sessionProducts);
         setSessionStart(true);
         setIsLive(true);
+        toast({
+          title: "Live Session Started",
+          description: `Session started with ${sessionProducts.length} products`,
+          duration: 3000,
+        });
       } catch (error) {
         console.error("Failed to start session:", error);
-        // Show error message to user
-        alert("Failed to start live session. Please try again.");
+        toast({
+          title: "Failed to Start Session",
+          description: "Unable to start live session. Please try again.",
+          variant: "destructive",
+          duration: 4000,
+        });
       }
+    } else {
+      toast({
+        title: "No Products Selected",
+        description: "Please add at least one product to start a live session",
+        variant: "destructive",
+        duration: 3000,
+      });
     }
   };
 
@@ -464,8 +483,20 @@ function Live() {
       setIsLive(false);
       clearTransactions();
       setShowEndSessionDialog(false);
+      
+      toast({
+        title: "Live Session Ended",
+        description: `Session completed with ${tempTransactions.length} transactions processed`,
+        duration: 4000,
+      });
     } catch (error) {
       console.error("Error finalizing session:", error);
+      toast({
+        title: "Session End Error",
+        description: "There was an issue ending the session, but transactions were processed",
+        variant: "destructive",
+        duration: 4000,
+      });
       // Continue with UI state cleanup even if database update fails
       setSessionStart(false);
       setIsLive(false);
@@ -476,15 +507,34 @@ function Live() {
 
   // Function to add product to session
   const handleAddProduct = (productId: string) => {
+    const product = items?.find(item => item.id === productId);
     if (!sessionProducts.includes(productId)) {
       setSessionProducts([...sessionProducts, productId]);
+      toast({
+        title: "Product Added",
+        description: `${product?.name || 'Product'} added to session`,
+        duration: 2000,
+      });
+    } else {
+      toast({
+        title: "Product Already Added",
+        description: `${product?.name || 'Product'} is already in the session`,
+        variant: "destructive",
+        duration: 2000,
+      });
     }
     setShowItemSelector(false);
   };
 
   // Function to remove product from session
   const handleRemoveProduct = (productId: string) => {
+    const product = items?.find(item => item.id === productId);
     setSessionProducts(sessionProducts.filter((id) => id !== productId));
+    toast({
+      title: "Product Removed",
+      description: `${product?.name || 'Product'} removed from session`,
+      duration: 2000,
+    });
   };
 
   return (
@@ -522,22 +572,40 @@ function Live() {
           )}
           {/* Tabbed Interface for Session Products and Transactions */}
           <div className="min-h-[400px] flex-1">
-            <Tabs defaultValue="transactions" className="flex h-full w-full flex-col">
+            <Tabs 
+              value={activeTab} 
+              onValueChange={setActiveTab}
+              className="flex h-full w-full flex-col"
+            >
               {/* Tab Navigation */}
               <TabsList className="mb-6 grid h-12 w-full flex-shrink-0 grid-cols-2 bg-gray-100/80 backdrop-blur-sm dark:bg-slate-800/80">
                 <TabsTrigger
                   value="transactions"
                   className="flex items-center gap-2 text-sm font-medium transition-all duration-200 data-[state=active]:bg-white data-[state=active]:text-purple-600 data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-700 dark:data-[state=active]:text-purple-400"
+                  onClick={() => {
+                    toast({
+                      title: "Switched to Transactions",
+                      description: `Viewing ${tempTransactions.length} pending transactions`,
+                      duration: 1500,
+                    });
+                  }}
                 >
                   <ShoppingBag className="h-4 w-4" />
-                  <span>Transactions</span>
+                  <span>Transactions ({tempTransactions.length})</span>
                 </TabsTrigger>
                 <TabsTrigger
                   value="products"
                   className="flex items-center gap-2 text-sm font-medium transition-all duration-200 data-[state=active]:bg-white data-[state=active]:text-blue-600 data-[state=active]:shadow-sm dark:data-[state=active]:bg-slate-700 dark:data-[state=active]:text-blue-400"
+                  onClick={() => {
+                    toast({
+                      title: "Switched to Products",
+                      description: `Managing ${sessionProducts.length} session products`,
+                      duration: 1500,
+                    });
+                  }}
                 >
                   <Package className="h-4 w-4" />
-                  <span>Session Products</span>
+                  <span>Session Products ({sessionProducts.length})</span>
                 </TabsTrigger>
               </TabsList>
 

@@ -4,6 +4,7 @@ import { Route, BrowserRouter as Router, Routes } from "react-router";
 
 import FloatingNav from "@/components/FloatingNav";
 import { GlobalVoiceStatus } from "@/components/GlobalVoiceStatus";
+import { Toaster } from "@/components/ui/toaster";
 import ChatSessionProvider from "@/contexts/chat-session-context";
 import { ConversationAIProvider } from "@/contexts/conversation-ai-context";
 import ItemProvider from "@/contexts/items-context";
@@ -33,6 +34,7 @@ export default function App() {
                   </Routes>
                   <FloatingNav />
                   <GlobalVoiceStatus />
+                  <Toaster />
                 </Router>
               </ConversationAIProvider>
             </LiveSessionProvider>
