@@ -1,0 +1,378 @@
+import { useEffect, useState, useCallback } from "react";
+import { Clock, DollarSign, ShoppingCart, Users, Eye } from "lucide-react";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { useLiveSession } from "@/hooks/useLiveSession";
+import { useTheme } from "@/contexts/theme-context";
+import { cn } from "@/lib/utils";
+import { formatCurrency } from "@/lib/format";
+
+export function LiveSessionOverview() {
+  const { currentSession, isSessionActive, updateViewers } = useLiveSession();
+  const { theme } = useTheme();
+  const [duration, setDuration] = useState<number>(0);
+  const [viewerCount, setViewerCount] = useState<number>(
+    currentSession?.viewers?.length
+      ? currentSession.viewers[currentSession.viewers.length - 1].count
+      : 0,
+  );
+
+  // Format date for display
+  const formatDate = (date: Date | null) => {
+    if (!date) return "N/A";
+    return date.toLocaleString();
+  };
+
+  // Calculate and update session duration
+  useEffect(() => {
+    if (!isSessionActive || !currentSession?.time_start) {
+      setDuration(0);
+      return;
+    }
+
+    const calculateDuration = () => {
+      const now = new Date();
+      const start = currentSession.time_start!;
+      const diffInMs = now.getTime() - start.getTime();
+      return Math.floor(diffInMs / 1000); // duration in seconds
+    };
+
+    // Update duration immediately
+    setDuration(calculateDuration());
+
+    // Then update every second
+    const interval = setInterval(() => {
+      setDuration(calculateDuration());
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [currentSession, isSessionActive]);
+
+  // Format duration as HH:MM:SS
+  const formatDuration = (seconds: number) => {
+    if (seconds <= 0) return "00:00:00";
+
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
+    const secs = seconds % 60;
+
+    return [
+      hours.toString().padStart(2, "0"),
+      minutes.toString().padStart(2, "0"),
+      secs.toString().padStart(2, "0"),
+    ].join(":");
+  };
+
+  // Get current viewer count (most recent entry)
+  const getCurrentViewerCount = useCallback(() => {
+    if (!currentSession?.viewers?.length) return 0;
+
+    const sortedViewers = [...currentSession.viewers].sort((a, b) => {
+      const dateA = a.timestamp instanceof Date ? a.timestamp.getTime() : 0;
+      const dateB = b.timestamp instanceof Date ? b.timestamp.getTime() : 0;
+      return dateB - dateA; // Latest first
+    });
+
+    return sortedViewers[0].count;
+  }, [currentSession?.viewers]);
+
+  // Update viewer count state when session changes
+  useEffect(() => {
+    if (currentSession?.viewers?.length) {
+      const currentCount = getCurrentViewerCount();
+      setViewerCount(currentCount);
+    }
+  }, [currentSession?.viewers, getCurrentViewerCount]);
+
+  // Handle viewer count adjustments
+  const adjustViewerCount = async (adjustment: number) => {
+    const newCount = Math.max(0, viewerCount + adjustment);
+    setViewerCount(newCount);
+    await updateViewers(newCount);
+  };
+
+  // Handle manual viewer count update
+  const handleManualUpdate = async () => {
+    if (viewerCount >= 0) {
+      await updateViewers(viewerCount);
+    }
+  };
+
+  if (!currentSession) {
+    return (
+      <Card
+        className={cn(
+          "w-full border",
+          theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
+        )}
+      >
+        <CardHeader className="px-4 py-3">
+          <CardTitle className="flex items-center gap-2 text-lg">
+            <Users
+              className={cn("h-5 w-5", theme === "dark" ? "text-purple-400" : "text-purple-600")}
+            />
+            Live Session Overview
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="px-4 py-3">
+          <div className="flex flex-col items-center justify-center p-6 text-center">
+            <p className={cn("text-sm", theme === "dark" ? "text-slate-300" : "text-gray-500")}>
+              No active session
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card
+      className={cn(
+        "w-full border",
+        theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
+      )}
+    >
+      <CardHeader className="px-4 py-3">
+        <CardTitle className="flex items-center gap-2 text-lg">
+          <Users
+            className={cn("h-5 w-5", theme === "dark" ? "text-purple-400" : "text-purple-600")}
+          />
+          Live Session Overview
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-6 px-4 py-3">
+        {/* Session Info */}
+        <div className="grid grid-cols-2 gap-3 text-sm">
+          <div>
+            <p
+              className={cn("font-semibold", theme === "dark" ? "text-slate-300" : "text-gray-700")}
+            >
+              Session ID
+            </p>
+            <p className={theme === "dark" ? "text-slate-400" : "text-gray-500"}>
+              {currentSession.id?.substring(0, 8) || "N/A"}...
+            </p>
+          </div>
+          <div>
+            <p
+              className={cn("font-semibold", theme === "dark" ? "text-slate-300" : "text-gray-700")}
+            >
+              Started
+            </p>
+            <p className={theme === "dark" ? "text-slate-400" : "text-gray-500"}>
+              {formatDate(currentSession.time_start)}
+            </p>
+          </div>
+        </div>
+
+        {/* Live Viewer Count - Prominent Display */}
+        <div
+          className={cn(
+            "rounded-lg border-2 p-4 text-center",
+            theme === "dark"
+              ? "border-purple-600/30 bg-gradient-to-br from-purple-900/20 to-purple-800/10"
+              : "border-purple-200 bg-gradient-to-br from-purple-50 to-purple-100/50",
+          )}
+        >
+          <div className="mb-2 flex items-center justify-center gap-2">
+            <Eye
+              className={cn("h-6 w-6", theme === "dark" ? "text-purple-400" : "text-purple-600")}
+            />
+            <span
+              className={cn(
+                "text-sm font-medium",
+                theme === "dark" ? "text-purple-300" : "text-purple-700",
+              )}
+            >
+              Live Viewers
+            </span>
+          </div>
+          <div
+            className={cn(
+              "text-3xl font-bold",
+              theme === "dark" ? "text-purple-200" : "text-purple-800",
+            )}
+          >
+            {getCurrentViewerCount()}
+          </div>
+
+          {/* Viewer Adjustment Controls */}
+          {isSessionActive && (
+            <div className="mt-4 space-y-3">
+              {/* Quick adjustment buttons */}
+              <div className="flex items-center justify-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => adjustViewerCount(-5)}
+                  className={cn(
+                    "h-8 px-3 text-xs font-medium",
+                    theme === "dark"
+                      ? "border-slate-600 bg-slate-700/50 hover:bg-slate-600/50"
+                      : "border-gray-300 bg-white hover:bg-gray-50",
+                  )}
+                >
+                  -5
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => adjustViewerCount(-1)}
+                  className={cn(
+                    "h-8 px-3 text-xs font-medium",
+                    theme === "dark"
+                      ? "border-slate-600 bg-slate-700/50 hover:bg-slate-600/50"
+                      : "border-gray-300 bg-white hover:bg-gray-50",
+                  )}
+                >
+                  -1
+                </Button>
+
+                {/* Manual input */}
+                <Input
+                  type="number"
+                  min="0"
+                  value={viewerCount}
+                  onChange={(e) => setViewerCount(Math.max(0, parseInt(e.target.value) || 0))}
+                  className="h-8 w-20 text-center text-xs"
+                  onBlur={handleManualUpdate}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      handleManualUpdate();
+                    }
+                  }}
+                />
+
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => adjustViewerCount(1)}
+                  className={cn(
+                    "h-8 px-3 text-xs font-medium",
+                    theme === "dark"
+                      ? "border-slate-600 bg-slate-700/50 hover:bg-slate-600/50"
+                      : "border-gray-300 bg-white hover:bg-gray-50",
+                  )}
+                >
+                  +1
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => adjustViewerCount(5)}
+                  className={cn(
+                    "h-8 px-3 text-xs font-medium",
+                    theme === "dark"
+                      ? "border-slate-600 bg-slate-700/50 hover:bg-slate-600/50"
+                      : "border-gray-300 bg-white hover:bg-gray-50",
+                  )}
+                >
+                  +5
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Stats Grid */}
+        <div className="grid grid-cols-3 gap-3">
+          {/* Duration */}
+          <div
+            className={cn(
+              "flex flex-col items-center justify-center rounded-lg border p-3",
+              theme === "dark"
+                ? "border-slate-600 bg-slate-700/30"
+                : "border-gray-200 bg-gray-50/80",
+            )}
+          >
+            <Clock
+              className={cn("mb-1 h-5 w-5", theme === "dark" ? "text-blue-400" : "text-blue-600")}
+            />
+            <span className="text-center text-xs font-medium">Duration</span>
+            <span
+              className={cn(
+                "font-mono text-sm font-semibold",
+                theme === "dark" ? "text-white" : "text-gray-900",
+              )}
+            >
+              {formatDuration(duration)}
+            </span>
+          </div>
+
+          {/* Transactions */}
+          <div
+            className={cn(
+              "flex flex-col items-center justify-center rounded-lg border p-3",
+              theme === "dark"
+                ? "border-slate-600 bg-slate-700/30"
+                : "border-gray-200 bg-gray-50/80",
+            )}
+          >
+            <ShoppingCart
+              className={cn("mb-1 h-5 w-5", theme === "dark" ? "text-green-400" : "text-green-600")}
+            />
+            <span className="text-center text-xs font-medium">Orders</span>
+            <span
+              className={cn(
+                "font-mono text-sm font-semibold",
+                theme === "dark" ? "text-white" : "text-gray-900",
+              )}
+            >
+              {currentSession.transactions?.length || 0}
+            </span>
+          </div>
+
+          {/* Profit */}
+          <div
+            className={cn(
+              "flex flex-col items-center justify-center rounded-lg border p-3",
+              theme === "dark"
+                ? "border-slate-600 bg-slate-700/30"
+                : "border-gray-200 bg-gray-50/80",
+            )}
+          >
+            <DollarSign
+              className={cn(
+                "mb-1 h-5 w-5",
+                theme === "dark" ? "text-yellow-400" : "text-yellow-600",
+              )}
+            />
+            <span className="text-center text-xs font-medium">Profit</span>
+            <span
+              className={cn(
+                "font-mono text-sm font-semibold",
+                theme === "dark" ? "text-white" : "text-gray-900",
+              )}
+            >
+              {formatCurrency(currentSession.profit || 0)}
+            </span>
+          </div>
+        </div>
+
+        {/* Status */}
+        <div className="flex items-center justify-between">
+          <p
+            className={cn(
+              "text-sm font-semibold",
+              theme === "dark" ? "text-slate-300" : "text-gray-700",
+            )}
+          >
+            Status
+          </p>
+          <span
+            className={cn(
+              "inline-flex items-center rounded-full px-3 py-1 text-xs font-medium",
+              isSessionActive
+                ? "bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400"
+                : "bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-300",
+            )}
+          >
+            {isSessionActive ? "🔴 Live" : "Ended"}
+          </span>
+        </div>
+      </CardContent>
+    </Card>
+  );
+}

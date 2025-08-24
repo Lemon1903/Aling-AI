@@ -2,11 +2,9 @@ import { useState } from "react";
 import { Package, AlertCircle, Plus, Trash2, ShoppingBag } from "lucide-react";
 import { nanoid } from "nanoid";
 import VoiceRecorder from "@/components/home/VoiceRecorder";
-import { VoiceProductMatcher } from "@/components/live/VoiceProductMatcher";
 import {
   BroadcastControlCard,
-  ViewerTracker,
-  LiveSessionDetails,
+  LiveSessionOverview,
   TemporaryTransactions,
 } from "@/components/live";
 import { useItems } from "@/contexts/items-context";
@@ -518,9 +516,8 @@ function Live() {
         {/* Right Column - Tabbed Interface */}
         <div className="flex h-full flex-col space-y-4">
           {isSessionActive && (
-            <div className="w-full space-y-4">
-              <LiveSessionDetails />
-              <ViewerTracker />
+            <div className="w-full">
+              <LiveSessionOverview />
             </div>
           )}
           {/* Tabbed Interface for Session Products and Transactions */}
