@@ -307,6 +307,7 @@ export function useChatService() {
     error,
     isLoading,
     hasActiveSession,
+    messagesLength: currentSession.current?.messages.length ?? 0,
     sendMessage,
     startSession,
     pauseSession,

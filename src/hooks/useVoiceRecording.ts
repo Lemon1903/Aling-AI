@@ -3,7 +3,7 @@ import { useCallback, useRef, useState } from "react";
 export interface UseVoiceRecordingReturn {
   isRecording: boolean;
   startRecording: () => Promise<void>;
-  stopRecording: () => Promise<Blob | null>;
+  stopRecording: () => Promise<Blob>;
   audioBlob: Blob | null;
   error: string | null;
 }
@@ -61,23 +61,23 @@ export function useVoiceRecording(): UseVoiceRecordingReturn {
     }
   }, []);
 
-  const stopRecording = useCallback(async (): Promise<Blob | null> => {
+  const stopRecording = useCallback(async (): Promise<Blob> => {
     return new Promise((resolve) => {
-      if (mediaRecorderRef.current && isRecording) {
-        mediaRecorderRef.current.onstop = () => {
-          const audioBlob = new Blob(audioChunksRef.current, {
-            type: "audio/webm;codecs=opus",
-          });
-          setAudioBlob(audioBlob);
-          setIsRecording(false);
-          resolve(audioBlob);
-        };
-
-        mediaRecorderRef.current.stop();
-      } else {
-        setIsRecording(false);
-        resolve(null);
+      if (!mediaRecorderRef.current || !isRecording) {
+        setError("Recording Error: No recording in progress");
+        throw new Error("No recording in progress");
       }
+
+      mediaRecorderRef.current.onstop = () => {
+        const audioBlob = new Blob(audioChunksRef.current, {
+          type: "audio/webm;codecs=opus",
+        });
+        setAudioBlob(audioBlob);
+        setIsRecording(false);
+        resolve(audioBlob);
+      };
+
+      mediaRecorderRef.current.stop();
     });
   }, [isRecording]);
 

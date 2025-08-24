@@ -14,27 +14,27 @@
  * - Right: Session overview and tabbed interface for products/transactions
  */
 
-import { useState } from "react";
 import { nanoid } from "nanoid";
+import { useState } from "react";
 
 // Component imports
-import VoiceRecorder from "@/components/home/VoiceRecorder";
 import {
   BroadcastControlCard,
+  EndSessionConfirmationDialog,
   LiveSessionOverview,
   LiveSessionTabs,
-  EndSessionConfirmationDialog,
 } from "@/components/live";
 
 // Context and hook imports
 import { useItems } from "@/contexts/items-context";
 import { useLiveMode } from "@/contexts/live-mode-context";
+import { useTheme } from "@/contexts/theme-context";
+import { useToast } from "@/hooks/use-toast";
 import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTempTransactions } from "@/stores/useTempTransactions";
-import { useToast } from "@/hooks/use-toast";
-import { useTheme } from "@/contexts/theme-context";
 
 // Utility imports
+import LiveVoiceRecorder from "@/components/home/LiveVoiceRecorder";
 import { ensureValidDate } from "@/lib/date-utils";
 
 /**
@@ -271,10 +271,10 @@ function Live() {
           <div className="flex min-h-[300px] w-full max-w-lg items-center justify-center md:min-h-[400px]">
             {sessionStart && isSessionActive ? (
               <div className="flex w-full flex-col gap-6">
-                <VoiceRecorder disabled={!sessionStart || !isLive} />
+                <LiveVoiceRecorder disabled={!sessionStart || !isLive} />
               </div>
             ) : (
-              <VoiceRecorder disabled={!sessionStart || !isLive} />
+              <LiveVoiceRecorder disabled={!sessionStart || !isLive} />
             )}
           </div>
 

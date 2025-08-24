@@ -1,8 +1,8 @@
-import { type FirestoreDataConverter } from "firebase/firestore";
 import type { LiveSession } from "@/types/global";
+import { type FirestoreDataConverter } from "firebase/firestore";
 
 export const liveSessionConverter: FirestoreDataConverter<LiveSession> = {
-  toFirestore(session) {
+  toFirestore(session: LiveSession) {
     // We need to explicitly handle the viewers array to avoid TypeScript errors
     const viewers = [];
     if (Array.isArray(session.viewers)) {
