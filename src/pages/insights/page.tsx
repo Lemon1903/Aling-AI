@@ -141,7 +141,7 @@ function InsightsPage() {
       <Header />
 
       {/* Live Mode Banner */}
-      <LiveModeBanner />
+      {/* <LiveModeBanner /> */}
 
       {/* Main Content */}
       <main className="container mx-auto px-4 pt-12 pb-8">
