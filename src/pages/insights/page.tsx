@@ -169,7 +169,7 @@ function InsightsPage() {
             </TabsContent>
 
             <TabsContent value="live" className="mt-6">
-              <Live theme={theme} />
+              <Live />
             </TabsContent>
           </Tabs>
         </div>
