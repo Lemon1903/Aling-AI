@@ -1,5 +1,4 @@
 import { XCircle, AlertCircle } from "lucide-react";
-import { useState } from "react";
 import RecorderMic from "@/components/home/RecorderMic";
 import VoiceError from "@/components/home/VoiceError";
 import {
@@ -25,7 +24,7 @@ import { CONFIRMATION_KEYWORD, SPEECH_VOICE } from "@/lib/constants";
 import { SYSTEM_PROMPT } from "@/lib/prompts";
 import { cn, extractJsonObject } from "@/lib/utils";
 import { saveSession } from "@/services/chat-session-service";
-import { getItemByName } from "@/services/inventory-service";
+import { getItemByName, getItemById } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import { type VoiceCommandExpectedOutput, type VoiceCommandOutput } from "@/types/voice-command";
 import { type ItemInput } from "@/types/global";

@@ -10,7 +10,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useTheme } from "@/contexts/theme-context";
 import { useTempTransactions } from "@/stores/useTempTransactions";
+import { useItems } from "@/contexts/items-context";
 import { cn } from "@/lib/utils";
+import { useMemo } from "react";
 
 /**
  * Props interface for EndSessionConfirmationDialog component
@@ -45,22 +47,35 @@ export function EndSessionConfirmationDialog({
 }: EndSessionConfirmationDialogProps) {
   const { theme } = useTheme();
   const { transactions: tempTransactions } = useTempTransactions();
+  const { items } = useItems();
 
   /**
-   * Calculate total sales amount from all temporary transactions
-   * @returns {number} Total sales amount in currency
+   * Calculate total revenue and profit from all temporary transactions
+   * Revenue = sellingPrice * quantity
+   * Profit = (sellingPrice - buyingPrice) * quantity
    */
-  const totalSalesAmount = tempTransactions.reduce((total, tx) => {
-    return total + tx.price * tx.quantity;
-  }, 0);
+  const { totalRevenue, totalProfit, totalItems } = useMemo(() => {
+    return tempTransactions.reduce(
+      (totals, tx) => {
+        // Find the inventory item to get buying price
+        const inventoryItem = items?.find((item) => item.id === tx.productId);
+        const buyingPrice = inventoryItem?.buyingPrice || 0;
+        const sellingPrice = tx.price;
+        const quantity = tx.quantity;
 
-  /**
-   * Calculate total number of items across all transactions
-   * @returns {number} Total item count
-   */
-  const totalItems = tempTransactions.reduce((total, tx) => {
-    return total + tx.quantity;
-  }, 0);
+        // Calculate revenue and profit for this transaction
+        const transactionRevenue = sellingPrice * quantity;
+        const transactionProfit = (sellingPrice - buyingPrice) * quantity;
+
+        return {
+          totalRevenue: totals.totalRevenue + transactionRevenue,
+          totalProfit: totals.totalProfit + transactionProfit,
+          totalItems: totals.totalItems + quantity,
+        };
+      },
+      { totalRevenue: 0, totalProfit: 0, totalItems: 0 },
+    );
+  }, [tempTransactions, items]);
 
   return (
     <AlertDialog open={isOpen}>
@@ -110,10 +125,25 @@ export function EndSessionConfirmationDialog({
                 <span className="font-medium">{totalItems}</span>
               </div>
 
-              {/* Total Sales Amount */}
+              {/* Total Revenue */}
               <div className="flex justify-between">
                 <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
-                  Total Sales Amount:
+                  Total Revenue:
+                </span>
+                <span
+                  className={cn(
+                    "font-semibold",
+                    theme === "dark" ? "text-blue-400" : "text-blue-600",
+                  )}
+                >
+                  ₱{totalRevenue.toFixed(2)}
+                </span>
+              </div>
+
+              {/* Total Profit */}
+              <div className="flex justify-between">
+                <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
+                  Total Profit:
                 </span>
                 <span
                   className={cn(
@@ -121,7 +151,7 @@ export function EndSessionConfirmationDialog({
                     theme === "dark" ? "text-green-400" : "text-green-600",
                   )}
                 >
-                  ₱{totalSalesAmount.toFixed(2)}
+                  ₱{totalProfit.toFixed(2)}
                 </span>
               </div>
             </div>
@@ -144,27 +174,46 @@ export function EndSessionConfirmationDialog({
                     theme === "dark" ? "border-slate-700" : "border-gray-200",
                   )}
                 >
-                  {tempTransactions.map((tx, index) => (
-                    /* Individual Transaction Row */
-                    <div
-                      key={tx.id}
-                      className={cn(
-                        "flex items-center justify-between border-b p-2",
-                        theme === "dark"
-                          ? "border-slate-700 text-slate-300"
-                          : "border-gray-200 text-gray-700",
-                        // Remove border from last item
-                        index === tempTransactions.length - 1 ? "border-b-0" : "",
-                      )}
-                    >
-                      {/* Transaction Item Description */}
-                      <div>
-                        {tx.quantity}x {tx.productName}
+                  {tempTransactions.map((tx, index) => {
+                    // Calculate revenue and profit for this transaction
+                    const inventoryItem = items?.find((item) => item.id === tx.productId);
+                    const buyingPrice = inventoryItem?.buyingPrice || 0;
+                    const revenue = tx.price * tx.quantity;
+                    const profit = (tx.price - buyingPrice) * tx.quantity;
+
+                    return (
+                      /* Individual Transaction Row */
+                      <div
+                        key={tx.id}
+                        className={cn(
+                          "border-b p-2 text-xs",
+                          theme === "dark"
+                            ? "border-slate-700 text-slate-300"
+                            : "border-gray-200 text-gray-700",
+                          // Remove border from last item
+                          index === tempTransactions.length - 1 ? "border-b-0" : "",
+                        )}
+                      >
+                        {/* Transaction Item Description */}
+                        <div className="flex items-center justify-between">
+                          <div className="font-medium">
+                            {tx.quantity}x {tx.productName}
+                          </div>
+                          <div className="text-right">
+                            <div className="font-medium">₱{revenue.toFixed(2)}</div>
+                            <div
+                              className={cn(
+                                "text-xs",
+                                theme === "dark" ? "text-green-400" : "text-green-600",
+                              )}
+                            >
+                              Profit: ₱{profit.toFixed(2)}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      {/* Transaction Amount */}
-                      <div>₱{(tx.price * tx.quantity).toFixed(2)}</div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}

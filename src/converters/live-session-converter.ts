@@ -24,6 +24,7 @@ export const liveSessionConverter: FirestoreDataConverter<LiveSession> = {
       viewers: viewers,
       products: Array.isArray(session.products) ? session.products : [],
       profit: typeof session.profit === "number" ? session.profit : 0,
+      revenue: typeof session.revenue === "number" ? session.revenue : 0,
     };
   },
 
@@ -52,6 +53,7 @@ export const liveSessionConverter: FirestoreDataConverter<LiveSession> = {
       viewers: viewers,
       products: Array.isArray(data.products) ? data.products : [],
       profit: typeof data.profit === "number" ? data.profit : 0,
+      revenue: typeof data.revenue === "number" ? data.revenue : 0,
     };
   },
 };

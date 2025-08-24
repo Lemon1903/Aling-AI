@@ -71,6 +71,7 @@ export interface LiveSession {
   viewers: LiveSessionViewer[];
   products: string[];
   profit: number;
+  revenue?: number;
 }
 
 export type LiveSessionInput = Omit<LiveSession, "id">;
