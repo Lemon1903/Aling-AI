@@ -1,86 +1,98 @@
 "use client";
 
-import { Brain, Radio, TrendingUp, Users, Zap, RefreshCw, AlertTriangle } from "lucide-react";
-import { useEffect, useState, useCallback } from "react";
+import { AlertTriangle, Brain, Radio, TrendingUp, Users, Zap } from "lucide-react";
+import { useEffect, useState } from "react";
 import {
-  BarChart,
   Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Line,
+  LineChart,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
   XAxis,
   YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  PieChart,
-  Pie,
-  Cell,
-  LineChart,
-  Line,
 } from "recharts";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useLiveSessions } from "@/contexts/live-sessions-context";
 import { cn } from "@/lib/utils";
-import {
-  getLiveSessionAnalytics,
-  refreshLiveSessionAnalytics,
-  type LiveSessionAnalytics,
-} from "@/services/live-session-analytics-api";
+import { getLiveSessionAnalytics } from "@/services/live-session-analytics-api";
+import { type LiveSessionAnalytics, type LiveSessionSummary } from "@/types/live-analytics";
 import { useToast } from "@/hooks/use-toast";
+import { IndividualSessionInsights } from "@/components/live";
 
 function Live() {
+  const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(true);
+  // const [isRefreshing, setIsRefreshing] = useState(false);
   const [analytics, setAnalytics] = useState<LiveSessionAnalytics | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [selectedSession, setSelectedSession] = useState<LiveSessionSummary | null>(null);
+  const [isInsightsDialogOpen, setIsInsightsDialogOpen] = useState(false);
   const { toast } = useToast();
 
-  // Load analytics data on component mount
-  const loadAnalytics = useCallback(async () => {
-    try {
-      setIsLoading(true);
-      setError(null);
-      const data = await getLiveSessionAnalytics();
-      setAnalytics(data);
-    } catch (err) {
-      console.error("Error loading live session analytics:", err);
-      setError(err instanceof Error ? err.message : "Failed to load analytics");
-      toast({
-        title: "Analytics Error",
-        description: "Failed to load live session analytics. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsLoading(false);
-    }
-  }, [toast]);
+  const {
+    liveSessions,
+    isLoading: isSessionsLoading,
+    error: currentSessionError,
+  } = useLiveSessions();
+
+  const isLoading = isSessionsLoading || isAnalyticsLoading;
+  const errorMessage = currentSessionError?.message || error;
 
   useEffect(() => {
-    loadAnalytics();
-  }, [loadAnalytics]);
-
-  const handleRefresh = async () => {
-    try {
-      setIsRefreshing(true);
-      setError(null);
-      const data = await refreshLiveSessionAnalytics();
-      setAnalytics(data);
-      toast({
-        title: "Analytics Refreshed",
-        description: "Live session analytics have been updated.",
-        variant: "default",
-      });
-    } catch (err) {
-      console.error("Error refreshing analytics:", err);
-      setError(err instanceof Error ? err.message : "Failed to refresh analytics");
-      toast({
-        title: "Refresh Error",
-        description: "Failed to refresh analytics. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsRefreshing(false);
+    if (liveSessions) {
+      // Load analytics data on component mount
+      const loadAnalytics = async () => {
+        try {
+          console.log("Loading live session analytics...");
+          setIsAnalyticsLoading(true);
+          const analyticsData = await getLiveSessionAnalytics(liveSessions);
+          setAnalytics(analyticsData);
+        } catch (err) {
+          console.error("Error loading live session analytics:", err);
+          setError(err instanceof Error ? err.message : "Failed to load analytics");
+          toast({
+            title: "Analytics Error",
+            description: "Failed to load live session analytics. Please try again.",
+            variant: "destructive",
+          });
+        } finally {
+          setIsAnalyticsLoading(false);
+        }
+      };
+      loadAnalytics();
     }
-  };
+  }, [liveSessions]);
+
+  // const handleRefresh = async () => {
+  //   try {
+  //     setIsRefreshing(true);
+  //     setError(null);
+  //     const data = await refreshLiveSessionAnalytics();
+  //     setAnalytics(data);
+  //     toast({
+  //       title: "Analytics Refreshed",
+  //       description: "Live session analytics have been updated.",
+  //       variant: "default",
+  //     });
+  //   } catch (err) {
+  //     console.error("Error refreshing analytics:", err);
+  //     setError(err instanceof Error ? err.message : "Failed to refresh analytics");
+  //     toast({
+  //       title: "Refresh Error",
+  //       description: "Failed to refresh analytics. Please try again.",
+  //       variant: "destructive",
+  //     });
+  //   } finally {
+  //     setIsRefreshing(false);
+  //   }
+  // };
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-PH", {
@@ -96,6 +108,16 @@ function Live() {
       return `${hours}h ${mins}m`;
     }
     return `${mins}m`;
+  };
+
+  const handleSessionClick = (session: LiveSessionSummary) => {
+    setSelectedSession(session);
+    setIsInsightsDialogOpen(true);
+  };
+
+  const handleCloseInsights = () => {
+    setIsInsightsDialogOpen(false);
+    setSelectedSession(null);
   };
 
   if (isLoading) {
@@ -122,19 +144,19 @@ function Live() {
     );
   }
 
-  if (error) {
+  if (errorMessage) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-          <Button onClick={handleRefresh} variant="outline" size="sm">
+          {/* <Button onClick={handleRefresh} variant="outline" size="sm">
             <RefreshCw className="mr-2 h-4 w-4" />
             Retry
-          </Button>
+          </Button> */}
         </div>
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>{error}</AlertDescription>
+          <AlertDescription>{errorMessage}</AlertDescription>
         </Alert>
       </div>
     );
@@ -145,10 +167,10 @@ function Live() {
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-          <Button onClick={handleRefresh} variant="outline" size="sm" disabled={isRefreshing}>
+          {/* <Button onClick={handleRefresh} variant="outline" size="sm" disabled={isRefreshing}>
             <RefreshCw className={cn("mr-2 h-4 w-4", isRefreshing && "animate-spin")} />
             Refresh
-          </Button>
+          </Button> */}
         </div>
         <Card>
           <CardContent className="pt-6">
@@ -173,7 +195,7 @@ function Live() {
       {/* Header with Refresh Button */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-        <Button
+        {/* <Button
           onClick={handleRefresh}
           variant="outline"
           size="sm"
@@ -182,7 +204,7 @@ function Live() {
         >
           <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
           Refresh Analytics
-        </Button>
+        </Button> */}
       </div>
 
       {/* Key Performance Metrics */}
@@ -425,6 +447,9 @@ function Live() {
             <CardTitle className="flex items-center gap-2">
               <Radio className="h-5 w-5 text-red-500" />
               Recent Live Sessions
+              <span className="text-muted-foreground ml-2 text-xs font-normal">
+                Click to view insights
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -432,15 +457,10 @@ function Live() {
               {analytics.recentSessions.slice(0, 5).map((session) => (
                 <div
                   key={session.id}
-                  className="flex items-center justify-between rounded-lg border p-3"
+                  className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+                  onClick={() => handleSessionClick(session)}
                 >
                   <div className="flex items-center gap-3">
-                    <div
-                      className={cn(
-                        "h-3 w-3 rounded-full",
-                        session.status === "active" ? "animate-pulse bg-red-500" : "bg-gray-400",
-                      )}
-                    />
                     <div>
                       <p className="font-medium">
                         {new Date(session.date).toLocaleDateString()} •{" "}
@@ -609,6 +629,13 @@ function Live() {
           </CardContent>
         </Card>
       )}
+
+      {/* Session Insights Dialog */}
+      <IndividualSessionInsights
+        session={selectedSession}
+        isOpen={isInsightsDialogOpen}
+        onClose={handleCloseInsights}
+      />
     </div>
   );
 }

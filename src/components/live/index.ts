@@ -7,3 +7,4 @@ export { TemporaryTransactions } from "./TemporaryTransactions";
 export { SessionProductsList } from "./SessionProductsList";
 export { EndSessionConfirmationDialog } from "./EndSessionConfirmationDialog";
 export { LiveSessionTabs } from "./LiveSessionTabs";
+export { IndividualSessionInsights } from "./IndividualSessionInsights";

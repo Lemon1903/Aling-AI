@@ -4,7 +4,6 @@ import { collection, onSnapshot, orderBy, query } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
 import Header from "@/components/Header";
-import LiveModeBanner from "@/components/inventory/LiveModeBanner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLiveMode } from "@/contexts/live-mode-context";
 import { useTheme } from "@/contexts/theme-context";
@@ -139,9 +138,6 @@ function InsightsPage() {
       }`}
     >
       <Header />
-
-      {/* Live Mode Banner */}
-      {/* <LiveModeBanner /> */}
 
       {/* Main Content */}
       <main className="container mx-auto px-4 pt-12 pb-8">
