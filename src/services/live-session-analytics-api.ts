@@ -301,7 +301,7 @@ export async function processLiveSessionData(
   const sessionSummaries: LiveSessionSummary[] = sessions.map((session) => {
     const duration = calculateSessionDuration(session.time_start, session.time_end);
     const viewerStats = calculateViewerStats(session.viewers);
-    
+
     // Use stored revenue and profit from session data
     const revenue = session.revenue || 0;
     const profit = session.profit || 0;
@@ -515,7 +515,8 @@ export async function getAILiveSessionInsights(
         {
           category: "timing",
           title: "Optimize Session Timing for Profitability",
-          description: "Analyze your most profitable sessions and schedule future sessions during similar time slots to maximize both revenue and profit margins.",
+          description:
+            "Analyze your most profitable sessions and schedule future sessions during similar time slots to maximize both revenue and profit margins.",
           expectedImpact: "Increase profit margin by 15-25%",
           actionSteps: [
             "Review your top-performing sessions by profit margin",
@@ -527,7 +528,8 @@ export async function getAILiveSessionInsights(
         {
           category: "products",
           title: "Focus on High-Margin Products",
-          description: "Prioritize products with higher profit margins during live sessions to improve overall profitability.",
+          description:
+            "Prioritize products with higher profit margins during live sessions to improve overall profitability.",
           expectedImpact: "Improve profit margins by 10-20%",
           actionSteps: [
             "Analyze product profitability in live sessions",
@@ -547,7 +549,8 @@ export async function getAILiveSessionInsights(
         {
           type: "performance",
           title: "Analytics Data Available",
-          description: "Your live session profit and revenue data is being analyzed. Enhanced AI insights temporarily unavailable.",
+          description:
+            "Your live session profit and revenue data is being analyzed. Enhanced AI insights temporarily unavailable.",
           impact: "low",
         },
       ],
@@ -555,7 +558,8 @@ export async function getAILiveSessionInsights(
         {
           category: "engagement",
           title: "Continue Building Analytics Data",
-          description: "Keep conducting live sessions with proper transaction tracking to build comprehensive profit and revenue analytics.",
+          description:
+            "Keep conducting live sessions with proper transaction tracking to build comprehensive profit and revenue analytics.",
           expectedImpact: "Better insights with more data",
           actionSteps: [
             "Conduct regular live sessions",
