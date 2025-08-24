@@ -322,20 +322,23 @@ function Live() {
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart
-                data={analytics.recentSessions.slice(0, 5).reverse().map((session, index) => ({
-                  session: `Session ${index + 1}`,
-                  revenue: session.revenue,
-                  profit: session.profit,
-                  capital: session.capital,
-                  date: new Date(session.date).toLocaleDateString(),
-                }))}
+                data={analytics.recentSessions
+                  .slice(0, 5)
+                  .reverse()
+                  .map((session, index) => ({
+                    session: `Session ${index + 1}`,
+                    revenue: session.revenue,
+                    profit: session.profit,
+                    capital: session.capital,
+                    date: new Date(session.date).toLocaleDateString(),
+                  }))}
               >
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="session" />
                 <YAxis />
-                <Tooltip 
+                <Tooltip
                   formatter={(value, name) => [formatCurrency(Number(value)), name]}
-                  labelFormatter={(label, payload) => 
+                  labelFormatter={(label, payload) =>
                     payload && payload[0] ? `${label} (${payload[0].payload.date})` : label
                   }
                 />
@@ -360,49 +363,52 @@ function Live() {
           <CardContent>
             <ResponsiveContainer width="100%" height={400}>
               <LineChart
-                data={analytics.recentSessions.slice(0, 10).reverse().map((session, index) => ({
-                  session: `S${index + 1}`,
-                  viewers: session.maxViewers,
-                  profit: session.profit,
-                  profitMargin: session.profitMargin,
-                  date: new Date(session.date).toLocaleDateString(),
-                }))}
+                data={analytics.recentSessions
+                  .slice(0, 10)
+                  .reverse()
+                  .map((session, index) => ({
+                    session: `S${index + 1}`,
+                    viewers: session.maxViewers,
+                    profit: session.profit,
+                    profitMargin: session.profitMargin,
+                    date: new Date(session.date).toLocaleDateString(),
+                  }))}
               >
                 <CartesianGrid strokeDasharray="3 3" />
                 <XAxis dataKey="session" />
                 <YAxis yAxisId="left" />
                 <YAxis yAxisId="right" orientation="right" />
-                <Tooltip 
+                <Tooltip
                   formatter={(value, name) => {
                     if (name === "Profit") return [formatCurrency(Number(value)), name];
                     if (name === "Profit Margin") return [`${Number(value).toFixed(1)}%`, name];
                     return [value, name];
                   }}
-                  labelFormatter={(label, payload) => 
+                  labelFormatter={(label, payload) =>
                     payload && payload[0] ? `${label} (${payload[0].payload.date})` : label
                   }
                 />
-                <Line 
-                  yAxisId="left" 
-                  type="monotone" 
-                  dataKey="viewers" 
-                  stroke="#3b82f6" 
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="viewers"
+                  stroke="#3b82f6"
                   name="Max Viewers"
                   strokeWidth={2}
                 />
-                <Line 
-                  yAxisId="left" 
-                  type="monotone" 
-                  dataKey="profit" 
-                  stroke="#f97316" 
+                <Line
+                  yAxisId="left"
+                  type="monotone"
+                  dataKey="profit"
+                  stroke="#f97316"
                   name="Profit"
                   strokeWidth={2}
                 />
-                <Line 
-                  yAxisId="right" 
-                  type="monotone" 
-                  dataKey="profitMargin" 
-                  stroke="#8b5cf6" 
+                <Line
+                  yAxisId="right"
+                  type="monotone"
+                  dataKey="profitMargin"
+                  stroke="#8b5cf6"
                   name="Profit Margin"
                   strokeWidth={2}
                 />
