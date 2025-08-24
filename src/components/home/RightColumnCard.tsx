@@ -1,11 +1,19 @@
-import { Clock } from "lucide-react";
+import { ChevronRight, Clock } from "lucide-react";
 
 import ChatSessionDialog from "@/components/home/ChatSessionDialog";
+import QueryActivityCard from "@/components/home/QueryActivityCard";
+import TransactionActivityCard from "@/components/home/TransactionActivityCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useChatSession } from "@/contexts/chat-session-context";
+import { useTransactions } from "@/contexts/transaction-context";
 
 function RightColumnCard() {
   const { chatSessions, isLoading, error } = useChatSession();
+  const { transactions } = useTransactions();
+
+  function getTransaction(sessionId: string) {
+    return transactions?.find((tx) => tx.id === sessionId);
+  }
 
   return (
     <Card className="flex w-full flex-col lg:h-[400px]">
@@ -31,7 +39,19 @@ function RightColumnCard() {
         ) : (
           <div className="custom-scrollbar max-h-40 flex-1 space-y-1 overflow-y-auto pr-1 sm:max-h-48 sm:space-y-1.5 md:max-h-none md:space-y-3">
             {chatSessions?.map((session, index) => (
-              <ChatSessionDialog key={index} session={session} />
+              <ChatSessionDialog key={index} session={session}>
+                <button className="group flex w-full items-start gap-1.5 rounded-lg p-1.5 text-start transition-colors duration-200 hover:bg-gray-100 sm:gap-2 sm:p-2 md:gap-2.5 md:p-2.5 dark:hover:bg-slate-800/50">
+                  {session.type === "operation" ? (
+                    <TransactionActivityCard transaction={getTransaction(session.id)} />
+                  ) : (
+                    <QueryActivityCard
+                      query={session.messages[0].content}
+                      startedAt={session.startedAt}
+                    />
+                  )}
+                  <ChevronRight className="self-center stroke-gray-500 group-hover:stroke-gray-300" />
+                </button>
+              </ChatSessionDialog>
             ))}
           </div>
         )}

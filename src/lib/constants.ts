@@ -14,7 +14,7 @@ export const SAMPLE_ITEM_DATA: ItemInput = {
   size: "200g",
 };
 
-export const CONFIRMATION_KEYWORD = "Confirmation needed";
+export const CONFIRMATION_KEYWORD = "confirmation needed";
 
 export const SPEECH_VOICE: SpeechVoices = "echo";
 

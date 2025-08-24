@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { doc, updateDoc } from "firebase/firestore";
 import type { ReactNode } from "react";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import * as z from "zod/v4";
 
@@ -40,6 +41,9 @@ const editSchema = z.object({
 });
 
 export default function EditItemDialog({ item, children }: EditItemDialogProps) {
+  const [open, setOpen] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
   const form = useForm({
     resolver: zodResolver(editSchema),
     defaultValues: {
@@ -52,6 +56,7 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
 
   async function handleSubmit(values: z.infer<typeof editSchema>) {
     try {
+      setIsLoading(true);
       const itemRef = doc(db, "items", item.id!);
       await updateDoc(itemRef, {
         name: values.name,
@@ -59,13 +64,41 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
         buyingPrice: values.buyingPrice,
         sellingPrice: values.sellingPrice,
       });
+
+      // Close the dialog after successful save
+      setOpen(false);
+
+      // Reset form to new values
+      form.reset({
+        name: values.name,
+        quantity: values.quantity,
+        buyingPrice: values.buyingPrice,
+        sellingPrice: values.sellingPrice,
+      });
     } catch (error) {
       console.error("Error updating item:", error);
+      // Optionally show an error message to the user
+    } finally {
+      setIsLoading(false);
     }
   }
 
   return (
-    <Dialog>
+    <Dialog
+      open={open}
+      onOpenChange={(newOpen) => {
+        setOpen(newOpen);
+        // Reset form when dialog opens
+        if (newOpen) {
+          form.reset({
+            name: item.name,
+            quantity: item.quantity,
+            buyingPrice: item.buyingPrice,
+            sellingPrice: item.sellingPrice,
+          });
+        }
+      }}
+    >
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -148,9 +181,10 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
             <div className="flex gap-2 pt-4">
               <Button
                 type="submit"
+                disabled={isLoading}
                 className="flex-1 bg-purple-500 text-white hover:bg-purple-600 dark:bg-purple-600 dark:hover:bg-purple-700"
               >
-                I-save
+                {isLoading ? "Nagi-save..." : "I-save"}
               </Button>
               <DialogClose asChild>
                 <Button
