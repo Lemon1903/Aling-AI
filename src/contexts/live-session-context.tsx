@@ -4,6 +4,8 @@ import { createContext, useCallback, useEffect, useState, type ReactNode } from 
 import { liveSessionConverter } from "@/converters/live-session-converter";
 import { useItems } from "@/contexts/items-context";
 import { useTransactions } from "@/contexts/transaction-context";
+import { addTransactionToSession } from "@/services/live-session-service";
+import { useTempTransactions } from "@/stores/useTempTransactions";
 import type { LiveSession, LiveSessionInput, LiveSessionViewer } from "@/types/global";
 
 export interface LiveSessionContextValue {
@@ -31,6 +33,7 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
 
   const { transactions } = useTransactions();
   const { items } = useItems();
+  const { transactions: tempTransactions } = useTempTransactions();
 
   // Listen for active sessions
   useEffect(() => {
@@ -86,6 +89,27 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     [currentSession],
   );
 
+  const updateSessionMetrics = useCallback(
+    async (profit: number, revenue: number) => {
+      if (!currentSession?.id) return;
+
+      try {
+        const db = getFirestore();
+        const sessionRef = doc(db, "live_sessions", currentSession.id);
+
+        await updateDoc(sessionRef, {
+          profit,
+          revenue,
+        });
+
+        setCurrentSession((prev) => (prev ? { ...prev, profit, revenue } : null));
+      } catch (err) {
+        console.error("Failed to update session metrics:", err);
+      }
+    },
+    [currentSession],
+  );
+
   // Calculate profit whenever transactions or items change
   useEffect(() => {
     if (!currentSession || !transactions?.length || !items?.length) return;
@@ -113,6 +137,60 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     updateSessionProfit(totalProfit);
   }, [currentSession, transactions, items, updateSessionProfit]);
 
+  // Calculate profit and revenue from temp transactions in real-time
+  useEffect(() => {
+    if (!currentSession || !items?.length) return;
+
+    // Calculate from confirmed transactions
+    const sessionTransactions =
+      transactions?.filter((t) => currentSession.transactions.includes(t.id || "")) || [];
+
+    const confirmedProfit = sessionTransactions.reduce((total, t) => {
+      return (
+        total +
+        t.items.reduce((itemTotal, item) => {
+          const inventoryItem = items.find((i) => i.id === item.id);
+          if (inventoryItem) {
+            const itemProfit = (item.sellingPrice - inventoryItem.buyingPrice) * item.quantity;
+            return itemTotal + itemProfit;
+          }
+          return itemTotal;
+        }, 0)
+      );
+    }, 0);
+
+    const confirmedRevenue = sessionTransactions.reduce((total, t) => {
+      return (
+        total +
+        t.items.reduce((itemTotal, item) => {
+          const itemRevenue = item.sellingPrice * item.quantity;
+          return itemTotal + itemRevenue;
+        }, 0)
+      );
+    }, 0);
+
+    // Calculate from temp transactions
+    const tempProfit = tempTransactions.reduce((total, tempTx) => {
+      const item = items.find((i) => i.id === tempTx.productId);
+      if (item) {
+        const profit = (tempTx.price - item.buyingPrice) * tempTx.quantity;
+        return total + profit;
+      }
+      return total;
+    }, 0);
+
+    const tempRevenue = tempTransactions.reduce((total, tempTx) => {
+      return total + tempTx.price * tempTx.quantity;
+    }, 0);
+
+    // Total metrics = confirmed + temp
+    const totalProfit = confirmedProfit + tempProfit;
+    const totalRevenue = confirmedRevenue + tempRevenue;
+
+    // Update session with combined metrics
+    updateSessionMetrics(totalProfit, totalRevenue);
+  }, [currentSession, transactions, tempTransactions, items, updateSessionMetrics]);
+
   const startSession = useCallback(async (products: string[]) => {
     setIsLoading(true);
     setError(null);
@@ -135,6 +213,7 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
         ],
         products: products,
         profit: 0,
+        revenue: 0,
       };
 
       await setDoc(newSessionRef, newSession);
@@ -218,15 +297,11 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
       if (!currentSession?.id) return;
 
       try {
-        const db = getFirestore();
-        const sessionRef = doc(db, "live_sessions", currentSession.id);
+        // Use the service function that automatically recalculates profit and revenue
+        await addTransactionToSession(currentSession.id, transactionId);
 
+        // Update local state to reflect the new transaction
         const updatedTransactions = [...(currentSession.transactions || []), transactionId];
-
-        await updateDoc(sessionRef, {
-          transactions: updatedTransactions,
-        });
-
         setCurrentSession((prev) => (prev ? { ...prev, transactions: updatedTransactions } : null));
       } catch (err) {
         console.error("Failed to add transaction:", err);

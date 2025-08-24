@@ -9,18 +9,8 @@
  * - AI-powered recommendations for optimization
  */
 
-import {
-  collection,
-  doc,
-  getDoc,
-  getDocs,
-  getFirestore,
-  orderBy,
-  query,
-  where,
-} from "firebase/firestore";
+import { collection, getDocs, getFirestore, orderBy, query, where } from "firebase/firestore";
 import { liveSessionConverter } from "@/converters/live-session-converter";
-import { transactionConverter } from "@/converters/transaction-converter";
 import type { LiveSession } from "@/types/global";
 
 // ============================================================================
@@ -31,16 +21,23 @@ export interface LiveSessionAnalytics {
   // Overall metrics
   totalSessions: number;
   totalRevenue: number;
+  totalProfit: number;
+  totalCapital: number; // Total capital/cost (revenue - profit)
   totalViewers: number;
   totalDuration: number; // in minutes
   averageViewersPerSession: number;
   averageSessionDuration: number; // in minutes
   averageRevenuePerSession: number;
+  averageProfitPerSession: number;
+  averageCapitalPerSession: number; // Average capital per session
+  averageProfitMargin: number;
 
   // Performance metrics
   conversionRate: number; // transactions per viewer
   revenuePerViewer: number;
+  profitPerViewer: number;
   revenuePerMinute: number;
+  profitPerMinute: number;
 
   // Session data
   sessions: LiveSessionSummary[];
@@ -68,9 +65,12 @@ export interface LiveSessionSummary {
   averageViewers: number;
   transactions: number;
   revenue: number;
+  profit: number;
+  capital: number; // Cost/buying price (revenue - profit)
   products: string[];
   conversionRate: number;
   revenuePerViewer: number;
+  profitMargin: number;
   status: "completed" | "active";
 }
 
@@ -126,29 +126,32 @@ const API_KEY = "NWRmMGU0NWItZjYyMy00YjYyLTkxMTYtZDBiOTBhMjNhZDQ0";
 const LIVE_ANALYSIS_PROMPT = `You are an expert live streaming and e-commerce analyst. Analyze the provided live selling session data and provide actionable insights and recommendations.
 
 You'll receive data about live selling sessions including:
-- Session duration, viewer counts, revenue, products featured
+- Session duration, viewer counts, revenue, profit, and profit margins
 - Transaction data and conversion rates
 - Time-based performance metrics
+- Revenue and profit per viewer/minute metrics
 
 Tasks:
-1. Identify performance patterns and trends
-2. Analyze optimal timing for live sessions
-3. Evaluate product performance in live settings
-4. Assess viewer engagement patterns
-5. Provide specific, actionable recommendations
+1. Identify performance patterns and trends in both revenue and profitability
+2. Analyze optimal timing for live sessions based on profit margins
+3. Evaluate product performance and pricing strategies in live settings
+4. Assess viewer engagement patterns and their impact on profitability
+5. Provide specific, actionable recommendations to improve both revenue and profit
 
 For insights, focus on:
-- Best performing time slots
-- Optimal session duration
-- Product combinations that work well
-- Viewer engagement strategies
-- Revenue optimization opportunities
+- Best performing time slots for maximum profit
+- Optimal session duration for highest profit margins
+- Product combinations and pricing strategies that work well
+- Viewer engagement strategies that lead to higher conversions
+- Revenue vs profit optimization opportunities
+- Cost management and margin improvement areas
 
 For recommendations, provide:
-- Specific timing recommendations
-- Product strategy improvements
-- Engagement tactics
-- Revenue optimization steps
+- Specific timing recommendations based on profit data
+- Product strategy improvements for better margins
+- Pricing optimization tactics
+- Engagement tactics that drive profitable sales
+- Revenue and profit optimization steps
 
 Return your response as a JSON object with this exact structure:
 {
@@ -219,40 +222,6 @@ function getHour(date: Date): number {
   return date.getHours();
 }
 
-/**
- * Calculate actual revenue from transactions
- * Revenue = sellingPrice * quantity for all items
- */
-async function calculateActualRevenue(transactionIds: string[]): Promise<number> {
-  if (!transactionIds || transactionIds.length === 0) {
-    return 0;
-  }
-
-  const db = getFirestore();
-  const transactionsCollection = collection(db, "transactions").withConverter(transactionConverter);
-  let totalRevenue = 0;
-
-  // Calculate revenue from each transaction
-  for (const transactionId of transactionIds) {
-    const transactionRef = doc(transactionsCollection, transactionId);
-    const transactionDoc = await getDoc(transactionRef);
-
-    if (transactionDoc.exists()) {
-      const transaction = transactionDoc.data();
-
-      // Calculate revenue for each item in the transaction
-      const transactionRevenue = transaction.items.reduce((itemTotal, item) => {
-        const itemRevenue = item.sellingPrice * item.quantity;
-        return itemTotal + itemRevenue;
-      }, 0);
-
-      totalRevenue += transactionRevenue;
-    }
-  }
-
-  return totalRevenue;
-}
-
 // ============================================================================
 // MAIN ANALYTICS FUNCTIONS
 // ============================================================================
@@ -304,14 +273,21 @@ export async function processLiveSessionData(
     return {
       totalSessions: 0,
       totalRevenue: 0,
+      totalProfit: 0,
+      totalCapital: 0,
       totalViewers: 0,
       totalDuration: 0,
       averageViewersPerSession: 0,
       averageSessionDuration: 0,
       averageRevenuePerSession: 0,
+      averageProfitPerSession: 0,
+      averageCapitalPerSession: 0,
+      averageProfitMargin: 0,
       conversionRate: 0,
       revenuePerViewer: 0,
+      profitPerViewer: 0,
       revenuePerMinute: 0,
+      profitPerMinute: 0,
       sessions: [],
       topPerformingSessions: [],
       recentSessions: [],
@@ -321,36 +297,42 @@ export async function processLiveSessionData(
     };
   }
 
-  // Process each session - calculate actual revenue from transactions
-  const sessionSummaries: LiveSessionSummary[] = await Promise.all(
-    sessions.map(async (session) => {
-      const duration = calculateSessionDuration(session.time_start, session.time_end);
-      const viewerStats = calculateViewerStats(session.viewers);
+  // Process each session - use stored profit and revenue from database
+  const sessionSummaries: LiveSessionSummary[] = sessions.map((session) => {
+    const duration = calculateSessionDuration(session.time_start, session.time_end);
+    const viewerStats = calculateViewerStats(session.viewers);
+    
+    // Use stored revenue and profit from session data
+    const revenue = session.revenue || 0;
+    const profit = session.profit || 0;
+    const capital = revenue - profit; // Cost/buying price
+    const transactions = session.transactions?.length || 0;
+    const profitMargin = revenue > 0 ? (profit / revenue) * 100 : 0;
 
-      // Calculate actual revenue from transactions (sellingPrice * quantity)
-      const revenue = await calculateActualRevenue(session.transactions || []);
-      const transactions = session.transactions?.length || 0;
-
-      return {
-        id: session.id || "",
-        date: session.time_start || session.created_at,
-        duration,
-        maxViewers: viewerStats.max,
-        totalViewers: viewerStats.total,
-        averageViewers: viewerStats.average,
-        transactions,
-        revenue,
-        products: session.products || [],
-        conversionRate: viewerStats.max > 0 ? transactions / viewerStats.max : 0,
-        revenuePerViewer: viewerStats.max > 0 ? revenue / viewerStats.max : 0,
-        status: session.time_end ? "completed" : "active",
-      };
-    }),
-  );
+    return {
+      id: session.id || "",
+      date: session.time_start || session.created_at,
+      duration,
+      maxViewers: viewerStats.max,
+      totalViewers: viewerStats.total,
+      averageViewers: viewerStats.average,
+      transactions,
+      revenue,
+      profit,
+      capital,
+      profitMargin,
+      products: session.products || [],
+      conversionRate: viewerStats.max > 0 ? transactions / viewerStats.max : 0,
+      revenuePerViewer: viewerStats.max > 0 ? revenue / viewerStats.max : 0,
+      status: session.time_end ? "completed" : "active",
+    };
+  });
 
   // Calculate overall metrics
   const totalSessions = sessions.length;
   const totalRevenue = sessionSummaries.reduce((sum, s) => sum + s.revenue, 0);
+  const totalProfit = sessionSummaries.reduce((sum, s) => sum + s.profit, 0);
+  const totalCapital = sessionSummaries.reduce((sum, s) => sum + s.capital, 0);
   const totalViewers = sessionSummaries.reduce((sum, s) => sum + s.maxViewers, 0);
   const totalDuration = sessionSummaries.reduce((sum, s) => sum + s.duration, 0);
   const totalTransactions = sessionSummaries.reduce((sum, s) => sum + s.transactions, 0);
@@ -359,11 +341,16 @@ export async function processLiveSessionData(
   const averageViewersPerSession = totalSessions > 0 ? Math.round(totalViewers / totalSessions) : 0;
   const averageSessionDuration = totalSessions > 0 ? Math.round(totalDuration / totalSessions) : 0;
   const averageRevenuePerSession = totalSessions > 0 ? totalRevenue / totalSessions : 0;
+  const averageProfitPerSession = totalSessions > 0 ? totalProfit / totalSessions : 0;
+  const averageCapitalPerSession = totalSessions > 0 ? totalCapital / totalSessions : 0;
+  const averageProfitMargin = totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
 
   // Calculate performance metrics
   const conversionRate = totalViewers > 0 ? totalTransactions / totalViewers : 0;
   const revenuePerViewer = totalViewers > 0 ? totalRevenue / totalViewers : 0;
+  const profitPerViewer = totalViewers > 0 ? totalProfit / totalViewers : 0;
   const revenuePerMinute = totalDuration > 0 ? totalRevenue / totalDuration : 0;
+  const profitPerMinute = totalDuration > 0 ? totalProfit / totalDuration : 0;
 
   // Get top performing sessions
   const topPerformingSessions = [...sessionSummaries]
@@ -416,14 +403,21 @@ export async function processLiveSessionData(
   return {
     totalSessions,
     totalRevenue,
+    totalProfit,
+    totalCapital,
     totalViewers,
     totalDuration,
     averageViewersPerSession,
     averageSessionDuration,
     averageRevenuePerSession,
+    averageProfitPerSession,
+    averageCapitalPerSession,
+    averageProfitMargin,
     conversionRate,
     revenuePerViewer,
+    profitPerViewer,
     revenuePerMinute,
+    profitPerMinute,
     sessions: sessionSummaries,
     topPerformingSessions,
     recentSessions,
@@ -446,10 +440,15 @@ export async function getAILiveSessionInsights(
       {
         totalSessions: analyticsData.totalSessions,
         totalRevenue: analyticsData.totalRevenue,
+        totalProfit: analyticsData.totalProfit,
         averageViewers: analyticsData.averageViewersPerSession,
         averageDuration: analyticsData.averageSessionDuration,
+        averageRevenuePerSession: analyticsData.averageRevenuePerSession,
+        averageProfitPerSession: analyticsData.averageProfitPerSession,
+        averageProfitMargin: analyticsData.averageProfitMargin,
         conversionRate: analyticsData.conversionRate,
         revenuePerViewer: analyticsData.revenuePerViewer,
+        profitPerViewer: analyticsData.profitPerViewer,
         topSessions: analyticsData.topPerformingSessions.slice(0, 3),
         viewerTrends: analyticsData.viewerTrends,
         peakTimes: analyticsData.peakViewingTimes,
@@ -497,18 +496,44 @@ export async function getAILiveSessionInsights(
       insights: [
         {
           type: "performance",
-          title: "Session Performance",
-          description: `You have conducted ${analyticsData.totalSessions} live sessions with an average of ${analyticsData.averageViewersPerSession} viewers per session.`,
+          title: "Live Session Performance Overview",
+          description: `You have conducted ${analyticsData.totalSessions} live sessions with total revenue of ${analyticsData.totalRevenue.toLocaleString()} and profit of ${analyticsData.totalProfit.toLocaleString()}, achieving a ${analyticsData.averageProfitMargin.toFixed(1)}% average profit margin.`,
           impact: "medium",
+          metric: "Profit Margin",
+          value: analyticsData.averageProfitMargin,
+        },
+        {
+          type: "viewer",
+          title: "Viewer Engagement Analysis",
+          description: `Average of ${analyticsData.averageViewersPerSession} viewers per session with ${analyticsData.profitPerViewer.toFixed(2)} profit per viewer.`,
+          impact: "medium",
+          metric: "Profit per Viewer",
+          value: analyticsData.profitPerViewer,
         },
       ],
       recommendations: [
         {
           category: "timing",
-          title: "Optimize Session Timing",
-          description: "Based on your data, consider scheduling sessions during peak viewer hours.",
-          expectedImpact: "Increase viewer count by 20-30%",
-          actionSteps: ["Analyze your peak viewing times", "Schedule sessions accordingly"],
+          title: "Optimize Session Timing for Profitability",
+          description: "Analyze your most profitable sessions and schedule future sessions during similar time slots to maximize both revenue and profit margins.",
+          expectedImpact: "Increase profit margin by 15-25%",
+          actionSteps: [
+            "Review your top-performing sessions by profit margin",
+            "Identify common timing patterns",
+            "Schedule sessions during peak profitability hours",
+          ],
+          priority: "high",
+        },
+        {
+          category: "products",
+          title: "Focus on High-Margin Products",
+          description: "Prioritize products with higher profit margins during live sessions to improve overall profitability.",
+          expectedImpact: "Improve profit margins by 10-20%",
+          actionSteps: [
+            "Analyze product profitability in live sessions",
+            "Feature high-margin products prominently",
+            "Consider bundle offers to increase average order value",
+          ],
           priority: "high",
         },
       ],
@@ -521,19 +546,22 @@ export async function getAILiveSessionInsights(
       insights: [
         {
           type: "performance",
-          title: "Basic Analytics Available",
-          description:
-            "Your live session data is being analyzed. AI insights temporarily unavailable.",
+          title: "Analytics Data Available",
+          description: "Your live session profit and revenue data is being analyzed. Enhanced AI insights temporarily unavailable.",
           impact: "low",
         },
       ],
       recommendations: [
         {
           category: "engagement",
-          title: "Continue Live Selling",
-          description: "Keep conducting live sessions to build more comprehensive analytics.",
+          title: "Continue Building Analytics Data",
+          description: "Keep conducting live sessions with proper transaction tracking to build comprehensive profit and revenue analytics.",
           expectedImpact: "Better insights with more data",
-          actionSteps: ["Conduct regular live sessions", "Track viewer engagement"],
+          actionSteps: [
+            "Conduct regular live sessions",
+            "Track all transactions accurately",
+            "Monitor profit margins per session",
+          ],
           priority: "medium",
         },
       ],

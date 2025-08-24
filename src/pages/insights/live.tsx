@@ -2,6 +2,20 @@
 
 import { Brain, Radio, TrendingUp, Users, Zap, RefreshCw, AlertTriangle } from "lucide-react";
 import { useEffect, useState, useCallback } from "react";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+  PieChart,
+  Pie,
+  Cell,
+  LineChart,
+  Line,
+} from "recharts";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -172,7 +186,7 @@ function Live() {
       </div>
 
       {/* Key Performance Metrics */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-6">
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
@@ -222,17 +236,181 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Zap className="h-4 w-4 text-orange-500" />
+              Total Profit
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(analytics.totalProfit)}</div>
+            <p className="text-muted-foreground text-xs">
+              {analytics.averageProfitMargin.toFixed(1)}% margin
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <Brain className="h-4 w-4 text-purple-500" />
+              Total Capital
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{formatCurrency(analytics.totalCapital)}</div>
+            <p className="text-muted-foreground text-xs">
+              {formatCurrency(analytics.averageCapitalPerSession)} per session
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="flex items-center gap-2 text-sm font-medium">
+              <TrendingUp className="h-4 w-4 text-cyan-500" />
               Conversion Rate
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{(analytics.conversionRate * 100).toFixed(1)}%</div>
             <p className="text-muted-foreground text-xs">
-              {formatCurrency(analytics.revenuePerViewer)} per viewer
+              {formatCurrency(analytics.profitPerViewer)} profit/viewer
             </p>
           </CardContent>
         </Card>
       </div>
+
+      {/* Charts Section */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        {/* Revenue Breakdown Pie Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-green-500" />
+              Revenue Breakdown
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <PieChart>
+                <Pie
+                  dataKey="value"
+                  data={[
+                    { name: "Profit", value: analytics.totalProfit, fill: "#f97316" },
+                    { name: "Capital", value: analytics.totalCapital, fill: "#8b5cf6" },
+                  ]}
+                  cx="50%"
+                  cy="50%"
+                  outerRadius={100}
+                  label={({ name, value }) => `${name}: ${formatCurrency(value || 0)}`}
+                >
+                  <Cell fill="#f97316" />
+                  <Cell fill="#8b5cf6" />
+                </Pie>
+                <Tooltip formatter={(value) => formatCurrency(Number(value))} />
+              </PieChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+
+        {/* Session Performance Bar Chart */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Radio className="h-5 w-5 text-blue-500" />
+              Recent Session Performance
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart
+                data={analytics.recentSessions.slice(0, 5).reverse().map((session, index) => ({
+                  session: `Session ${index + 1}`,
+                  revenue: session.revenue,
+                  profit: session.profit,
+                  capital: session.capital,
+                  date: new Date(session.date).toLocaleDateString(),
+                }))}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="session" />
+                <YAxis />
+                <Tooltip 
+                  formatter={(value, name) => [formatCurrency(Number(value)), name]}
+                  labelFormatter={(label, payload) => 
+                    payload && payload[0] ? `${label} (${payload[0].payload.date})` : label
+                  }
+                />
+                <Bar dataKey="revenue" fill="#10b981" name="Revenue" />
+                <Bar dataKey="profit" fill="#f97316" name="Profit" />
+                <Bar dataKey="capital" fill="#8b5cf6" name="Capital" />
+              </BarChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Viewer and Profit Trends Line Chart */}
+      {analytics.recentSessions.length > 1 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <TrendingUp className="h-5 w-5 text-purple-500" />
+              Trends Over Time
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ResponsiveContainer width="100%" height={400}>
+              <LineChart
+                data={analytics.recentSessions.slice(0, 10).reverse().map((session, index) => ({
+                  session: `S${index + 1}`,
+                  viewers: session.maxViewers,
+                  profit: session.profit,
+                  profitMargin: session.profitMargin,
+                  date: new Date(session.date).toLocaleDateString(),
+                }))}
+              >
+                <CartesianGrid strokeDasharray="3 3" />
+                <XAxis dataKey="session" />
+                <YAxis yAxisId="left" />
+                <YAxis yAxisId="right" orientation="right" />
+                <Tooltip 
+                  formatter={(value, name) => {
+                    if (name === "Profit") return [formatCurrency(Number(value)), name];
+                    if (name === "Profit Margin") return [`${Number(value).toFixed(1)}%`, name];
+                    return [value, name];
+                  }}
+                  labelFormatter={(label, payload) => 
+                    payload && payload[0] ? `${label} (${payload[0].payload.date})` : label
+                  }
+                />
+                <Line 
+                  yAxisId="left" 
+                  type="monotone" 
+                  dataKey="viewers" 
+                  stroke="#3b82f6" 
+                  name="Max Viewers"
+                  strokeWidth={2}
+                />
+                <Line 
+                  yAxisId="left" 
+                  type="monotone" 
+                  dataKey="profit" 
+                  stroke="#f97316" 
+                  name="Profit"
+                  strokeWidth={2}
+                />
+                <Line 
+                  yAxisId="right" 
+                  type="monotone" 
+                  dataKey="profitMargin" 
+                  stroke="#8b5cf6" 
+                  name="Profit Margin"
+                  strokeWidth={2}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Recent Sessions */}
       {analytics.recentSessions.length > 0 && (
@@ -268,11 +446,19 @@ function Live() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-green-600">
-                      {formatCurrency(session.revenue)}
-                    </p>
+                    <div className="space-y-1">
+                      <p className="font-semibold text-green-600">
+                        {formatCurrency(session.revenue)}
+                      </p>
+                      <p className="text-sm font-medium text-orange-600">
+                        {formatCurrency(session.profit)} profit
+                      </p>
+                      <p className="text-sm text-purple-600">
+                        {formatCurrency(session.capital)} capital
+                      </p>
+                    </div>
                     <p className="text-muted-foreground text-xs">
-                      {(session.conversionRate * 100).toFixed(1)}% conversion
+                      {session.profitMargin.toFixed(1)}% margin
                     </p>
                   </div>
                 </div>
