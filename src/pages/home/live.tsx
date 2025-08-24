@@ -184,7 +184,7 @@ function Live() {
       // End the session
       await endSession();
       setSessionStart(false);
-      setIsLive(false);
+      // setIsLive(false);
       clearTransactions();
       setShowEndSessionDialog(false);
 
