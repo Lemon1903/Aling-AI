@@ -73,7 +73,9 @@ export function SessionProductsList({
             )}
           >
             <div className="flex items-center gap-2">
-              <Package className="h-5 w-5" />
+              <Package
+                className={cn("h-5 w-5", theme === "dark" ? "text-blue-400" : "text-blue-600")}
+              />
               Session Products
             </div>
             {/* Add Products Button */}

@@ -4,7 +4,7 @@ import React, { createContext, type ReactNode } from "react";
 import { liveSessionConverter } from "@/converters/live-session-converter";
 import useRealtimeData from "@/hooks/useRealtimeData";
 import type { LiveSession } from "@/types/global";
-import { orderBy, where } from "firebase/firestore";
+import { orderBy } from "firebase/firestore";
 
 interface State {
   liveSessions?: LiveSession[];
@@ -18,13 +18,16 @@ function LiveSessionsProvider({ children }: { children: ReactNode }) {
   const { data, isLoading, error } = useRealtimeData<LiveSession>({
     collectionName: "live_sessions",
     converter: liveSessionConverter,
-    queryConstraints: [where("time_end", "!=", null), orderBy("time_start", "desc")],
+    queryConstraints: [orderBy("time_start", "desc")],
   });
+
+  // Filter out sessions without time_end (active sessions) on the client side
+  const completedSessions = data?.filter(session => session.time_end !== null && session.time_end !== undefined) || [];
 
   return (
     <LiveSessionsContext.Provider
       value={{
-        liveSessions: data,
+        liveSessions: completedSessions,
         isLoading,
         error,
       }}
