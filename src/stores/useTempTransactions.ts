@@ -9,6 +9,10 @@ export interface TempTransaction {
   operation: "subtract" | "reserve";
   timestamp: number;
   customerName?: string;
+  // Additional product details
+  brand?: string;
+  category?: string;
+  variant?: string;
 }
 
 interface TempTransactionsStore {

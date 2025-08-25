@@ -6,19 +6,7 @@ import { cn } from "@/lib/utils";
 import { MIN_QUANTITY } from "@/lib/constants";
 import { useTempTransactions } from "@/stores/useTempTransactions";
 import { useMemo } from "react";
-
-/**
- * Interface for individual inventory items
- */
-interface InventoryItem {
-  id?: string;
-  name: string;
-  sellingPrice: number;
-  quantity: number;
-  category?: string;
-  brand?: string;
-  variant?: string;
-}
+import type { Item } from "@/types/global";
 
 /**
  * Props interface for SessionProductsList component
@@ -27,7 +15,7 @@ interface SessionProductsListProps {
   /** Array of product IDs selected for the current live session */
   sessionProducts: string[];
   /** Array of all available inventory items */
-  items: InventoryItem[];
+  items: Item[];
   /** Current theme mode (light/dark) */
   theme: string;
   /** Whether the item selector dropdown is visible */
