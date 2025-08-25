@@ -1,11 +1,11 @@
 import { AlertCircle } from "lucide-react";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useRef, useState, useEffect } from "react";
 
 import VoiceRecorder from "@/components/home/VoiceRecorder";
+import { useItems } from "@/contexts/items-context";
 import { useLiveSession } from "@/hooks/useLiveSession";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
-import { getItemById } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import { useTempTransactions } from "@/stores/useTempTransactions";
 import type { ItemInput } from "@/types/global";
@@ -23,12 +23,29 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const [processingSessions, setProcessingSessions] = useState<ProcessingSession[]>([]);
   const sessionIdCounter = useRef(0);
 
-  const { addTempTransaction } = useTempTransactions();
+  const { addTempTransaction, tempTransactions } = useTempTransactions();
   const { isRecording, startRecording, stopRecording, error } = useVoiceRecording();
   const { convertSpeechToText } = useSpeechToText();
   const liveSession = useLiveSession(); // Get the entire hook object
+  const { items } = useItems(); // Get items from context instead of database calls
 
-  // Check if any sessions are currently being processed
+  // Debug: Track session product changes
+  useEffect(() => {
+    console.log("LiveVoiceRecorder: Session products updated:", liveSession.sessionProducts);
+
+    // Debug: Log detailed info for each session product using items context
+    if (liveSession.sessionProducts.length > 0 && items) {
+      liveSession.sessionProducts.forEach((productId) => {
+        const item = items.find((item) => item.id === productId);
+        console.log(`Product ${productId}:`, {
+          name: item?.name,
+          brand: item?.brand,
+          category: item?.category,
+          variant: item?.variant,
+        });
+      });
+    }
+  }, [liveSession.sessionProducts, items]); // Check if any sessions are currently being processed
   const processingCount = processingSessions.filter((session) =>
     ["pending", "transcribing", "processing"].includes(session.status),
   ).length;
@@ -39,11 +56,65 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const processVoiceSession = useCallback(
     async (sessionId: string, audioBlob: Blob) => {
       try {
-        // Get fresh session data at processing time
+        // Always get the most current session data at processing time
         const currentSessionProducts = liveSession.sessionProducts;
         const isCurrentlyActive = liveSession.isSessionActive;
 
-        console.log(`Processing voice session ${sessionId} with products:`, currentSessionProducts);
+        console.log(
+          `Processing voice session ${sessionId} with current products:`,
+          currentSessionProducts,
+        );
+
+        // Validate session is still active
+        if (!isCurrentlyActive) {
+          console.warn(`Session ${sessionId}: Cannot process - session is not active`);
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId
+                ? {
+                    ...session,
+                    status: "error" as const,
+                    error: "Session is not active - voice commands cannot be processed",
+                  }
+                : session,
+            ),
+          );
+          return;
+        }
+
+        // Validate we have items context data
+        if (!items || items.length === 0) {
+          console.warn(`Session ${sessionId}: Items context not available or empty`);
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId
+                ? {
+                    ...session,
+                    status: "error" as const,
+                    error: "Items data not available - please wait for data to load",
+                  }
+                : session,
+            ),
+          );
+          return;
+        }
+
+        // Validate we have session products
+        if (!currentSessionProducts || currentSessionProducts.length === 0) {
+          console.warn(`Session ${sessionId}: No session products available`);
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId
+                ? {
+                    ...session,
+                    status: "error" as const,
+                    error: "No products available in session",
+                  }
+                : session,
+            ),
+          );
+          return;
+        }
 
         // Update session status to transcribing
         setProcessingSessions((prev) =>
@@ -64,19 +135,56 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         // Process the voice command
         const commandResult = await processVoiceCommand(transcribedText);
 
+        // Validate voice command result
+        if (!commandResult.items || commandResult.items.length === 0) {
+          console.warn(`Session ${sessionId}: No items found in voice command`);
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId
+                ? {
+                    ...session,
+                    status: "error" as const,
+                    error: "No products recognized in voice command",
+                  }
+                : session,
+            ),
+          );
+          return;
+        }
+
         // Filter items to only include those that exist in session products
         const filteredItems = await Promise.all(
           commandResult.items.map(async (item) => {
-            // Get all session product items first for case-insensitive matching
-            const sessionItemsPromises = currentSessionProducts.map((id) => getItemById(id));
-            const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
+            // Get all session product items from context (real-time data)
+            const sessionItems = currentSessionProducts
+              .map((id) => items?.find((contextItem) => contextItem.id === id))
+              .filter(Boolean);
+
+            console.log(
+              `Session items for matching:`,
+              sessionItems.map((si) => ({
+                id: si?.id,
+                name: si?.name,
+                brand: si?.brand,
+                category: si?.category,
+                variant: si?.variant,
+              })),
+            );
 
             // Convert item name to lowercase for case-insensitive comparison
             const lowerCaseItemName = item.name.toLowerCase();
+            console.log(
+              `Trying to match voice input: "${item.name}" (lowercase: "${lowerCaseItemName}")`,
+            );
 
             // Try to find exact match first (case-insensitive) - by name
             let foundItem = sessionItems.find(
               (sessItem) => sessItem?.name.toLowerCase() === lowerCaseItemName,
+            );
+
+            console.log(
+              `Exact name match result:`,
+              foundItem ? `Found: ${foundItem.name}` : "Not found",
             );
 
             // If not found by exact name, try partial match by name
@@ -85,6 +193,10 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
                 (sessItem) =>
                   sessItem?.name.toLowerCase().includes(lowerCaseItemName) ||
                   lowerCaseItemName.includes(sessItem?.name.toLowerCase() || ""),
+              );
+              console.log(
+                `Partial name match result:`,
+                foundItem ? `Found: ${foundItem.name}` : "Not found",
               );
             }
 
@@ -96,6 +208,10 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
                   sessItem?.brand?.toLowerCase().includes(lowerCaseItemName) ||
                   lowerCaseItemName.includes(sessItem?.brand?.toLowerCase() || ""),
               );
+              console.log(
+                `Brand match result:`,
+                foundItem ? `Found: ${foundItem.name} (brand: ${foundItem.brand})` : "Not found",
+              );
             }
 
             // If still not found, try matching by variant
@@ -105,6 +221,12 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
                   sessItem?.variant?.toLowerCase() === lowerCaseItemName ||
                   sessItem?.variant?.toLowerCase().includes(lowerCaseItemName) ||
                   lowerCaseItemName.includes(sessItem?.variant?.toLowerCase() || ""),
+              );
+              console.log(
+                `Variant match result:`,
+                foundItem
+                  ? `Found: ${foundItem.name} (variant: ${foundItem.variant})`
+                  : "Not found",
               );
             }
 
@@ -116,16 +238,79 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
                   sessItem?.category?.toLowerCase().includes(lowerCaseItemName) ||
                   lowerCaseItemName.includes(sessItem?.category?.toLowerCase() || ""),
               );
+              console.log(
+                `Category match result:`,
+                foundItem
+                  ? `Found: ${foundItem.name} (category: ${foundItem.category})`
+                  : "Not found",
+              );
             }
 
-            // Only include items that are in the current session products
+            // Enhanced fuzzy matching - try splitting the voice input and matching individual words
+            if (!foundItem) {
+              const voiceWords = lowerCaseItemName.split(/\s+/);
+              console.log(`Trying fuzzy word matching with words:`, voiceWords);
+
+              foundItem = sessionItems.find((sessItem) => {
+                const itemWords = [
+                  ...(sessItem?.name.toLowerCase().split(/\s+/) || []),
+                  ...(sessItem?.brand?.toLowerCase().split(/\s+/) || []),
+                  ...(sessItem?.variant?.toLowerCase().split(/\s+/) || []),
+                  ...(sessItem?.category?.toLowerCase().split(/\s+/) || []),
+                ];
+
+                // Check if any voice word matches any item word
+                return voiceWords.some(
+                  (voiceWord) =>
+                    voiceWord.length > 2 && // Only consider words longer than 2 characters
+                    itemWords.some(
+                      (itemWord) => itemWord.includes(voiceWord) || voiceWord.includes(itemWord),
+                    ),
+                );
+              });
+              console.log(
+                `Fuzzy word match result:`,
+                foundItem ? `Found: ${foundItem.name}` : "Not found",
+              );
+            }
+
+            // Only include items that are in the current session products AND have valid ID
             if (foundItem && foundItem.id && currentSessionProducts.includes(foundItem.id)) {
-              console.log(`Session ${sessionId}: Found matching product: ${foundItem.name}`);
+              // Calculate available quantity considering existing temp transactions
+              const existingTempQuantity = tempTransactions
+                .filter((tx) => tx.productId === foundItem.id)
+                .reduce((sum, tx) => sum + tx.quantity, 0);
+
+              const availableQuantity = Math.max(0, foundItem.quantity - existingTempQuantity);
+
+              // Check if the requested quantity is available
+              if (item.quantity > availableQuantity) {
+                console.warn(
+                  `Session ${sessionId}: Insufficient stock for ${foundItem.name}. Available: ${availableQuantity}, Requested: ${item.quantity} (Base stock: ${foundItem.quantity}, Already reserved: ${existingTempQuantity})`,
+                );
+                return null;
+              }
+
+              // Check if quantity is positive
+              if (item.quantity <= 0) {
+                console.warn(
+                  `Session ${sessionId}: Invalid quantity for ${foundItem.name}: ${item.quantity}`,
+                );
+                return null;
+              }
+
+              console.log(
+                `Session ${sessionId}: Found matching product: ${foundItem.name} (Available: ${availableQuantity}, Requested: ${item.quantity})`,
+              );
               return {
                 ...item,
                 id: foundItem.id,
                 name: foundItem.name, // Use the actual item name from the database
+                brand: foundItem.brand, // Include brand information
+                category: foundItem.category, // Include category information
+                variant: foundItem.variant, // Include variant information
                 sellingPrice: foundItem.sellingPrice,
+                quantity: Math.min(item.quantity, availableQuantity), // Ensure we don't exceed available stock
               };
             }
 
@@ -139,42 +324,36 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
 
         // If we have valid items, add to temporary transactions
         if (validItems.length > 0) {
-          // Only add transactions if session is active
-          if (!isCurrentlyActive) {
-            console.warn(`Session ${sessionId}: Cannot add transactions - session is not active`);
-            setProcessingSessions((prev) =>
-              prev.map((session) =>
-                session.id === sessionId
-                  ? {
-                      ...session,
-                      status: "error" as const,
-                      error: "Session is not active - transactions cannot be recorded",
-                    }
-                  : session,
-              ),
-            );
-            return;
-          }
-
           // Extract customer name from voice command result, fallback to "Anonymous Customer"
           const customerName = commandResult.customerName || "Anonymous Customer";
 
           // Add to temporary transactions store without showing confirmation dialog
           validItems.forEach((item) => {
-            if (item) {
+            if (item && item.id) {
               addTempTransaction({
-                productId: item.id || "",
+                productId: item.id,
                 productName: item.name,
                 quantity: item.quantity,
                 price: item.sellingPrice || 0,
                 operation: "subtract",
                 customerName: customerName,
+                // Include additional product details
+                brand: item.brand,
+                category: item.category,
+                variant: item.variant,
               });
             }
           });
 
           console.log(
-            `Session ${sessionId}: Added ${validItems.length} items to temp transactions for customer: ${customerName}`,
+            `Session ${sessionId}: Added ${validItems.length} valid items to temp transactions for customer: ${customerName}`,
+          );
+
+          // Mark session as completed
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId ? { ...session, status: "completed" as const } : session,
+            ),
           );
         } else {
           // Mark session with error if no valid items found
@@ -191,13 +370,6 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
           );
           return;
         }
-
-        // Mark session as completed
-        setProcessingSessions((prev) =>
-          prev.map((session) =>
-            session.id === sessionId ? { ...session, status: "completed" as const } : session,
-          ),
-        );
 
         // Remove completed session after 3 seconds
         setTimeout(() => {
@@ -223,12 +395,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         }, 5000);
       }
     },
-    [
-      convertSpeechToText,
-      addTempTransaction,
-      liveSession.isSessionActive,
-      liveSession.sessionProducts,
-    ],
+    [convertSpeechToText, addTempTransaction, liveSession, tempTransactions, items],
   );
 
   const handleStopAndProcess = async () => {

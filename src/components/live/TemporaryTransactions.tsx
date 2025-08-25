@@ -118,6 +118,14 @@ export function TemporaryTransactions() {
                           {formatCurrency(transaction.price * transaction.quantity)}
                         </div>
                       </div>
+                      {/* Display additional product details if available */}
+                      {(transaction.brand || transaction.category || transaction.variant) && (
+                        <div className="text-xs text-gray-400">
+                          {[transaction.brand, transaction.category, transaction.variant]
+                            .filter(Boolean)
+                            .join(" • ")}
+                        </div>
+                      )}
                     </div>
 
                     <div className="mt-2 flex justify-end">

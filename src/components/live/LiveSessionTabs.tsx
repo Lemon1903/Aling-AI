@@ -6,17 +6,7 @@ import { LiveSessionOverview } from "./LiveSessionOverview";
 import { useToast } from "@/hooks/use-toast";
 import { useLiveSession } from "@/hooks/useLiveSession";
 import { useEffect } from "react";
-
-/**
- * Interface for individual inventory items
- */
-interface InventoryItem {
-  id?: string;
-  name: string;
-  sellingPrice: number;
-  quantity: number;
-  category?: string;
-}
+import type { Item } from "@/types/global";
 
 /**
  * Props interface for LiveSessionTabs component
@@ -29,7 +19,7 @@ interface LiveSessionTabsProps {
   /** Array of product IDs selected for the session */
   sessionProducts: string[];
   /** Array of all available inventory items */
-  items: InventoryItem[];
+  items: Item[];
   /** Current theme mode (light/dark) */
   theme: string;
   /** Whether the item selector is visible */

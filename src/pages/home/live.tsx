@@ -209,6 +209,10 @@ function Live() {
             sellingPrice: transaction.price,
             buyingPrice: currentItem.buyingPrice, // ✅ Use actual buying price from inventory
             totalPrice: transaction.price * transaction.quantity,
+            // Include additional product details from both transaction and inventory
+            brand: transaction.brand || currentItem.brand,
+            category: transaction.category || currentItem.category,
+            variant: transaction.variant || currentItem.variant,
           };
 
           // Create transaction with current date to ensure it's never null
@@ -221,9 +225,19 @@ function Live() {
             createdAt: ensureValidDate(new Date()), // Using helper to ensure valid date
           };
 
-          // Update inventory quantity
+          // Update inventory quantity while preserving all other product details
           const newQuantity = Math.max(0, currentItem.quantity - transaction.quantity);
-          await updateItem(transaction.productId, { quantity: newQuantity });
+          await updateItem(transaction.productId, {
+            quantity: newQuantity,
+            // Preserve all existing product details
+            name: currentItem.name,
+            brand: currentItem.brand,
+            category: currentItem.category,
+            variant: currentItem.variant,
+            size: currentItem.size,
+            buyingPrice: currentItem.buyingPrice,
+            sellingPrice: currentItem.sellingPrice,
+          });
 
           // Add to transaction history (this saves to Firebase for transaction itself)
           await addTransaction(newTransaction, transactionId);
