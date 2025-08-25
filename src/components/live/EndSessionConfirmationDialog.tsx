@@ -12,6 +12,7 @@ import { useItems } from "@/contexts/items-context";
 import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 import { useTempTransactions } from "@/stores/useTempTransactions";
+import { Printer } from "lucide-react";
 import { useMemo, useState } from "react";
 
 /**
@@ -120,6 +121,206 @@ export function EndSessionConfirmationDialog({
     );
   }, [tempTransactions, items]);
 
+  /**
+   * Generate and print a receipt for the live session
+   */
+  const handlePrintReceipt = () => {
+    const currentDate = new Date();
+    const dateString = currentDate.toLocaleDateString();
+    const timeString = currentDate.toLocaleTimeString();
+
+    // Create receipt content
+    const receiptContent = `
+      <!DOCTYPE html>
+      <html>
+        <head>
+          <title>Live Session Receipt</title>
+          <style>
+            body {
+              font-family: 'Courier New', monospace;
+              margin: 0;
+              padding: 20px;
+              font-size: 12px;
+              line-height: 1.4;
+            }
+            .receipt {
+              max-width: 300px;
+              margin: 0 auto;
+            }
+            .header {
+              text-align: center;
+              border-bottom: 2px solid #000;
+              padding-bottom: 10px;
+              margin-bottom: 15px;
+            }
+            .title {
+              font-size: 16px;
+              font-weight: bold;
+              margin-bottom: 5px;
+            }
+            .date-time {
+              font-size: 10px;
+              margin-bottom: 5px;
+            }
+            .section {
+              margin-bottom: 15px;
+            }
+            .section-title {
+              font-weight: bold;
+              border-bottom: 1px solid #000;
+              padding-bottom: 2px;
+              margin-bottom: 8px;
+            }
+            .item-row {
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 3px;
+              padding: 2px 0;
+            }
+            .item-name {
+              flex: 1;
+              margin-right: 10px;
+            }
+            .item-qty {
+              margin-right: 10px;
+              text-align: center;
+              min-width: 30px;
+            }
+            .item-price {
+              text-align: right;
+              min-width: 60px;
+            }
+            .total-row {
+              border-top: 1px solid #000;
+              padding-top: 5px;
+              margin-top: 10px;
+              font-weight: bold;
+            }
+            .customer-section {
+              border-top: 1px dashed #000;
+              padding-top: 10px;
+              margin-top: 15px;
+            }
+            .footer {
+              text-align: center;
+              border-top: 2px solid #000;
+              padding-top: 10px;
+              margin-top: 20px;
+              font-size: 10px;
+            }
+            @media print {
+              body { margin: 0; padding: 10px; }
+            }
+          </style>
+        </head>
+        <body>
+          <div class="receipt">
+            <!-- Header -->
+            <div class="header">
+              <div class="title">ALING AI STORE</div>
+              <div class="date-time">Live Session Receipt</div>
+              <div class="date-time">${dateString} ${timeString}</div>
+            </div>
+
+            <!-- Items Section -->
+            <div class="section">
+              <div class="section-title">ITEMS SOLD</div>
+              ${tempTransactions
+                .map((tx) => {
+                  const revenue = tx.price * tx.quantity;
+                  return `
+                    <div class="item-row">
+                      <div class="item-name">${tx.productName}</div>
+                      <div class="item-qty">${tx.quantity}x</div>
+                      <div class="item-price">₱${revenue.toFixed(2)}</div>
+                    </div>
+                    ${
+                      tx.customerName && tx.customerName !== "Anonymous Customer"
+                        ? `<div style="font-size: 10px; color: #666; margin-left: 10px; margin-bottom: 5px;">Customer: ${tx.customerName}</div>`
+                        : ""
+                    }
+                  `;
+                })
+                .join("")}
+            </div>
+
+            <!-- Totals Section -->
+            <div class="section">
+              <div class="item-row">
+                <div class="item-name">Total Items:</div>
+                <div class="item-price">${totalItems}</div>
+              </div>
+              <div class="item-row">
+                <div class="item-name">Total Transactions:</div>
+                <div class="item-price">${pendingTransactions}</div>
+              </div>
+              <div class="item-row total-row">
+                <div class="item-name">TOTAL AMOUNT:</div>
+                <div class="item-price">₱${totalRevenue.toFixed(2)}</div>
+              </div>
+              <div class="item-row">
+                <div class="item-name">Estimated Profit:</div>
+                <div class="item-price">₱${totalProfit.toFixed(2)}</div>
+              </div>
+            </div>
+
+            <!-- Customer Summary -->
+            ${
+              tempTransactions.some(
+                (tx) => tx.customerName && tx.customerName !== "Anonymous Customer",
+              )
+                ? `
+                  <div class="customer-section">
+                    <div class="section-title">CUSTOMERS</div>
+                    ${Array.from(
+                      new Set(
+                        tempTransactions
+                          .map((tx) => tx.customerName)
+                          .filter((name) => name && name !== "Anonymous Customer"),
+                      ),
+                    )
+                      .map((customerName) => {
+                        const customerTransactions = tempTransactions.filter(
+                          (tx) => tx.customerName === customerName,
+                        );
+                        const customerTotal = customerTransactions.reduce(
+                          (sum, tx) => sum + tx.price * tx.quantity,
+                          0,
+                        );
+                        return `
+                          <div class="item-row">
+                            <div class="item-name">${customerName}</div>
+                            <div class="item-price">₱${customerTotal.toFixed(2)}</div>
+                          </div>
+                        `;
+                      })
+                      .join("")}
+                  </div>
+                `
+                : ""
+            }
+
+            <!-- Footer -->
+            <div class="footer">
+              <div>Thank you for your business!</div>
+              <div>Generated by Aling AI System</div>
+            </div>
+          </div>
+        </body>
+      </html>
+    `;
+
+    // Create a new window for printing
+    const printWindow = window.open("", "_blank");
+    if (printWindow) {
+      printWindow.document.write(receiptContent);
+      printWindow.document.close();
+      printWindow.focus();
+      printWindow.print();
+      printWindow.close();
+    }
+  };
+
   return (
     <AlertDialog
       open={isOpen}
@@ -145,14 +346,26 @@ export function EndSessionConfirmationDialog({
             )}
           >
             {/* Summary Header */}
-            <h3
-              className={cn(
-                "text-base font-semibold",
-                theme === "dark" ? "text-white" : "text-gray-900",
-              )}
-            >
-              Live Session Summary
-            </h3>
+            <div className="flex items-center justify-between">
+              <h3
+                className={cn(
+                  "text-base font-semibold",
+                  theme === "dark" ? "text-white" : "text-gray-900",
+                )}
+              >
+                Live Session Summary
+              </h3>
+              {/* Print Receipt Button */}
+              <Button
+                onClick={handlePrintReceipt}
+                variant="outline"
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                <Printer className="h-4 w-4" />
+                Print Receipt
+              </Button>
+            </div>
 
             {/* Summary Statistics */}
             <div className="grid grid-cols-2 gap-3 text-sm">
