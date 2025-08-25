@@ -17,9 +17,9 @@ function InsightsPage() {
       {/* Main Content */}
       <main className="container mx-auto px-4 pt-12 pb-8">
         <div className="space-y-6">
-          <Tabs defaultValue="overall" className="w-full">
+          <Tabs defaultValue="store" className="w-full">
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="overall">Overall Insights</TabsTrigger>
+              <TabsTrigger value="store">Store Insights</TabsTrigger>
               <TabsTrigger
                 value="live"
                 className={cn(isLive && "bg-gradient-to-r from-red-500 to-orange-500 text-white")}
@@ -28,7 +28,7 @@ function InsightsPage() {
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="overall" className="mt-6">
+            <TabsContent value="store" className="mt-6">
               <Main />
             </TabsContent>
 

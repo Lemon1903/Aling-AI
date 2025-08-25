@@ -1,6 +1,15 @@
 "use client";
 
-import { AlertTriangle, Brain, Radio, RefreshCw, TrendingUp, Users, Zap } from "lucide-react";
+import {
+  AlertTriangle,
+  Brain,
+  Loader2,
+  Radio,
+  RefreshCw,
+  TrendingUp,
+  Users,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
 import {
   Bar,
@@ -18,13 +27,13 @@ import {
 } from "recharts";
 
 import { IndividualSessionInsights } from "@/components/live";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useLiveSessions } from "@/contexts/live-sessions-context";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { cn } from "@/lib/utils";
 import { type LiveSessionSummary } from "@/types/live-analytics";
-import { Link } from "react-router";
 
 function Live() {
   const [selectedSession, setSelectedSession] = useState<LiveSessionSummary | null>(null);
@@ -32,15 +41,14 @@ function Live() {
 
   const {
     isLoading: isSessionsLoading,
-    error: currentSessionError,
-    aiAnalysis,
-    isAnalysisLoading,
-    analysisError,
-    refreshAnalytics,
+    error,
+    analyticsData,
+    aiInsights,
+    aiRecommendations,
+    isAILoading,
+    aiError,
+    refreshAIInsights,
   } = useLiveSessions();
-
-  const isLoading = isSessionsLoading || isAnalysisLoading;
-  const errorMessage = currentSessionError?.message || analysisError;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-PH", {
@@ -68,22 +76,21 @@ function Live() {
     setSelectedSession(null);
   };
 
-  if (isLoading) {
+  if (isSessionsLoading || !analyticsData) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-          <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-orange-500"></div>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i} className="animate-pulse">
+            <Card key={i}>
               <CardHeader className="space-y-2">
-                <div className="h-4 w-3/4 rounded bg-gray-200"></div>
-                <div className="h-6 w-1/2 rounded bg-gray-200"></div>
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-6 w-1/2" />
               </CardHeader>
               <CardContent>
-                <div className="h-4 w-full rounded bg-gray-200"></div>
+                <Skeleton className="h-4 w-full" />
               </CardContent>
             </Card>
           ))}
@@ -92,44 +99,17 @@ function Live() {
     );
   }
 
-  if (errorMessage) {
+  if (error) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-          <Button onClick={refreshAnalytics} variant="outline" size="sm">
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Retry
-          </Button>
         </div>
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>{errorMessage}</AlertDescription>
+          <AlertTitle>Error Loading Sessions</AlertTitle>
+          <AlertDescription>{error.message}</AlertDescription>
         </Alert>
-      </div>
-    );
-  }
-
-  if (!aiAnalysis || aiAnalysis.totalSessions === 0) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-        </div>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="py-8 text-center">
-              <Radio className="mx-auto mb-4 h-12 w-12 text-gray-400" />
-              <h3 className="mb-2 text-lg font-semibold">No Live Sessions Yet</h3>
-              <p className="mb-4 text-gray-600">
-                Start conducting live selling sessions to see analytics and insights here.
-              </p>
-              <Link to="/">
-                <Button variant="outline">Start Live Session</Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     );
   }
@@ -139,16 +119,6 @@ function Live() {
       {/* Header with Refresh Button */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-        {/* <Button
-          onClick={refreshAnalytics}
-          variant="outline"
-          size="sm"
-          disabled={isRefreshing}
-          className="flex items-center gap-2"
-        >
-          <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
-          Refresh Analytics
-        </Button> */}
       </div>
 
       {/* Key Performance Metrics */}
@@ -161,9 +131,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{aiAnalysis.totalSessions}</div>
+            <div className="text-2xl font-bold">{analyticsData.totalSessions}</div>
             <p className="text-muted-foreground text-xs">
-              Avg {formatDuration(aiAnalysis.averageSessionDuration)} each
+              Avg {formatDuration(analyticsData.averageSessionDuration)} each
             </p>
           </CardContent>
         </Card>
@@ -176,9 +146,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{aiAnalysis.totalViewers.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{analyticsData.totalViewers.toLocaleString()}</div>
             <p className="text-muted-foreground text-xs">
-              Avg {aiAnalysis.averageViewersPerSession} per session
+              Avg {analyticsData.averageViewersPerSession} per session
             </p>
           </CardContent>
         </Card>
@@ -191,9 +161,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(aiAnalysis.totalRevenue)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(analyticsData.totalRevenue)}</div>
             <p className="text-muted-foreground text-xs">
-              {formatCurrency(aiAnalysis.averageRevenuePerSession)} per session
+              {formatCurrency(analyticsData.averageRevenuePerSession)} per session
             </p>
           </CardContent>
         </Card>
@@ -206,9 +176,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(aiAnalysis.totalProfit)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(analyticsData.totalProfit)}</div>
             <p className="text-muted-foreground text-xs">
-              {aiAnalysis.averageProfitMargin.toFixed(1)}% margin
+              {analyticsData.averageProfitMargin.toFixed(1)}% margin
             </p>
           </CardContent>
         </Card>
@@ -221,9 +191,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(aiAnalysis.totalCapital)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(analyticsData.totalCapital)}</div>
             <p className="text-muted-foreground text-xs">
-              {formatCurrency(aiAnalysis.averageCapitalPerSession)} per session
+              {formatCurrency(analyticsData.averageCapitalPerSession)} per session
             </p>
           </CardContent>
         </Card>
@@ -237,10 +207,10 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {(aiAnalysis.conversionRate * 100).toFixed(1)}%
+              {(analyticsData.conversionRate * 100).toFixed(1)}%
             </div>
             <p className="text-muted-foreground text-xs">
-              {formatCurrency(aiAnalysis.profitPerViewer)} profit/viewer
+              {formatCurrency(analyticsData.profitPerViewer)} profit/viewer
             </p>
           </CardContent>
         </Card>
@@ -262,8 +232,8 @@ function Live() {
                 <Pie
                   dataKey="value"
                   data={[
-                    { name: "Profit", value: aiAnalysis.totalProfit, fill: "#f97316" },
-                    { name: "Capital", value: aiAnalysis.totalCapital, fill: "#8b5cf6" },
+                    { name: "Profit", value: analyticsData.totalProfit, fill: "#f97316" },
+                    { name: "Capital", value: analyticsData.totalCapital, fill: "#8b5cf6" },
                   ]}
                   cx="50%"
                   cy="50%"
@@ -290,7 +260,7 @@ function Live() {
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart
-                data={aiAnalysis.recentSessions
+                data={analyticsData.recentSessions
                   .slice(0, 5)
                   .reverse()
                   .map((session, index) => ({
@@ -320,7 +290,7 @@ function Live() {
       </div>
 
       {/* Viewer and Profit Trends Line Chart */}
-      {aiAnalysis.recentSessions.length > 1 && (
+      {analyticsData.recentSessions.length > 1 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -331,7 +301,7 @@ function Live() {
           <CardContent>
             <ResponsiveContainer width="100%" height={400}>
               <LineChart
-                data={aiAnalysis.recentSessions
+                data={analyticsData.recentSessions
                   .slice(0, 10)
                   .reverse()
                   .map((session, index) => ({
@@ -387,7 +357,7 @@ function Live() {
       )}
 
       {/* Recent Sessions */}
-      {aiAnalysis.recentSessions.length > 0 && (
+      {analyticsData.recentSessions.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -399,9 +369,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="max-h-[300px] overflow-y-auto p-6">
+            <div className="custom-scrollbar max-h-[300px] overflow-y-auto p-6">
               <div className="space-y-3">
-                {aiAnalysis.recentSessions.map((session) => (
+                {analyticsData.recentSessions.map((session) => (
                   <div
                     key={session.id}
                     className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -410,12 +380,12 @@ function Live() {
                     <div className="flex items-center gap-3">
                       <div>
                         <p className="font-medium">
-                          {new Date(session.date).toLocaleDateString('en-US', { 
-                            year: 'numeric', 
-                            month: 'long', 
-                            day: 'numeric' 
-                          })} •{" "}
-                          {formatDuration(session.duration)}
+                          {new Date(session.date).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })}{" "}
+                          • {formatDuration(session.duration)}
                         </p>
                         <p className="text-muted-foreground text-sm">
                           {session.maxViewers} viewers • {session.transactions} transactions
@@ -446,8 +416,51 @@ function Live() {
         </Card>
       )}
 
+      {/* AI Insights Section - with error handling like main.tsx */}
+      {aiError && (
+        <Card className="border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-red-800 dark:text-red-400">
+              <AlertTriangle className="h-5 w-5" />
+              AI Analysis Error
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-3 text-red-700 dark:text-red-300">{aiError}</p>
+            <Button
+              onClick={refreshAIInsights}
+              disabled={isAILoading}
+              className="bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:hover:bg-red-600"
+            >
+              {isAILoading ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                "Retry AI Analysis"
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {isAILoading && (
+        <Card className="border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800/50">
+          <CardContent className="p-8 text-center">
+            <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-purple-500 dark:text-cyan-400" />
+            <div className="mb-2 text-lg font-semibold text-gray-800 dark:text-white">
+              Analyzing Your Live Sessions Data...
+            </div>
+            <div className="text-sm text-gray-600 dark:text-slate-400">
+              AI is processing your live sessions to provide insights
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* AI Insights */}
-      {aiAnalysis.insights.length > 0 && (
+      {aiInsights && aiInsights.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -457,7 +470,7 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-1">
-              {aiAnalysis.insights.map((insight, index) => (
+              {aiInsights.map((insight, index) => (
                 <div
                   key={index}
                   className={cn(
@@ -493,7 +506,7 @@ function Live() {
       )}
 
       {/* Recommendations */}
-      {aiAnalysis.recommendations.length > 0 && (
+      {aiRecommendations && aiRecommendations.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -503,7 +516,7 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {aiAnalysis.recommendations.map((rec, index) => (
+              {aiRecommendations.map((rec, index) => (
                 <div
                   key={index}
                   className={cn(
@@ -555,7 +568,7 @@ function Live() {
       )}
 
       {/* Viewer Trends */}
-      {aiAnalysis.viewerTrends.length > 0 && (
+      {analyticsData.viewerTrends.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -582,11 +595,18 @@ function Live() {
 
               {/* Heatmap Grid */}
               <div className="grid grid-cols-4 gap-2 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12">
-                {aiAnalysis.viewerTrends.map((trend, index) => {
-                  const maxViewers = Math.max(...aiAnalysis.viewerTrends.map(t => t.averageViewers));
-                  const minViewers = Math.min(...aiAnalysis.viewerTrends.map(t => t.averageViewers));
-                  const intensity = maxViewers === minViewers ? 1 : (trend.averageViewers - minViewers) / (maxViewers - minViewers);
-                  
+                {analyticsData.viewerTrends.map((trend, index) => {
+                  const maxViewers = Math.max(
+                    ...analyticsData.viewerTrends.map((t) => t.averageViewers),
+                  );
+                  const minViewers = Math.min(
+                    ...analyticsData.viewerTrends.map((t) => t.averageViewers),
+                  );
+                  const intensity =
+                    maxViewers === minViewers
+                      ? 1
+                      : (trend.averageViewers - minViewers) / (maxViewers - minViewers);
+
                   // Calculate color intensity based on viewer count
                   const getHeatmapColor = (intensity: number) => {
                     if (intensity < 0.33) {
@@ -613,29 +633,23 @@ function Live() {
                       key={index}
                       className={cn(
                         "group relative aspect-square cursor-pointer rounded-lg border-2 p-2 text-center transition-all duration-200 hover:scale-105 hover:shadow-lg",
-                        getHeatmapColor(intensity)
+                        getHeatmapColor(intensity),
                       )}
                       title={`${trend.timeSlot}: ${trend.averageViewers} viewers (${trend.totalSessions} sessions)`}
                     >
                       {/* Time */}
-                      <div className={cn(
-                        "text-xs font-semibold",
-                        getTextColor(intensity)
-                      )}>
+                      <div className={cn("text-xs font-semibold", getTextColor(intensity))}>
                         {trend.timeSlot}
                       </div>
-                      
+
                       {/* Viewer count */}
-                      <div className={cn(
-                        "text-sm font-bold",
-                        getTextColor(intensity)
-                      )}>
+                      <div className={cn("text-sm font-bold", getTextColor(intensity))}>
                         {trend.averageViewers}
                       </div>
-                      
+
                       {/* Peak indicator */}
                       {intensity === 1 && maxViewers > minViewers && (
-                        <div className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-yellow-400 text-xs text-yellow-900">
+                        <div className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-yellow-400 text-xs text-yellow-900">
                           ★
                         </div>
                       )}
@@ -643,7 +657,7 @@ function Live() {
                       {/* Hover tooltip */}
                       <div className="pointer-events-none absolute -top-12 left-1/2 z-10 -translate-x-1/2 transform rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
                         {trend.totalSessions} sessions
-                        <div className="absolute left-1/2 top-full h-0 w-0 -translate-x-1/2 transform border-l-2 border-r-2 border-t-4 border-l-transparent border-r-transparent border-t-gray-900 dark:border-t-gray-700"></div>
+                        <div className="absolute top-full left-1/2 h-0 w-0 -translate-x-1/2 transform border-t-4 border-r-2 border-l-2 border-t-gray-900 border-r-transparent border-l-transparent dark:border-t-gray-700"></div>
                       </div>
                     </div>
                   );
@@ -656,25 +670,34 @@ function Live() {
                   <div>
                     <span className="text-gray-600 dark:text-gray-400">Peak Hour:</span>
                     <span className="ml-1 font-semibold">
-                      {aiAnalysis.viewerTrends.find(t => t.averageViewers === Math.max(...aiAnalysis.viewerTrends.map(trend => trend.averageViewers)))?.timeSlot}
+                      {
+                        analyticsData.viewerTrends.find(
+                          (t) =>
+                            t.averageViewers ===
+                            Math.max(
+                              ...analyticsData.viewerTrends.map((trend) => trend.averageViewers),
+                            ),
+                        )?.timeSlot
+                      }
                     </span>
                   </div>
                   <div>
                     <span className="text-gray-600 dark:text-gray-400">Max Viewers:</span>
                     <span className="ml-1 font-semibold">
-                      {Math.max(...aiAnalysis.viewerTrends.map(t => t.averageViewers))}
+                      {Math.max(...analyticsData.viewerTrends.map((t) => t.averageViewers))}
                     </span>
                   </div>
                   <div>
                     <span className="text-gray-600 dark:text-gray-400">Total Hours:</span>
-                    <span className="ml-1 font-semibold">
-                      {aiAnalysis.viewerTrends.length}
-                    </span>
+                    <span className="ml-1 font-semibold">{analyticsData.viewerTrends.length}</span>
                   </div>
                   <div>
                     <span className="text-gray-600 dark:text-gray-400">Avg Viewers:</span>
                     <span className="ml-1 font-semibold">
-                      {Math.round(aiAnalysis.viewerTrends.reduce((sum, t) => sum + t.averageViewers, 0) / aiAnalysis.viewerTrends.length)}
+                      {Math.round(
+                        analyticsData.viewerTrends.reduce((sum, t) => sum + t.averageViewers, 0) /
+                          analyticsData.viewerTrends.length,
+                      )}
                     </span>
                   </div>
                 </div>

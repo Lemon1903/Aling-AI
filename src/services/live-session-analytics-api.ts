@@ -62,9 +62,7 @@ function calculateViewerStats(viewers: { count: number; timestamp: Date }[]) {
 /**
  * Process raw session data into analytics summary
  */
-export function processLiveSessionData(
-  sessions: LiveSession[],
-): Omit<LiveSessionAnalytics, "insights" | "recommendations"> {
+export function getLiveSessionAnalytics(sessions: LiveSession[]): LiveSessionAnalytics {
   if (sessions.length === 0) {
     return {
       totalSessions: 0,
@@ -272,28 +270,9 @@ export async function getAILiveSessionInsights(
     throw new Error("Failed to parse AI response for analytics insights");
   } catch (error) {
     console.error("Error getting AI insights:", error);
-    throw new Error(`Failed to generate AI insights: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-}
-
-/**
- * Get comprehensive live session analytics
- */
-export async function getLiveSessionAnalytics(
-  sessions: LiveSession[],
-): Promise<LiveSessionAnalytics> {
-  try {
-    const processedData = processLiveSessionData(sessions);
-    const aiInsights = await getAILiveSessionInsights(processedData);
-
-    return {
-      ...processedData,
-      insights: aiInsights.insights,
-      recommendations: aiInsights.recommendations,
-    };
-  } catch (error) {
-    console.error("Error generating live session analytics:", error);
-    throw error;
+    throw new Error(
+      `Failed to generate AI insights: ${error instanceof Error ? error.message : "Unknown error"}`,
+    );
   }
 }
 
@@ -417,15 +396,25 @@ export async function getIndividualSessionInsights(
       },
     };
 
-    // Generate AI insights for this specific session
-    const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
-
-    return {
-      session: sessionSummary,
-      insights: aiInsights.insights,
-      recommendations: aiInsights.recommendations,
-      detailedMetrics,
-    };
+    // Try to generate AI insights, but don't let it fail the entire session analytics
+    try {
+      const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
+      return {
+        session: sessionSummary,
+        insights: aiInsights.insights,
+        recommendations: aiInsights.recommendations,
+        detailedMetrics,
+      };
+    } catch (error) {
+      console.error("Error generating AI insights for individual session:", error);
+      // Return session data without AI insights - let the UI handle the AI error separately
+      return {
+        session: sessionSummary,
+        insights: [],
+        recommendations: [],
+        detailedMetrics,
+      };
+    }
   } catch (error) {
     console.error("Error generating individual session insights:", error);
     throw new Error("Failed to generate session insights");
@@ -491,7 +480,9 @@ async function getAIIndividualSessionInsights(
     throw new Error("Failed to parse AI response for individual session insights");
   } catch (error) {
     console.error("Error getting individual session AI insights:", error);
-    throw new Error(`Failed to generate individual session insights: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Failed to generate individual session insights: ${error instanceof Error ? error.message : "Unknown error"}`,
+    );
   }
 }
 
@@ -532,13 +523,23 @@ export async function getSessionInsightsFromSummary(
     },
   };
 
-  // Generate AI insights for this specific session
-  const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
-
-  return {
-    session: sessionSummary,
-    insights: aiInsights.insights,
-    recommendations: aiInsights.recommendations,
-    detailedMetrics,
-  };
+  // Try to generate AI insights, but don't let it fail the entire session summary
+  try {
+    const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
+    return {
+      session: sessionSummary,
+      insights: aiInsights.insights,
+      recommendations: aiInsights.recommendations,
+      detailedMetrics,
+    };
+  } catch (error) {
+    console.error("Error generating AI insights for session summary:", error);
+    // Return session data without AI insights
+    return {
+      session: sessionSummary,
+      insights: [],
+      recommendations: [],
+      detailedMetrics,
+    };
+  }
 }

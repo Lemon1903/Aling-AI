@@ -1,103 +1,112 @@
 import type { FirebaseError } from "firebase/app";
-import React, { createContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { orderBy, where } from "firebase/firestore";
+import { createContext, useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { liveSessionConverter } from "@/converters/live-session-converter";
-import { toast } from "@/hooks/use-toast";
 import useRealtimeData from "@/hooks/useRealtimeData";
-import { getLiveSessionAnalytics } from "@/services/live-session-analytics-api";
+import {
+  getAILiveSessionInsights,
+  getLiveSessionAnalytics,
+} from "@/services/live-session-analytics-api";
 import type { LiveSession } from "@/types/global";
-import type { LiveSessionAnalytics } from "@/types/live-analytics";
-import { orderBy } from "firebase/firestore";
+import type {
+  LiveSessionAnalytics,
+  LiveSessionInsight,
+  LiveSessionRecommendation,
+} from "@/types/live-analytics";
 
 interface State {
   liveSessions?: LiveSession[];
   isLoading: boolean;
   error: FirebaseError | null;
-  aiAnalysis: LiveSessionAnalytics | null;
-  isAnalysisLoading: boolean;
-  analysisError: string | null;
+  analyticsData: LiveSessionAnalytics | null;
+  aiInsights: LiveSessionInsight[] | null;
+  aiRecommendations: LiveSessionRecommendation[] | null;
+  isAILoading: boolean;
+  aiError: string | null;
 }
 
 interface Actions {
-  refreshAnalytics: () => void;
+  refreshAIInsights: () => void;
 }
 
 const LiveSessionsContext = createContext<(State & Actions) | null>(null);
 
-function LiveSessionsProvider({ children }: { children: ReactNode }) {
-  const [aiAnalysis, setAiAnalysis] = useState<LiveSessionAnalytics | null>(null);
-  const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [isAnalysisLoading, setIsAnalysisLoading] = useState(true);
+export { LiveSessionsContext };
 
-  const { data, isLoading, error } = useRealtimeData<LiveSession>({
+function LiveSessionsProvider({ children }: { children: ReactNode }) {
+  const [analyticsData, setAnalyticsData] = useState<LiveSessionAnalytics | null>(null);
+  const [aiInsights, setAiInsights] = useState<LiveSessionInsight[] | null>(null);
+  // prettier-ignore
+  const [aiRecommendations, setAiRecommendations] = useState<LiveSessionRecommendation[] | null>(null);
+  const [isAILoading, setIsAILoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+
+  const {
+    data: liveSessions,
+    isLoading,
+    error,
+  } = useRealtimeData<LiveSession>({
     collectionName: "live_sessions",
     converter: liveSessionConverter,
-    queryConstraints: [orderBy("time_start", "desc")],
+    queryConstraints: [where("time_end", "!=", null), orderBy("time_start", "desc")],
   });
 
-  // Filter out sessions without time_end (active sessions) on the client side
-  const completedSessions = useMemo(() => {
-    if (data) {
-      return data.filter((session) => session.time_end !== null && session.time_end !== undefined);
-    }
-    return [];
-  }, [data]);
+  // Load basic analytics data (always succeeds)
+  const loadAnalytics = useCallback((liveSessions: LiveSession[]) => {
+    const analyticsResult = getLiveSessionAnalytics(liveSessions);
+    setAnalyticsData(analyticsResult);
+    return analyticsResult;
+  }, []);
 
-  // Load analytics data on component mount
-  const loadAnalytics = async (liveSessions: LiveSession[]) => {
+  // Load AI insights separately
+  const loadAIInsights = useCallback(async (analyticsData: LiveSessionAnalytics) => {
     try {
-      console.log("Loading live session analytics...");
-      setIsAnalysisLoading(true);
-      const analyticsData = await getLiveSessionAnalytics(liveSessions);
-      setAiAnalysis(analyticsData);
+      setIsAILoading(true);
+      const aiResult = await getAILiveSessionInsights(analyticsData);
+      setAiInsights(aiResult.insights);
+      setAiRecommendations(aiResult.recommendations);
     } catch (err) {
-      console.error("Error loading live session analytics:", err);
-      setAnalysisError(err instanceof Error ? err.message : "Failed to load analytics");
-      toast({
-        title: "Analytics Error",
-        description: "Failed to load live session analytics. Please try again.",
-        variant: "destructive",
-      });
+      console.error("Error loading AI insights:", err);
+      setAiError(err instanceof Error ? err.message : "Failed to load AI insights");
+      setAiInsights(null);
+      setAiRecommendations(null);
     } finally {
-      setIsAnalysisLoading(false);
+      setIsAILoading(false);
+      setAiError(null);
     }
-  };
+  }, []);
 
   useEffect(() => {
-    if (completedSessions.length > 0) {
-      loadAnalytics(completedSessions);
+    if (liveSessions && liveSessions.length > 0) {
+      const analyticsData = loadAnalytics(liveSessions);
+      loadAIInsights(analyticsData);
     }
-  }, [completedSessions]);
+  }, [liveSessions, loadAnalytics, loadAIInsights]);
 
-  function refreshAnalytics() {
-    if (completedSessions.length > 0) {
-      loadAnalytics(completedSessions);
+  function refreshAIInsights() {
+    if (analyticsData) {
+      loadAIInsights(analyticsData);
     }
   }
 
   return (
     <LiveSessionsContext.Provider
       value={{
-        liveSessions: completedSessions,
+        liveSessions,
         isLoading,
         error,
-        aiAnalysis,
-        isAnalysisLoading,
-        analysisError,
-        refreshAnalytics,
+        analyticsData,
+        aiInsights,
+        aiRecommendations,
+        isAILoading,
+        aiError,
+        refreshAIInsights,
       }}
     >
       {children}
     </LiveSessionsContext.Provider>
   );
-}
-
-export function useLiveSessions() {
-  const context = React.useContext(LiveSessionsContext);
-  if (!context) {
-    throw new Error("useLiveSessions must be used within a LiveSessionsProvider");
-  }
-  return context;
 }
 
 export default LiveSessionsProvider;
