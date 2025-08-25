@@ -7,7 +7,7 @@ import {
   Users,
   TrendingUp,
   Zap,
-  DollarSign,
+  ShoppingCart,
   Target,
   AlertTriangle,
 } from "lucide-react";
@@ -149,11 +149,15 @@ export function IndividualSessionInsights({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] max-w-4xl">
+      <DialogContent className="max-h-[90vh] max-w-[95vw] w-[95vw]">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Brain className="h-5 w-5 text-purple-500" />
-            Session Insights - {new Date(session.date).toLocaleDateString()}
+            Session Insights - {new Date(session.date).toLocaleDateString('en-US', { 
+              year: 'numeric', 
+              month: 'long', 
+              day: 'numeric' 
+            })}
           </DialogTitle>
         </DialogHeader>
 
@@ -400,7 +404,7 @@ export function IndividualSessionInsights({
                     {/* Sales Performance */}
                     <div>
                       <h4 className="mb-3 flex items-center gap-2 font-semibold">
-                        <DollarSign className="h-4 w-4" />
+                        <ShoppingCart className="h-4 w-4" />
                         Sales Performance
                       </h4>
                       <div className="space-y-2 text-sm">

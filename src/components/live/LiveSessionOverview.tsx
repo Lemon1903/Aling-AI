@@ -1,8 +1,9 @@
-import { Clock, DollarSign, Eye, ShoppingCart, Users } from "lucide-react";
+import { Clock, DollarSign, Eye, Info, ShoppingCart, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { useTheme } from "@/contexts/theme-context";
 import { useLiveSession } from "@/hooks/useLiveSession";
 import { formatCurrency } from "@/lib/format";
@@ -92,30 +93,31 @@ export function LiveSessionOverview() {
 
   if (!currentSession) {
     return (
-      <div className="flex h-full flex-col">
-        <Card
-          className={cn(
-            "w-full flex-1 border",
-            theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
-          )}
-        >
-          <CardHeader className="px-3 py-2 sm:px-4 sm:py-3 md:pb-3">
-            <CardTitle
-              className={cn(
-                "flex items-center gap-2 text-sm sm:text-base",
-                theme === "dark" ? "text-white" : "text-gray-900",
-              )}
-            >
-              <div className="flex items-center gap-2">
-                <Users
-                  className={cn(
-                    "h-5 w-5",
-                    theme === "dark" ? "text-purple-400" : "text-purple-600",
-                  )}
-                />
-                Live Session Overview
-              </div>
-            </CardTitle>
+      <TooltipProvider>
+        <div className="flex h-full flex-col">
+          <Card
+            className={cn(
+              "w-full flex-1 border",
+              theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
+            )}
+          >
+            <CardHeader className="px-3 py-2 sm:px-4 sm:py-3 md:pb-3">
+              <CardTitle
+                className={cn(
+                  "flex items-center gap-2 text-sm sm:text-base",
+                  theme === "dark" ? "text-white" : "text-gray-900",
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <Users
+                    className={cn(
+                      "h-5 w-5",
+                      theme === "dark" ? "text-purple-400" : "text-purple-600",
+                    )}
+                  />
+                  Live Session Overview
+                </div>
+              </CardTitle>
             <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
               No active session
             </p>
@@ -147,31 +149,33 @@ export function LiveSessionOverview() {
           </CardContent>
         </Card>
       </div>
+      </TooltipProvider>
     );
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <Card
-        className={cn(
-          "w-full flex-1 border",
-          theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
-        )}
-      >
-        <CardHeader className="px-3 py-2 sm:px-4 sm:py-3 md:pb-3">
-          <CardTitle
-            className={cn(
-              "flex items-center gap-2 text-sm sm:text-base",
-              theme === "dark" ? "text-white" : "text-gray-900",
-            )}
-          >
-            <div className="flex items-center gap-2">
-              <Users
-                className={cn("h-5 w-5", theme === "dark" ? "text-purple-400" : "text-purple-600")}
-              />
-              Live Session Overview
-            </div>
-          </CardTitle>
+    <TooltipProvider>
+      <div className="flex h-full flex-col">
+        <Card
+          className={cn(
+            "w-full flex-1 border",
+            theme === "dark" ? "border-slate-600 bg-slate-800/50" : "border-gray-200",
+          )}
+        >
+          <CardHeader className="px-3 py-2 sm:px-4 sm:py-3 md:pb-3">
+                          <CardTitle
+                className={cn(
+                  "flex items-center gap-2 text-sm sm:text-base",
+                  theme === "dark" ? "text-white" : "text-gray-900",
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <Users
+                    className={cn("h-5 w-5", theme === "dark" ? "text-purple-400" : "text-purple-600")}
+                  />
+                  Live Session Overview
+                </div>
+              </CardTitle>
           <p className={cn("text-sm", theme === "dark" ? "text-slate-400" : "text-gray-600")}>
             {isSessionActive ? "Session is currently live" : "Session has ended"}
           </p>
@@ -303,6 +307,19 @@ export function LiveSessionOverview() {
                     >
                       Live Viewers
                     </span>
+                    <Tooltip>
+                      <TooltipTrigger asChild>
+                        <Info
+                          className={cn(
+                            "h-4 w-4 cursor-help opacity-50 hover:opacity-100 transition-opacity",
+                            theme === "dark" ? "text-purple-300 hover:text-purple-200" : "text-purple-700 hover:text-purple-800"
+                          )}
+                        />
+                      </TooltipTrigger>
+                      <TooltipContent>
+                        <p className="text-xs">Mockup Functionality</p>
+                      </TooltipContent>
+                    </Tooltip>
                   </div>
                   <div
                     className={cn(
@@ -547,5 +564,6 @@ export function LiveSessionOverview() {
         </CardContent>
       </Card>
     </div>
+    </TooltipProvider>
   );
 }

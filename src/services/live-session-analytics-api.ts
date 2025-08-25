@@ -62,9 +62,7 @@ function calculateViewerStats(viewers: { count: number; timestamp: Date }[]) {
 /**
  * Process raw session data into analytics summary
  */
-export function processLiveSessionData(
-  sessions: LiveSession[],
-): Omit<LiveSessionAnalytics, "insights" | "recommendations"> {
+export function getLiveSessionAnalytics(sessions: LiveSession[]): LiveSessionAnalytics {
   if (sessions.length === 0) {
     return {
       totalSessions: 0,
@@ -272,35 +270,9 @@ export async function getAILiveSessionInsights(
     throw new Error("Failed to parse AI response for analytics insights");
   } catch (error) {
     console.error("Error getting AI insights:", error);
-    throw new Error(`Failed to generate AI insights: ${error instanceof Error ? error.message : 'Unknown error'}`);
-  }
-}
-
-/**
- * Get comprehensive live session analytics
- */
-export async function getLiveSessionAnalytics(
-  sessions: LiveSession[],
-): Promise<LiveSessionAnalytics> {
-  // Always get the processed data first - this should never fail
-  const processedData = processLiveSessionData(sessions);
-  
-  // Try to get AI insights, but don't let it fail the entire analytics
-  try {
-    const aiInsights = await getAILiveSessionInsights(processedData);
-    return {
-      ...processedData,
-      insights: aiInsights.insights,
-      recommendations: aiInsights.recommendations,
-    };
-  } catch (error) {
-    console.error("Error generating AI insights for live session analytics:", error);
-    // Return analytics data without insights - let the UI handle the AI error separately
-    return {
-      ...processedData,
-      insights: [],
-      recommendations: [],
-    };
+    throw new Error(
+      `Failed to generate AI insights: ${error instanceof Error ? error.message : "Unknown error"}`,
+    );
   }
 }
 
@@ -508,7 +480,9 @@ async function getAIIndividualSessionInsights(
     throw new Error("Failed to parse AI response for individual session insights");
   } catch (error) {
     console.error("Error getting individual session AI insights:", error);
-    throw new Error(`Failed to generate individual session insights: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    throw new Error(
+      `Failed to generate individual session insights: ${error instanceof Error ? error.message : "Unknown error"}`,
+    );
   }
 }
 
@@ -568,15 +542,4 @@ export async function getSessionInsightsFromSummary(
       detailedMetrics,
     };
   }
-}
-
-/**
- * Get AI insights separately for UI error handling
- * This allows the UI to handle AI insights errors independently from the main analytics data
- */
-export async function getLiveSessionAIInsights(
-  sessions: LiveSession[],
-): Promise<{ insights: LiveSessionInsight[]; recommendations: LiveSessionRecommendation[] }> {
-  const processedData = processLiveSessionData(sessions);
-  return await getAILiveSessionInsights(processedData);
 }

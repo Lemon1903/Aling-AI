@@ -1,6 +1,15 @@
 "use client";
 
-import { AlertTriangle, Brain, Radio, RefreshCw, TrendingUp, Users, Zap } from "lucide-react";
+import {
+  AlertTriangle,
+  Brain,
+  Loader2,
+  Radio,
+  RefreshCw,
+  TrendingUp,
+  Users,
+  Zap,
+} from "lucide-react";
 import { useState } from "react";
 import {
   Bar,
@@ -18,13 +27,13 @@ import {
 } from "recharts";
 
 import { IndividualSessionInsights } from "@/components/live";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { cn } from "@/lib/utils";
 import { type LiveSessionSummary } from "@/types/live-analytics";
-import { Link } from "react-router";
 
 function Live() {
   const [selectedSession, setSelectedSession] = useState<LiveSessionSummary | null>(null);
@@ -32,19 +41,14 @@ function Live() {
 
   const {
     isLoading: isSessionsLoading,
-    error: currentSessionError,
+    error,
     analyticsData,
-    isAnalyticsLoading,
     aiInsights,
     aiRecommendations,
     isAILoading,
     aiError,
-    refreshAnalytics,
     refreshAIInsights,
   } = useLiveSessions();
-
-  const isLoading = isSessionsLoading || isAnalyticsLoading;
-  const sessionErrorMessage = currentSessionError?.message;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-PH", {
@@ -72,22 +76,21 @@ function Live() {
     setSelectedSession(null);
   };
 
-  if (isLoading) {
+  if (isSessionsLoading || !analyticsData) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-          <div className="h-6 w-6 animate-spin rounded-full border-b-2 border-orange-500"></div>
         </div>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <Card key={i} className="animate-pulse">
+            <Card key={i}>
               <CardHeader className="space-y-2">
-                <div className="h-4 w-3/4 rounded bg-gray-200"></div>
-                <div className="h-6 w-1/2 rounded bg-gray-200"></div>
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-6 w-1/2" />
               </CardHeader>
               <CardContent>
-                <div className="h-4 w-full rounded bg-gray-200"></div>
+                <Skeleton className="h-4 w-full" />
               </CardContent>
             </Card>
           ))}
@@ -96,44 +99,17 @@ function Live() {
     );
   }
 
-  if (sessionErrorMessage) {
+  if (error) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
           <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-          <Button onClick={refreshAnalytics} variant="outline" size="sm">
-            <RefreshCw className="mr-2 h-4 w-4" />
-            Retry
-          </Button>
         </div>
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>{sessionErrorMessage}</AlertDescription>
+          <AlertTitle>Error Loading Sessions</AlertTitle>
+          <AlertDescription>{error.message}</AlertDescription>
         </Alert>
-      </div>
-    );
-  }
-
-  if (!analyticsData || analyticsData.totalSessions === 0) {
-    return (
-      <div className="space-y-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-        </div>
-        <Card>
-          <CardContent className="pt-6">
-            <div className="py-8 text-center">
-              <Radio className="mx-auto mb-4 h-12 w-12 text-gray-400" />
-              <h3 className="mb-2 text-lg font-semibold">No Live Sessions Yet</h3>
-              <p className="mb-4 text-gray-600">
-                Start conducting live selling sessions to see analytics and insights here.
-              </p>
-              <Link to="/">
-                <Button variant="outline">Start Live Session</Button>
-              </Link>
-            </div>
-          </CardContent>
-        </Card>
       </div>
     );
   }
@@ -143,16 +119,6 @@ function Live() {
       {/* Header with Refresh Button */}
       <div className="flex items-center justify-between">
         <h2 className="text-2xl font-bold">Live Session Analytics</h2>
-        {/* <Button
-          onClick={refreshAnalytics}
-          variant="outline"
-          size="sm"
-          disabled={isRefreshing}
-          className="flex items-center gap-2"
-        >
-          <RefreshCw className={cn("h-4 w-4", isRefreshing && "animate-spin")} />
-          Refresh Analytics
-        </Button> */}
       </div>
 
       {/* Key Performance Metrics */}
@@ -161,7 +127,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Radio className="h-4 w-4 text-red-500" />
-              Total Sessions
+              Mga Sessions
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -176,7 +142,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Users className="h-4 w-4 text-blue-500" />
-              Total Viewers
+              Kabuuang Viewers
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -191,7 +157,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <TrendingUp className="h-4 w-4 text-green-500" />
-              Total Revenue
+              Kita (Gross Sales)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -206,7 +172,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Zap className="h-4 w-4 text-orange-500" />
-              Total Profit
+              Tubo (Profit)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -221,7 +187,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Brain className="h-4 w-4 text-purple-500" />
-              Total Capital
+              Ginastos (Capital)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -402,43 +368,49 @@ function Live() {
               </span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {analyticsData.recentSessions.slice(0, 5).map((session) => (
-                <div
-                  key={session.id}
-                  className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
-                  onClick={() => handleSessionClick(session)}
-                >
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <p className="font-medium">
-                        {new Date(session.date).toLocaleDateString()} •{" "}
-                        {formatDuration(session.duration)}
-                      </p>
-                      <p className="text-muted-foreground text-sm">
-                        {session.maxViewers} viewers • {session.transactions} transactions
+          <CardContent className="p-0">
+            <div className="max-h-[300px] overflow-y-auto p-6">
+              <div className="space-y-3">
+                {analyticsData.recentSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+                    onClick={() => handleSessionClick(session)}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div>
+                        <p className="font-medium">
+                          {new Date(session.date).toLocaleDateString("en-US", {
+                            year: "numeric",
+                            month: "long",
+                            day: "numeric",
+                          })}{" "}
+                          • {formatDuration(session.duration)}
+                        </p>
+                        <p className="text-muted-foreground text-sm">
+                          {session.maxViewers} viewers • {session.transactions} transactions
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="space-y-1">
+                        <p className="font-semibold text-green-600">
+                          {formatCurrency(session.revenue)}
+                        </p>
+                        <p className="text-sm font-medium text-orange-600">
+                          {formatCurrency(session.profit)} profit
+                        </p>
+                        <p className="text-sm text-purple-600">
+                          {formatCurrency(session.capital)} capital
+                        </p>
+                      </div>
+                      <p className="text-muted-foreground text-xs">
+                        {session.profitMargin.toFixed(1)}% margin
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="space-y-1">
-                      <p className="font-semibold text-green-600">
-                        {formatCurrency(session.revenue)}
-                      </p>
-                      <p className="text-sm font-medium text-orange-600">
-                        {formatCurrency(session.profit)} profit
-                      </p>
-                      <p className="text-sm text-purple-600">
-                        {formatCurrency(session.capital)} capital
-                      </p>
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                      {session.profitMargin.toFixed(1)}% margin
-                    </p>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -469,6 +441,20 @@ function Live() {
                 "Retry AI Analysis"
               )}
             </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {isAILoading && (
+        <Card className="border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800/50">
+          <CardContent className="p-8 text-center">
+            <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-purple-500 dark:text-cyan-400" />
+            <div className="mb-2 text-lg font-semibold text-gray-800 dark:text-white">
+              Analyzing Your Live Sessions Data...
+            </div>
+            <div className="text-sm text-gray-600 dark:text-slate-400">
+              AI is processing your live sessions to provide insights
+            </div>
           </CardContent>
         </Card>
       )}
@@ -591,14 +577,131 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
-              {analyticsData.viewerTrends.map((trend, index) => (
-                <div key={index} className="rounded-lg border p-3 text-center">
-                  <p className="text-sm font-medium">{trend.timeSlot}</p>
-                  <p className="text-lg font-bold text-blue-600">{trend.averageViewers}</p>
-                  <p className="text-muted-foreground text-xs">{trend.totalSessions} sessions</p>
+            <div className="space-y-4">
+              {/* Legend */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                  <span>Activity Level:</span>
+                  <div className="flex items-center gap-1">
+                    <div className="h-3 w-3 rounded bg-blue-100 dark:bg-blue-900/30"></div>
+                    <span className="text-xs">Low</span>
+                    <div className="h-3 w-3 rounded bg-blue-300 dark:bg-blue-700"></div>
+                    <span className="text-xs">Medium</span>
+                    <div className="h-3 w-3 rounded bg-blue-500 dark:bg-blue-500"></div>
+                    <span className="text-xs">High</span>
+                  </div>
                 </div>
-              ))}
+              </div>
+
+              {/* Heatmap Grid */}
+              <div className="grid grid-cols-4 gap-2 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12">
+                {analyticsData.viewerTrends.map((trend, index) => {
+                  const maxViewers = Math.max(
+                    ...analyticsData.viewerTrends.map((t) => t.averageViewers),
+                  );
+                  const minViewers = Math.min(
+                    ...analyticsData.viewerTrends.map((t) => t.averageViewers),
+                  );
+                  const intensity =
+                    maxViewers === minViewers
+                      ? 1
+                      : (trend.averageViewers - minViewers) / (maxViewers - minViewers);
+
+                  // Calculate color intensity based on viewer count
+                  const getHeatmapColor = (intensity: number) => {
+                    if (intensity < 0.33) {
+                      return "bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800";
+                    } else if (intensity < 0.67) {
+                      return "bg-blue-300 dark:bg-blue-700 border-blue-400 dark:border-blue-600";
+                    } else {
+                      return "bg-blue-500 dark:bg-blue-500 border-blue-600 dark:border-blue-400";
+                    }
+                  };
+
+                  const getTextColor = (intensity: number) => {
+                    if (intensity >= 0.67) {
+                      return "text-white";
+                    } else if (intensity >= 0.33) {
+                      return "text-blue-900 dark:text-blue-100";
+                    } else {
+                      return "text-blue-800 dark:text-blue-200";
+                    }
+                  };
+
+                  return (
+                    <div
+                      key={index}
+                      className={cn(
+                        "group relative aspect-square cursor-pointer rounded-lg border-2 p-2 text-center transition-all duration-200 hover:scale-105 hover:shadow-lg",
+                        getHeatmapColor(intensity),
+                      )}
+                      title={`${trend.timeSlot}: ${trend.averageViewers} viewers (${trend.totalSessions} sessions)`}
+                    >
+                      {/* Time */}
+                      <div className={cn("text-xs font-semibold", getTextColor(intensity))}>
+                        {trend.timeSlot}
+                      </div>
+
+                      {/* Viewer count */}
+                      <div className={cn("text-sm font-bold", getTextColor(intensity))}>
+                        {trend.averageViewers}
+                      </div>
+
+                      {/* Peak indicator */}
+                      {intensity === 1 && maxViewers > minViewers && (
+                        <div className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-yellow-400 text-xs text-yellow-900">
+                          ★
+                        </div>
+                      )}
+
+                      {/* Hover tooltip */}
+                      <div className="pointer-events-none absolute -top-12 left-1/2 z-10 -translate-x-1/2 transform rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
+                        {trend.totalSessions} sessions
+                        <div className="absolute top-full left-1/2 h-0 w-0 -translate-x-1/2 transform border-t-4 border-r-2 border-l-2 border-t-gray-900 border-r-transparent border-l-transparent dark:border-t-gray-700"></div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Summary */}
+              <div className="mt-4 rounded-lg bg-gray-50 p-3 dark:bg-gray-800/50">
+                <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Peak Hour:</span>
+                    <span className="ml-1 font-semibold">
+                      {
+                        analyticsData.viewerTrends.find(
+                          (t) =>
+                            t.averageViewers ===
+                            Math.max(
+                              ...analyticsData.viewerTrends.map((trend) => trend.averageViewers),
+                            ),
+                        )?.timeSlot
+                      }
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Max Viewers:</span>
+                    <span className="ml-1 font-semibold">
+                      {Math.max(...analyticsData.viewerTrends.map((t) => t.averageViewers))}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Total Hours:</span>
+                    <span className="ml-1 font-semibold">{analyticsData.viewerTrends.length}</span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Avg Viewers:</span>
+                    <span className="ml-1 font-semibold">
+                      {Math.round(
+                        analyticsData.viewerTrends.reduce((sum, t) => sum + t.averageViewers, 0) /
+                          analyticsData.viewerTrends.length,
+                      )}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>

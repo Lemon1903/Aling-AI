@@ -33,10 +33,6 @@ export interface LiveSessionAnalytics {
   // Viewer insights
   viewerTrends: ViewerTrend[];
   peakViewingTimes: PeakTime[];
-
-  // AI insights
-  insights: LiveSessionInsight[];
-  recommendations: LiveSessionRecommendation[];
 }
 
 export interface LiveSessionSummary {

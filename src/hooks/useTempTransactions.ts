@@ -1,5 +1,7 @@
-import { create } from "zustand";
+// TODO: Delete this, not used
+
 import type { VoiceCommandOutput } from "@/types/voice-command";
+import { create } from "zustand";
 
 interface TempTransaction {
   customerName: string;
@@ -9,7 +11,6 @@ interface TempTransaction {
     quantity: number;
     sellingPrice?: number;
     buyingPrice?: number;
-    totalPrice?: number;
   }>;
 }
 
@@ -35,7 +36,6 @@ export const useTempTransactions = create<TempTransactionState>((set, get) => ({
         quantity: item.quantity,
         sellingPrice: item.sellingPrice,
         buyingPrice: item.buyingPrice,
-        totalPrice: item.totalPrice,
       })),
     };
 

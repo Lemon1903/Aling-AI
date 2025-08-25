@@ -93,7 +93,7 @@ function Main() {
             <div className="text-2xl font-bold text-green-700 dark:text-green-300">
               {salesData.summary.totalItems}
             </div>
-            <div className="text-sm text-green-600 dark:text-green-400">Kabuuang Nakita</div>
+            <div className="text-sm text-green-600 dark:text-green-400">Produktong Naibenta</div>
           </CardContent>
         </Card>
 
@@ -103,7 +103,7 @@ function Main() {
             <div className="text-2xl font-bold text-yellow-700 dark:text-yellow-300">
               {salesData.summary.salesTransactions}
             </div>
-            <div className="text-sm text-yellow-600 dark:text-yellow-400">Mga Benta Ngayon</div>
+            <div className="text-sm text-yellow-600 dark:text-yellow-400">Mga Transaksiyon</div>
           </CardContent>
         </Card>
       </div>

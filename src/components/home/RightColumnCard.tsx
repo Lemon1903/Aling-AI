@@ -20,7 +20,7 @@ function RightColumnCard() {
       <CardHeader className="flex-shrink-0 pb-2 sm:pb-3 md:pb-6">
         <CardTitle className="flex items-center gap-1.5 text-sm font-semibold text-gray-900 sm:gap-2 sm:text-base md:text-lg dark:text-white">
           <Clock className="h-4 w-4 md:h-5 md:w-5" />
-          Kumakailang Aktibidad
+          Kamakailang Aktibidad
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-1 flex-col overflow-hidden pb-3 sm:pb-4 md:pb-6">

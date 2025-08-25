@@ -4,7 +4,6 @@ import React, { createContext, useEffect, useState, type ReactNode } from "react
 
 import { transactionConverter } from "@/converters/transaction-converter";
 import useRealtimeData from "@/hooks/useRealtimeData";
-import { analyzeSalesData } from "@/services/sales-analysis-api";
 import type { Transaction } from "@/types/global";
 import type { SalesAnalysisResponse } from "@/types/store-analytics";
 
@@ -39,8 +38,9 @@ function TransactionProvider({ children }: { children: ReactNode }) {
       console.log("Loading AI analysis for transactions:", transactions);
       setAnalysisError(null);
       setIsAnalysisLoading(true);
-      const analysis = await analyzeSalesData(transactions);
-      setAiAnalysis(analysis);
+      // const analysis = await analyzeSalesData(transactions);
+      // setAiAnalysis(analysis);
+      setAiAnalysis(null);
     } catch (error) {
       console.error("Failed to load AI analysis:", error);
       setAnalysisError(error instanceof Error ? error.message : "Failed to analyze sales data");

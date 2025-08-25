@@ -1,20 +1,25 @@
 import type { FirebaseError } from "firebase/app";
-import { createContext, useEffect, useMemo, useState, useCallback, type ReactNode } from "react";
+import { orderBy, where } from "firebase/firestore";
+import { createContext, useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { liveSessionConverter } from "@/converters/live-session-converter";
-import { toast } from "@/hooks/use-toast";
 import useRealtimeData from "@/hooks/useRealtimeData";
-import { getLiveSessionAnalytics, getLiveSessionAIInsights } from "@/services/live-session-analytics-api";
+import {
+  getAILiveSessionInsights,
+  getLiveSessionAnalytics,
+} from "@/services/live-session-analytics-api";
 import type { LiveSession } from "@/types/global";
-import type { LiveSessionAnalytics, LiveSessionInsight, LiveSessionRecommendation } from "@/types/live-analytics";
-import { orderBy } from "firebase/firestore";
+import type {
+  LiveSessionAnalytics,
+  LiveSessionInsight,
+  LiveSessionRecommendation,
+} from "@/types/live-analytics";
 
 interface State {
   liveSessions?: LiveSession[];
   isLoading: boolean;
   error: FirebaseError | null;
-  analyticsData: Omit<LiveSessionAnalytics, "insights" | "recommendations"> | null;
-  isAnalyticsLoading: boolean;
+  analyticsData: LiveSessionAnalytics | null;
   aiInsights: LiveSessionInsight[] | null;
   aiRecommendations: LiveSessionRecommendation[] | null;
   isAILoading: boolean;
@@ -22,7 +27,6 @@ interface State {
 }
 
 interface Actions {
-  refreshAnalytics: () => void;
   refreshAIInsights: () => void;
 }
 
@@ -31,62 +35,35 @@ const LiveSessionsContext = createContext<(State & Actions) | null>(null);
 export { LiveSessionsContext };
 
 function LiveSessionsProvider({ children }: { children: ReactNode }) {
-  const [analyticsData, setAnalyticsData] = useState<Omit<LiveSessionAnalytics, "insights" | "recommendations"> | null>(null);
-  const [isAnalyticsLoading, setIsAnalyticsLoading] = useState(true);
+  const [analyticsData, setAnalyticsData] = useState<LiveSessionAnalytics | null>(null);
   const [aiInsights, setAiInsights] = useState<LiveSessionInsight[] | null>(null);
+  // prettier-ignore
   const [aiRecommendations, setAiRecommendations] = useState<LiveSessionRecommendation[] | null>(null);
   const [isAILoading, setIsAILoading] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
 
-  const { data, isLoading, error } = useRealtimeData<LiveSession>({
+  const {
+    data: liveSessions,
+    isLoading,
+    error,
+  } = useRealtimeData<LiveSession>({
     collectionName: "live_sessions",
     converter: liveSessionConverter,
-    queryConstraints: [orderBy("time_start", "desc")],
+    queryConstraints: [where("time_end", "!=", null), orderBy("time_start", "desc")],
   });
 
-  // Filter out sessions without time_end (active sessions) on the client side
-  const completedSessions = useMemo(() => {
-    if (data) {
-      return data.filter((session) => session.time_end !== null && session.time_end !== undefined);
-    }
-    return [];
-  }, [data]);
-
   // Load basic analytics data (always succeeds)
-  const loadAnalytics = useCallback(async (liveSessions: LiveSession[]) => {
-    try {
-      console.log("Loading live session analytics...");
-      setIsAnalyticsLoading(true);
-      const analyticsResult = await getLiveSessionAnalytics(liveSessions);
-      setAnalyticsData(analyticsResult);
-      
-      // Also load AI insights initially
-      if (analyticsResult.insights.length > 0 && analyticsResult.recommendations.length > 0) {
-        setAiInsights(analyticsResult.insights);
-        setAiRecommendations(analyticsResult.recommendations);
-        setAiError(null);
-      }
-    } catch (err) {
-      console.error("Error loading live session analytics:", err);
-      // Don't show error for basic analytics failure since our updated API should handle this gracefully
-      setAnalyticsData(null);
-      toast({
-        title: "Analytics Error",
-        description: "Failed to load live session analytics. Please try again.",
-        variant: "destructive",
-      });
-    } finally {
-      setIsAnalyticsLoading(false);
-    }
+  const loadAnalytics = useCallback((liveSessions: LiveSession[]) => {
+    const analyticsResult = getLiveSessionAnalytics(liveSessions);
+    setAnalyticsData(analyticsResult);
+    return analyticsResult;
   }, []);
 
   // Load AI insights separately
-  const loadAIInsights = useCallback(async (liveSessions: LiveSession[]) => {
+  const loadAIInsights = useCallback(async (analyticsData: LiveSessionAnalytics) => {
     try {
-      console.log("Loading AI insights...");
       setIsAILoading(true);
-      setAiError(null);
-      const aiResult = await getLiveSessionAIInsights(liveSessions);
+      const aiResult = await getAILiveSessionInsights(analyticsData);
       setAiInsights(aiResult.insights);
       setAiRecommendations(aiResult.recommendations);
     } catch (err) {
@@ -96,42 +73,34 @@ function LiveSessionsProvider({ children }: { children: ReactNode }) {
       setAiRecommendations(null);
     } finally {
       setIsAILoading(false);
+      setAiError(null);
     }
   }, []);
 
   useEffect(() => {
-    if (completedSessions.length > 0) {
-      loadAnalytics(completedSessions);
-      // Also try to load AI insights if they weren't included in the analytics
-      loadAIInsights(completedSessions);
+    if (liveSessions && liveSessions.length > 0) {
+      const analyticsData = loadAnalytics(liveSessions);
+      loadAIInsights(analyticsData);
     }
-  }, [completedSessions, loadAnalytics, loadAIInsights]);
-
-  function refreshAnalytics() {
-    if (completedSessions.length > 0) {
-      loadAnalytics(completedSessions);
-    }
-  }
+  }, [liveSessions, loadAnalytics, loadAIInsights]);
 
   function refreshAIInsights() {
-    if (completedSessions.length > 0) {
-      loadAIInsights(completedSessions);
+    if (analyticsData) {
+      loadAIInsights(analyticsData);
     }
   }
 
   return (
     <LiveSessionsContext.Provider
       value={{
-        liveSessions: completedSessions,
+        liveSessions,
         isLoading,
         error,
         analyticsData,
-        isAnalyticsLoading,
         aiInsights,
         aiRecommendations,
         isAILoading,
         aiError,
-        refreshAnalytics,
         refreshAIInsights,
       }}
     >
