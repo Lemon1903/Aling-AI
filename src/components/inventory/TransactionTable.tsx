@@ -37,6 +37,7 @@ export default function TransactionTable() {
           ...item,
           mode: transaction.mode,
           createdAt: transaction.createdAt,
+          operation: transaction.operation, // Add operation to display items
         }));
         transactionItems.push(...items);
       });
@@ -154,6 +155,7 @@ export default function TransactionTable() {
                     <TableHead>Variant</TableHead>
                     <TableHead>Total</TableHead>
                     <TableHead>Mode</TableHead>
+                    <TableHead>Type</TableHead>
                     <TableHead>Date</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -188,6 +190,17 @@ export default function TransactionTable() {
                           }
                         >
                           {transaction.mode === "live" ? "Live" : "Normal"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          className={
+                            transaction.operation === "add"
+                              ? "border-blue-200 bg-blue-100 text-blue-800 dark:border-blue-500/50 dark:bg-blue-900/30 dark:text-blue-300"
+                              : "border-green-200 bg-green-100 text-green-800 dark:border-green-500/50 dark:bg-green-900/30 dark:text-green-300"
+                          }
+                        >
+                          {transaction.operation === "add" ? "Restock" : "Sold"}
                         </Badge>
                       </TableCell>
                       <TableCell>

@@ -36,6 +36,7 @@ export type TransactionInput = Omit<Transaction, "id" | "createdAt">;
 export interface TransactionDisplay extends TransactionItem {
   mode: TransactionMode;
   createdAt: Date;
+  operation: "add" | "subtract";
 }
 
 export interface ChatSession {
