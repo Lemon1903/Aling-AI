@@ -3,21 +3,15 @@
 import Header from "@/components/Header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useLiveMode } from "@/contexts/live-mode-context";
-import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
 import Live from "@/pages/insights/live";
 import Main from "@/pages/insights/main";
 
 function InsightsPage() {
   const { isLive } = useLiveMode();
-  const { theme } = useTheme();
 
   return (
-    <div
-      className={`mb-36 min-h-screen ${
-        theme === "dark" ? "dark:bg-background" : "bg-gradient-to-br from-gray-50 to-white"
-      }`}
-    >
+    <div className="dark:bg-background mb-36 min-h-screen bg-gradient-to-br from-gray-50 to-white dark:bg-none">
       <Header />
 
       {/* Main Content */}

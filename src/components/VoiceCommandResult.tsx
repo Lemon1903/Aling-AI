@@ -14,14 +14,12 @@ import type { VoiceCommandOutput } from "@/types/voice-command";
 
 interface VoiceCommandResultProps {
   result: VoiceCommandOutput;
-  // isPending: boolean;
   onConfirm?: () => void;
   onClose?: () => void;
 }
 
 export function VoiceCommandResult({
   result,
-  // isPending,
   onClose,
   onConfirm,
 }: VoiceCommandResultProps) {
@@ -34,8 +32,6 @@ export function VoiceCommandResult({
   };
 
   const isAddOperation = result.operation.toLowerCase() === "add";
-
-  console.log("VoiceCommandResult", result);
 
   return (
     <Dialog open={!!result} onOpenChange={(isOpen) => !isOpen && handleCancel()}>
