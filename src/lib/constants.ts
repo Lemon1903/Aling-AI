@@ -16,6 +16,6 @@ export const SAMPLE_ITEM_DATA: ItemInput = {
 
 export const CONFIRMATION_KEYWORD = "confirmation needed";
 
-export const SPEECH_VOICE: SpeechVoices = "echo";
+export const SPEECH_VOICE: SpeechVoices = "coral";
 
 export const JSON_REGEX = /\{[\s\S]*\}/;
