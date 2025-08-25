@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { useState } from "react";
+import { useState, useCallback, useRef } from "react";
 
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { useLiveSession } from "@/hooks/useLiveSession";
@@ -9,120 +9,261 @@ import { getItemById } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import type { ItemInput } from "@/types/global";
 
+// Interface for tracking individual processing sessions
+interface ProcessingSession {
+  id: string;
+  audioBlob: Blob;
+  status: "pending" | "transcribing" | "processing" | "completed" | "error";
+  error?: string;
+}
+
 function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [isProcessingCommand, setIsProcessingCommand] = useState(false);
+  const [processingSessions, setProcessingSessions] = useState<ProcessingSession[]>([]);
+  const sessionIdCounter = useRef(0);
 
   const { isRecording, startRecording, stopRecording, error } = useVoiceRecording();
-  const { convertSpeechToText, isLoading } = useSpeechToText();
+  const { convertSpeechToText } = useSpeechToText();
   const { sessionProducts } = useLiveSession();
 
-  const isProcessing = isProcessingCommand || isLoading;
+  // Check if any sessions are currently being processed
+  const processingCount = processingSessions.filter((session) =>
+    ["pending", "transcribing", "processing"].includes(session.status),
+  ).length;
+
   const errorMessage = error || voiceError;
+
+  // Process individual voice command session
+  const processVoiceSession = useCallback(
+    async (sessionId: string, audioBlob: Blob) => {
+      try {
+        // Update session status to transcribing
+        setProcessingSessions((prev) =>
+          prev.map((session) =>
+            session.id === sessionId ? { ...session, status: "transcribing" as const } : session,
+          ),
+        );
+
+        const transcribedText = await convertSpeechToText(audioBlob);
+
+        // Update session status to processing
+        setProcessingSessions((prev) =>
+          prev.map((session) =>
+            session.id === sessionId ? { ...session, status: "processing" as const } : session,
+          ),
+        );
+
+        // Import the useTempTransactions store
+        const { useTempTransactions } = await import("@/stores/useTempTransactions");
+        const { addTransaction: addTempTransaction } = useTempTransactions.getState();
+
+        // Process the voice command
+        const commandResult = await processVoiceCommand(transcribedText);
+
+        // Filter items to only include those that exist in session products
+        const filteredItems = await Promise.all(
+          commandResult.items.map(async (item) => {
+            // Get all session product items first for case-insensitive matching
+            const sessionItemsPromises = sessionProducts.map((id) => getItemById(id));
+            const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
+
+            // Convert item name to lowercase for case-insensitive comparison
+            const lowerCaseItemName = item.name.toLowerCase();
+
+            // Try to find exact match first (case-insensitive)
+            let foundItem = sessionItems.find(
+              (sessItem) => sessItem?.name.toLowerCase() === lowerCaseItemName,
+            );
+
+            // If not found by exact name, try partial match
+            if (!foundItem) {
+              foundItem = sessionItems.find(
+                (sessItem) =>
+                  sessItem?.name.toLowerCase().includes(lowerCaseItemName) ||
+                  lowerCaseItemName.includes(sessItem?.name.toLowerCase() || ""),
+              );
+            }
+
+            // Only include items that are in the session products
+            if (foundItem && foundItem.id && sessionProducts.includes(foundItem.id)) {
+              console.log(`Session ${sessionId}: Found matching product: ${foundItem.name}`);
+              return {
+                ...item,
+                id: foundItem.id,
+                name: foundItem.name, // Use the actual item name from the database
+                sellingPrice: foundItem.sellingPrice,
+              };
+            }
+
+            console.log(`Session ${sessionId}: Product not found or not in session: ${item.name}`);
+            return null;
+          }),
+        );
+
+        // Remove null items
+        const validItems = filteredItems.filter(Boolean) as ItemInput[];
+
+        // If we have valid items, add to temporary transactions
+        if (validItems.length > 0) {
+          // Add to temporary transactions store without showing confirmation dialog
+          validItems.forEach((item) => {
+            if (item) {
+              addTempTransaction({
+                productId: item.id || "",
+                productName: item.name,
+                quantity: item.quantity,
+                price: item.sellingPrice || 0,
+                operation: "subtract",
+                customerName: "Anonymous Customer",
+              });
+            }
+          });
+
+          console.log(
+            `Session ${sessionId}: Added ${validItems.length} items to temp transactions`,
+          );
+        } else {
+          // Mark session with error if no valid items found
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId
+                ? {
+                    ...session,
+                    status: "error" as const,
+                    error: "No valid products found in selected session items",
+                  }
+                : session,
+            ),
+          );
+          return;
+        }
+
+        // Mark session as completed
+        setProcessingSessions((prev) =>
+          prev.map((session) =>
+            session.id === sessionId ? { ...session, status: "completed" as const } : session,
+          ),
+        );
+
+        // Remove completed session after 3 seconds
+        setTimeout(() => {
+          setProcessingSessions((prev) => prev.filter((session) => session.id !== sessionId));
+        }, 3000);
+      } catch (error) {
+        console.error(`Error processing voice session ${sessionId}:`, error);
+        setProcessingSessions((prev) =>
+          prev.map((session) =>
+            session.id === sessionId
+              ? {
+                  ...session,
+                  status: "error" as const,
+                  error: error instanceof Error ? error.message : "Unknown error",
+                }
+              : session,
+          ),
+        );
+
+        // Remove error session after 5 seconds
+        setTimeout(() => {
+          setProcessingSessions((prev) => prev.filter((session) => session.id !== sessionId));
+        }, 5000);
+      }
+    },
+    [convertSpeechToText, sessionProducts],
+  );
 
   const handleStopAndProcess = async () => {
     try {
-      const audioBlob = await stopRecording();
-      setIsProcessingCommand(true);
-
-      const transcribedText = await convertSpeechToText(audioBlob);
-
-      // Import the useTempTransactions store
-      const { useTempTransactions } = await import("@/stores/useTempTransactions");
-      const { addTransaction: addTempTransaction } = useTempTransactions.getState();
-
-      // Process the voice command
-      const commandResult = await processVoiceCommand(transcribedText);
-
-      // Filter items to only include those that exist in session products
-      const filteredItems = await Promise.all(
-        commandResult.items.map(async (item) => {
-          // Get all session product items first for case-insensitive matching
-          const sessionItemsPromises = sessionProducts.map((id) => getItemById(id));
-          const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
-
-          // Convert item name to lowercase for case-insensitive comparison
-          const lowerCaseItemName = item.name.toLowerCase();
-          console.log(lowerCaseItemName);
-
-          // Try to find exact match first (case-insensitive)
-          let foundItem = sessionItems.find(
-            (sessItem) => sessItem?.name.toLowerCase() === lowerCaseItemName,
-          );
-
-          // If not found by exact name, try partial match
-          if (!foundItem) {
-            foundItem = sessionItems.find(
-              (sessItem) =>
-                sessItem?.name.toLowerCase().includes(lowerCaseItemName) ||
-                lowerCaseItemName.includes(sessItem?.name.toLowerCase() || ""),
-            );
-          }
-
-          // Only include items that are in the session products
-          if (foundItem && foundItem.id && sessionProducts.includes(foundItem.id)) {
-            console.log(`Found matching product: ${foundItem.name}`);
-            return {
-              ...item,
-              id: foundItem.id,
-              name: foundItem.name, // Use the actual item name from the database
-              sellingPrice: foundItem.sellingPrice,
-            };
-          }
-
-          console.log(`Product not found or not in session: ${item.name}`);
-          return null;
-        }),
-      );
-
-      // Remove null items
-      const validItems = filteredItems.filter(Boolean) as ItemInput[];
-
-      // If we have valid items, add to temporary transactions
-      if (validItems.length > 0) {
-        // Add to temporary transactions store without showing confirmation dialog
-        validItems.forEach((item) => {
-          if (item) {
-            // Added null check
-            addTempTransaction({
-              productId: item.id || "",
-              productName: item.name,
-              quantity: item.quantity,
-              price: item.sellingPrice || 0,
-              operation: "subtract",
-              customerName: "Anonymous Customer",
-            });
-          }
-        });
-      } else {
-        // Show error if no valid items found
-        setVoiceError("Voice Error: No valid products found in selected session items");
+      // Check if recording is actually in progress before trying to stop
+      if (!isRecording) {
+        console.log("No recording in progress, ignoring stop request");
+        return;
       }
+
+      const audioBlob = await stopRecording();
+
+      // Create new processing session
+      const sessionId = `session_${++sessionIdCounter.current}_${Date.now()}`;
+      const newSession: ProcessingSession = {
+        id: sessionId,
+        audioBlob,
+        status: "pending",
+      };
+
+      // Add to processing queue
+      setProcessingSessions((prev) => [...prev, newSession]);
+
+      // Start processing this session (non-blocking)
+      processVoiceSession(sessionId, audioBlob);
+
+      // Clear any previous errors since we're processing new audio
+      setVoiceError(null);
     } catch (error) {
-      console.error("Error processing voice command:", error);
-      setVoiceError(`Voice Error: ${error instanceof Error ? error.message : "Unknown error"}`);
-    } finally {
-      setIsProcessingCommand(false);
+      console.error("Error handling voice recording:", error);
+
+      // Only show error if it's not the "no recording in progress" error
+      if (error instanceof Error && !error.message.includes("No recording in progress")) {
+        setVoiceError(`Voice Error: ${error.message}`);
+      } else {
+        console.log(
+          "Ignoring 'no recording in progress' error - this is expected in multi-recording mode",
+        );
+      }
     }
   };
 
   const handleCancel = () => {
     setVoiceError(null);
-    setIsProcessingCommand(false);
-    stopRecording();
+
+    // Only try to stop recording if there's actually a recording in progress
+    if (isRecording) {
+      try {
+        stopRecording();
+      } catch (error) {
+        console.log("Error stopping recording during cancel:", error);
+        // Don't show error to user for cancel operations
+      }
+    }
   };
 
   return (
     <div>
       <VoiceRecorder
         isRecording={isRecording}
-        isProcessing={isProcessing}
+        isProcessing={false} // Always allow new recordings, even while processing
         errorMessage={errorMessage}
         disabled={disabled}
         onRecord={startRecording}
         onStop={handleStopAndProcess}
         onCancel={handleCancel}
       />
+
+      {/* Processing Status */}
+      {processingCount > 0 && (
+        <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-800/30 dark:bg-blue-900/20 dark:text-blue-300">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
+          <span>
+            Processing {processingCount} voice command{processingCount > 1 ? "s" : ""}...
+          </span>
+        </div>
+      )}
+
+      {/* Error Sessions Display */}
+      {processingSessions.some((session) => session.status === "error") && (
+        <div className="mt-2 space-y-2">
+          {processingSessions
+            .filter((session) => session.status === "error")
+            .map((session) => (
+              <div
+                key={session.id}
+                className="flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/30 dark:bg-red-900/20 dark:text-red-300"
+              >
+                <AlertCircle className="h-4 w-4" />
+                <span>Voice Error: {session.error}</span>
+              </div>
+            ))}
+        </div>
+      )}
 
       {/* Disabled Message */}
       {disabled && (
