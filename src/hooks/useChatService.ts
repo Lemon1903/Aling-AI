@@ -48,17 +48,27 @@ const buildInventoryContext = (items: Item[]): string => {
         status = " (OUT OF STOCK)";
       }
 
-      // Build pricing information
-      const priceInfo = [];
-      if (item.buyingPrice) {
-        priceInfo.push(`₱${item.buyingPrice.toFixed(2)} buying`);
-      }
-      if (item.sellingPrice) {
-        priceInfo.push(`₱${item.sellingPrice.toFixed(2)} selling`);
-      }
-      const priceText = priceInfo.length > 0 ? ` @ ${priceInfo.join(", ")}` : "";
+      // Build comprehensive item information with all properties
+      const itemDetails = [];
 
-      return `- ${item.name}: ${item.quantity} units${priceText}${status}`;
+      // Core properties
+      itemDetails.push(`Name: ${item.name}`);
+      itemDetails.push(`Quantity: ${item.quantity} units`);
+      itemDetails.push(`Buying Price: ₱${item.buyingPrice.toFixed(2)}`);
+      itemDetails.push(`Selling Price: ₱${item.sellingPrice.toFixed(2)}`);
+
+      // Optional properties
+      if (item.id) itemDetails.push(`ID: ${item.id}`);
+      if (item.brand) itemDetails.push(`Brand: ${item.brand}`);
+      if (item.category) itemDetails.push(`Category: ${item.category}`);
+      if (item.variant) itemDetails.push(`Variant: ${item.variant}`);
+      if (item.size) itemDetails.push(`Size: ${item.size}`);
+
+      // Timestamp properties
+      itemDetails.push(`Created: ${item.createdAt.toLocaleDateString()}`);
+      itemDetails.push(`Last Updated: ${item.lastUpdated.toLocaleDateString()}`);
+
+      return `- ${itemDetails.join(" | ")}${status}`;
     })
     .join("\n");
   contextPrompt += inventorySummary;
@@ -97,11 +107,35 @@ const buildTransactionContext = (transactions: Transaction[]): string => {
         minute: "2-digit",
       });
       const type = transaction.operation === "add" ? "RESTOCK" : "SALE";
-      const totalValue = getSubtotal(transaction.items);
+
+      // Build comprehensive transaction information with all properties
+      const transactionDetails = [];
+
+      // Core properties
+      if (transaction.id) transactionDetails.push(`ID: ${transaction.id}`);
+      transactionDetails.push(`Type: ${type}`);
+      transactionDetails.push(`Mode: ${transaction.mode}`);
+      transactionDetails.push(`Date: ${date} ${time}`);
+      transactionDetails.push(`SubTotal: ₱${transaction.subTotal.toFixed(2)}`);
+
+      // Items breakdown with all TransactionItem properties
       const itemsList = transaction.items
-        .map((item) => `${item.name}(${item.quantity})`)
+        .map((item) => {
+          const itemInfo = [];
+          itemInfo.push(`${item.name}(qty:${item.quantity})`);
+          itemInfo.push(`₱${item.sellingPrice.toFixed(2)}`);
+          itemInfo.push(`total:₱${item.totalPrice.toFixed(2)}`);
+          if (item.brand) itemInfo.push(`brand:${item.brand}`);
+          if (item.category) itemInfo.push(`category:${item.category}`);
+          if (item.variant) itemInfo.push(`variant:${item.variant}`);
+          if (item.size) itemInfo.push(`size:${item.size}`);
+          return itemInfo.join("|");
+        })
         .join(", ");
-      return `- ${date} ${time}: ${type} - ${itemsList} = ₱${totalValue.toFixed(2)}`;
+
+      transactionDetails.push(`Items: [${itemsList}]`);
+
+      return `- ${transactionDetails.join(" | ")}`;
     })
     .join("\n");
   contextPrompt += transactionsSummary;
@@ -245,22 +279,21 @@ export function useChatService() {
   /**
    * End the current session
    */
-  const endSession =
-    (type: ChatSessionType = "query") => {
-      if (configRef.current && currentSession.current) {
-        const updatedSession = {
-          ...currentSession.current,
-          type,
-          isActive: false,
-          endedAt: new Date(),
-        };
-        configRef.current.onSessionEnd?.(updatedSession);
-        configRef.current = null;
-        currentSession.current = null;
-        setHasActiveSession(false);
-      }
-    };
-   
+  const endSession = (type: ChatSessionType = "query") => {
+    if (configRef.current && currentSession.current) {
+      const updatedSession = {
+        ...currentSession.current,
+        type,
+        isActive: false,
+        endedAt: new Date(),
+      };
+      configRef.current.onSessionEnd?.(updatedSession);
+      configRef.current = null;
+      currentSession.current = null;
+      setHasActiveSession(false);
+    }
+  };
+
   /**
    * Pause the current session
    */
