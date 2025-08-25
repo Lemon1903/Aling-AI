@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Clock, DollarSign, ShoppingCart, Users } from "lucide-react";
+import { Clock, ShoppingCart, Users } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLiveSession } from "@/hooks/useLiveSession";
@@ -203,7 +203,7 @@ export function LiveSessionDetails() {
               theme === "dark" ? "bg-slate-700/50" : "bg-gray-100/80",
             )}
           >
-            <DollarSign
+            <ShoppingCart
               className={cn(
                 "mb-1 h-4 w-4",
                 theme === "dark" ? "text-yellow-400" : "text-yellow-600",

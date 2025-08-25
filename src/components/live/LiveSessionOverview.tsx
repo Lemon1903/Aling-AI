@@ -1,4 +1,4 @@
-import { Clock, DollarSign, Eye, Info, ShoppingCart, Users } from "lucide-react";
+import { Clock, Eye, Info, ShoppingCart, TrendingUp, Users } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -458,7 +458,7 @@ export function LiveSessionOverview() {
                         theme === "dark" ? "bg-yellow-900/50" : "bg-yellow-100",
                       )}
                     >
-                      <DollarSign
+                      <TrendingUp
                         className={cn(
                           "h-5 w-5",
                           theme === "dark" ? "text-yellow-400" : "text-yellow-600",
