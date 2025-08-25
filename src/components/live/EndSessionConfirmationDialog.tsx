@@ -24,6 +24,8 @@ interface EndSessionConfirmationDialogProps {
   onClose: () => void;
   /** Function to confirm and end the session */
   onConfirm: () => Promise<void>;
+  /** Function to cancel the session and discard all transactions */
+  onCancel: () => Promise<void>;
   /** Number of pending transactions to be processed */
   pendingTransactions: number;
 }
@@ -43,18 +45,20 @@ export function EndSessionConfirmationDialog({
   isOpen,
   onClose,
   onConfirm,
+  onCancel,
   pendingTransactions,
 }: EndSessionConfirmationDialogProps) {
   const { theme } = useTheme();
   const { tempTransactions } = useTempTransactions();
   const { items } = useItems();
   const [isConfirming, setIsConfirming] = useState(false);
+  const [isCancelling, setIsCancelling] = useState(false);
 
   // Handle async confirm action
   const handleConfirm = () => {
     console.log("EndSession confirm button clicked, isConfirming:", isConfirming);
 
-    if (isConfirming) return; // Prevent double clicks
+    if (isConfirming || isCancelling) return; // Prevent double clicks
 
     setIsConfirming(true);
     onConfirm()
@@ -66,6 +70,25 @@ export function EndSessionConfirmationDialog({
       })
       .finally(() => {
         setIsConfirming(false);
+      });
+  };
+
+  // Handle async cancel action
+  const handleCancel = () => {
+    console.log("EndSession cancel button clicked, isCancelling:", isCancelling);
+
+    if (isConfirming || isCancelling) return; // Prevent double clicks
+
+    setIsCancelling(true);
+    onCancel()
+      .then(() => {
+        console.log("Session cancelled successfully");
+      })
+      .catch((error) => {
+        console.error("Error cancelling session:", error);
+      })
+      .finally(() => {
+        setIsCancelling(false);
       });
   };
 
@@ -98,14 +121,18 @@ export function EndSessionConfirmationDialog({
   }, [tempTransactions, items]);
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={(open) => !isConfirming && !open && onClose()}>
-      <AlertDialogContent className="max-w-lg">
+    <AlertDialog
+      open={isOpen}
+      onOpenChange={(open) => !(isConfirming || isCancelling) && !open && onClose()}
+    >
+      <AlertDialogContent className="max-h-[90vh] max-w-4xl overflow-y-auto">
         {/* Dialog Header */}
         <AlertDialogHeader>
           <AlertDialogTitle>End Live Session?</AlertDialogTitle>
-          <AlertDialogDescription>
-            You have {pendingTransactions} pending transaction{pendingTransactions !== 1 ? "s" : ""}{" "}
-            that will be processed. Would you like to apply these changes to your inventory?
+          <AlertDialogDescription className="text-sm">
+            You have {pendingTransactions} pending transaction{pendingTransactions !== 1 ? "s" : ""}
+            . Choose how to proceed: Apply changes to save transactions, or discard all transactions
+            and cancel the session.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
@@ -113,14 +140,14 @@ export function EndSessionConfirmationDialog({
         {pendingTransactions > 0 && (
           <div
             className={cn(
-              "my-3 rounded-md border p-4",
+              "my-4 space-y-3 rounded-lg border p-4",
               theme === "dark" ? "border-slate-700 bg-slate-800/50" : "border-gray-200 bg-gray-50",
             )}
           >
             {/* Summary Header */}
             <h3
               className={cn(
-                "mb-2 font-semibold",
+                "text-base font-semibold",
                 theme === "dark" ? "text-white" : "text-gray-900",
               )}
             >
@@ -128,11 +155,11 @@ export function EndSessionConfirmationDialog({
             </h3>
 
             {/* Summary Statistics */}
-            <div className="space-y-2 text-sm">
+            <div className="grid grid-cols-2 gap-3 text-sm">
               {/* Total Transactions Count */}
               <div className="flex justify-between">
                 <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
-                  Total Transactions:
+                  Transactions:
                 </span>
                 <span className="font-medium">{pendingTransactions}</span>
               </div>
@@ -140,7 +167,7 @@ export function EndSessionConfirmationDialog({
               {/* Total Items Sold */}
               <div className="flex justify-between">
                 <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
-                  Total Items Sold:
+                  Items Sold:
                 </span>
                 <span className="font-medium">{totalItems}</span>
               </div>
@@ -148,7 +175,7 @@ export function EndSessionConfirmationDialog({
               {/* Total Revenue */}
               <div className="flex justify-between">
                 <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
-                  Total Revenue:
+                  Revenue:
                 </span>
                 <span
                   className={cn(
@@ -163,7 +190,7 @@ export function EndSessionConfirmationDialog({
               {/* Total Profit */}
               <div className="flex justify-between">
                 <span className={theme === "dark" ? "text-slate-300" : "text-gray-600"}>
-                  Total Profit:
+                  Profit:
                 </span>
                 <span
                   className={cn(
@@ -178,19 +205,19 @@ export function EndSessionConfirmationDialog({
 
             {/* Transaction List - Detailed breakdown */}
             {tempTransactions.length > 0 && (
-              <div className="mt-3">
+              <div className="space-y-2">
                 <h4
                   className={cn(
-                    "mb-1 text-xs font-medium",
+                    "text-sm font-medium",
                     theme === "dark" ? "text-slate-400" : "text-gray-500",
                   )}
                 >
-                  Transactions:
+                  Transaction Details:
                 </h4>
                 {/* Scrollable transaction list */}
                 <div
                   className={cn(
-                    "max-h-36 overflow-y-auto rounded border text-xs",
+                    "max-h-40 overflow-y-auto rounded-md border",
                     theme === "dark" ? "border-slate-700" : "border-gray-200",
                   )}
                 >
@@ -201,25 +228,45 @@ export function EndSessionConfirmationDialog({
                     const revenue = tx.price * tx.quantity;
                     const profit = (tx.price - buyingPrice) * tx.quantity;
 
+                    // Debug logging to check calculations
+                    console.log(`Transaction ${tx.id}:`, {
+                      productName: tx.productName,
+                      sellingPrice: tx.price,
+                      buyingPrice,
+                      quantity: tx.quantity,
+                      revenue,
+                      profit,
+                    });
+
                     return (
                       /* Individual Transaction Row */
                       <div
                         key={tx.id}
                         className={cn(
-                          "border-b p-2 text-xs",
+                          "p-3 text-sm",
                           theme === "dark"
                             ? "border-slate-700 text-slate-300"
                             : "border-gray-200 text-gray-700",
-                          // Remove border from last item
-                          index === tempTransactions.length - 1 ? "border-b-0" : "",
+                          // Add border to all except last item
+                          index !== tempTransactions.length - 1 ? "border-b" : "",
                         )}
                       >
                         {/* Transaction Item Description */}
-                        <div className="flex items-center justify-between">
-                          <div className="font-medium">
-                            {tx.quantity}x {tx.productName}
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate font-medium">
+                              {tx.quantity}x {tx.productName}
+                            </div>
+                            <div
+                              className={cn(
+                                "mt-1 text-xs",
+                                theme === "dark" ? "text-slate-400" : "text-gray-500",
+                              )}
+                            >
+                              Customer: {tx.customerName || "Anonymous"}
+                            </div>
                           </div>
-                          <div className="text-right">
+                          <div className="min-w-0 flex-shrink-0 text-right">
                             <div className="font-medium">₱{revenue.toFixed(2)}</div>
                             <div
                               className={cn(
@@ -227,7 +274,7 @@ export function EndSessionConfirmationDialog({
                                 theme === "dark" ? "text-green-400" : "text-green-600",
                               )}
                             >
-                              Profit: ₱{profit.toFixed(2)}
+                              +₱{profit.toFixed(2)}
                             </div>
                           </div>
                         </div>
@@ -241,16 +288,28 @@ export function EndSessionConfirmationDialog({
         )}
 
         {/* Dialog Actions */}
-        <AlertDialogFooter>
-          <AlertDialogCancel onClick={onClose} disabled={isConfirming}>
-            Cancel
+        <AlertDialogFooter className="flex-col gap-2 pt-4 sm:flex-row">
+          <AlertDialogCancel
+            onClick={onClose}
+            disabled={isConfirming || isCancelling}
+            className="w-full sm:w-auto"
+          >
+            Back
           </AlertDialogCancel>
           <Button
-            onClick={handleConfirm}
-            disabled={isConfirming}
-            className="bg-green-600 text-white hover:bg-green-700 disabled:opacity-50"
+            onClick={handleCancel}
+            disabled={isConfirming || isCancelling}
+            variant="destructive"
+            className="w-full bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 sm:w-auto"
           >
-            {isConfirming ? "Processing..." : "End Session & Apply Changes"}
+            {isCancelling ? "Cancelling..." : "Discard & Cancel"}
+          </Button>
+          <Button
+            onClick={handleConfirm}
+            disabled={isConfirming || isCancelling}
+            className="w-full bg-green-600 text-white hover:bg-green-700 disabled:opacity-50 sm:w-auto"
+          >
+            {isConfirming ? "Processing..." : "End Session & Apply"}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

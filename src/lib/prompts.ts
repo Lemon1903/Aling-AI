@@ -111,6 +111,18 @@ Convert the provided content into structured digital data that can be used in a 
 - For each item, include a property named operation:
     - If the item was purchased by me, set operation to ADD.
     - If the item was bought by the customer, set operation to SUBTRACT.
+- Extract the customer name if mentioned in the voice command. Look for patterns like:
+    - "for [customer name]"
+    - "[customer name] bought"
+    - "[customer name] wants"
+    - "[customer name] ordered"
+    - "customer [customer name]"
+    - Any person's name mentioned as the buyer
+    - or tagalog
+    - "Bumili si [customer name]"
+    - "Nagmine si [customer name]" 
+    - or any related either live selling and any language
+- If no specific customer name is mentioned, set customerName to null.
 - Output the result as a structured dataset (e.g., JSON or table-ready format).
 - Make sure that all number fields are default to 0 if they are not provided.
 `;

@@ -55,6 +55,7 @@ function Live() {
   const {
     startSession,
     endSession,
+    cancelSession,
     isSessionActive,
     addTransaction: addTransactionToSession,
   } = useLiveSession();
@@ -126,6 +127,42 @@ function Live() {
     } else {
       // No pending transactions, end session immediately
       await finalizeEndSession();
+    }
+  };
+
+  /**
+   * Cancels the live session without processing any transactions
+   * Discards all temporary transactions and ends the session immediately
+   */
+  const handleCancelSession = async () => {
+    try {
+      // Clear all temporary transactions without processing them
+      clearTempTransactions();
+
+      // Cancel the session without saving any data to Firebase
+      cancelSession();
+
+      // Update UI state
+      setIsLive(false);
+      setShowEndSessionDialog(false);
+
+      toast({
+        title: "Live Session Cancelled",
+        description: "Session was cancelled and all transactions were discarded",
+        duration: 4000,
+      });
+    } catch (error) {
+      console.error("Error cancelling session:", error);
+      toast({
+        title: "Session Cancel Error",
+        description: "There was an issue cancelling the session",
+        variant: "destructive",
+        duration: 4000,
+      });
+      // Continue with UI state cleanup even if there's an error
+      setIsLive(false);
+      clearTempTransactions();
+      setShowEndSessionDialog(false);
     }
   };
 
@@ -328,6 +365,7 @@ function Live() {
         isOpen={showEndSessionDialog}
         onClose={() => setShowEndSessionDialog(false)}
         onConfirm={finalizeEndSession}
+        onCancel={handleCancelSession}
         pendingTransactions={tempTransactions.length}
       />
     </div>
