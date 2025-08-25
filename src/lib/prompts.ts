@@ -161,6 +161,8 @@ For insights, focus on:
 
 For recommendations, provide:
 - Only top 3 recommendations, nothing more.
+- Do not use product id, always use title instead.
+- If you provide time, use AM/PM format.
 - Strategic business development steps
 - Market expansion and scaling opportunities
 - Long-term operational improvements
@@ -265,6 +267,8 @@ Focus on what happened in THIS session:
 
 For recommendations, provide:
 - Only top 3 recommendations, nothing more.
+- Do not use product id, always use title instead.
+- If you provide time, use AM/PM format.
 - Immediate actionable steps for the next session
 - Specific techniques to replicate successes from this session
 - Quick fixes for issues identified in this session

@@ -479,11 +479,6 @@ function Live() {
                     </span>
                   </div>
                   <p className="text-muted-foreground text-sm">{insight.description}</p>
-                  {insight.metric && insight.value && (
-                    <p className="mt-2 text-sm font-medium">
-                      {insight.metric}: {insight.value}
-                    </p>
-                  )}
                 </div>
               ))}
             </div>

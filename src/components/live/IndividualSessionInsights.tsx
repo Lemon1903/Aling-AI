@@ -302,10 +302,6 @@ export function IndividualSessionInsights({
                         <p className="text-muted-foreground mb-2 text-sm">{insight.description}</p>
                         {insight.metric && insight.value !== undefined && (
                           <div className="flex items-center gap-2 text-sm">
-                            <DollarSign className="h-4 w-4" />
-                            <span className="font-medium">
-                              {insight.metric}: {insight.value}
-                            </span>
                           </div>
                         )}
                       </div>
