@@ -68,17 +68,47 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             // Convert item name to lowercase for case-insensitive comparison
             const lowerCaseItemName = item.name.toLowerCase();
 
-            // Try to find exact match first (case-insensitive)
+            // Try to find exact match first (case-insensitive) - by name
             let foundItem = sessionItems.find(
               (sessItem) => sessItem?.name.toLowerCase() === lowerCaseItemName,
             );
 
-            // If not found by exact name, try partial match
+            // If not found by exact name, try partial match by name
             if (!foundItem) {
               foundItem = sessionItems.find(
                 (sessItem) =>
                   sessItem?.name.toLowerCase().includes(lowerCaseItemName) ||
                   lowerCaseItemName.includes(sessItem?.name.toLowerCase() || ""),
+              );
+            }
+
+            // If still not found, try matching by brand
+            if (!foundItem) {
+              foundItem = sessionItems.find(
+                (sessItem) =>
+                  sessItem?.brand?.toLowerCase() === lowerCaseItemName ||
+                  sessItem?.brand?.toLowerCase().includes(lowerCaseItemName) ||
+                  lowerCaseItemName.includes(sessItem?.brand?.toLowerCase() || ""),
+              );
+            }
+
+            // If still not found, try matching by variant
+            if (!foundItem) {
+              foundItem = sessionItems.find(
+                (sessItem) =>
+                  sessItem?.variant?.toLowerCase() === lowerCaseItemName ||
+                  sessItem?.variant?.toLowerCase().includes(lowerCaseItemName) ||
+                  lowerCaseItemName.includes(sessItem?.variant?.toLowerCase() || ""),
+              );
+            }
+
+            // If still not found, try matching by category
+            if (!foundItem) {
+              foundItem = sessionItems.find(
+                (sessItem) =>
+                  sessItem?.category?.toLowerCase() === lowerCaseItemName ||
+                  sessItem?.category?.toLowerCase().includes(lowerCaseItemName) ||
+                  lowerCaseItemName.includes(sessItem?.category?.toLowerCase() || ""),
               );
             }
 
@@ -105,7 +135,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         if (validItems.length > 0) {
           // Extract customer name from voice command result, fallback to "Anonymous Customer"
           const customerName = commandResult.customerName || "Anonymous Customer";
-          
+
           // Add to temporary transactions store without showing confirmation dialog
           validItems.forEach((item) => {
             if (item) {
@@ -170,7 +200,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         }, 5000);
       }
     },
-    [convertSpeechToText, sessionProducts],
+    [convertSpeechToText, sessionProducts, addTempTransaction],
   );
 
   const handleStopAndProcess = async () => {
