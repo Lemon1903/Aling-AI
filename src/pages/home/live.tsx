@@ -196,10 +196,6 @@ function Live() {
           await new Promise((resolve) => setTimeout(resolve, 50));
         }
 
-        console.log("About to end session. Current session state:", currentSession);
-        console.log("Processed transaction IDs:", processedTransactionIds);
-        console.log("Current session transactions:", currentSession?.transactions);
-
         // End the session with all transaction IDs to ensure they're included
         await endSession(processedTransactionIds);
       } else {
@@ -238,21 +234,21 @@ function Live() {
    * @param {string} productId - The ID of the product to add
    */
   const handleAddProduct = (productId: string) => {
-    const product = items?.find((item) => item.id === productId);
+    // const product = items?.find((item) => item.id === productId);
     if (!sessionProducts.includes(productId)) {
       setSessionProducts([...sessionProducts, productId]);
-      toast({
-        title: "Product Added",
-        description: `${product?.name || "Product"} added to session`,
-        duration: 2000,
-      });
+      // toast({
+      //   title: "Product Added",
+      //   description: `${product?.name || "Product"} added to session`,
+      //   duration: 2000,
+      // });
     } else {
-      toast({
-        title: "Product Already Added",
-        description: `${product?.name || "Product"} is already in the session`,
-        variant: "destructive",
-        duration: 2000,
-      });
+      // toast({
+      //   title: "Product Already Added",
+      //   description: `${product?.name || "Product"} is already in the session`,
+      //   variant: "destructive",
+      //   duration: 2000,
+      // });
     }
     setShowItemSelector(false);
   };
@@ -262,13 +258,13 @@ function Live() {
    * @param {string} productId - The ID of the product to remove
    */
   const handleRemoveProduct = (productId: string) => {
-    const product = items?.find((item) => item.id === productId);
+    // const product = items?.find((item) => item.id === productId);
     setSessionProducts(sessionProducts.filter((id) => id !== productId));
-    toast({
-      title: "Product Removed",
-      description: `${product?.name || "Product"} removed from session`,
-      duration: 2000,
-    });
+    // toast({
+    //   title: "Product Removed",
+    //   description: `${product?.name || "Product"} removed from session`,
+    //   duration: 2000,
+    // });
   };
 
   // ==========================================

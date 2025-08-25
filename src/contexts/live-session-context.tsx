@@ -540,6 +540,64 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
   );
 
   // ==========================================
+  // AUTOMATIC VIEWER INCREMENT EFFECT
+  // ==========================================
+
+  /**
+   * Automatic Viewer Count Increment Effect
+   *
+   * Automatically increments viewer count every 10 seconds while session is active.
+   * This simulates real viewer engagement during live sessions.
+   *
+   * Key behaviors:
+   * - Only runs when session is active (has started but not ended)
+   * - Increments from the previous highest count (never decreases)
+   * - Adds 1-3 viewers randomly every 10 seconds
+   * - Stops when session ends
+   */
+  useEffect(() => {
+    // Check if session is active (exists and hasn't ended)
+    const sessionActive = !!currentSession && currentSession.time_end === null;
+
+    if (!sessionActive || !currentSession?.id) return;
+
+    const incrementViewers = () => {
+      if (!currentSession?.viewers?.length) {
+        // First viewer entry if none exist
+        updateViewers(1);
+        return;
+      }
+
+      // Get the highest viewer count from the current session
+      const sortedViewers = [...currentSession.viewers].sort((a, b) => {
+        const dateA = a.timestamp instanceof Date ? a.timestamp.getTime() : 0;
+        const dateB = b.timestamp instanceof Date ? b.timestamp.getTime() : 0;
+        return dateB - dateA; // Latest first
+      });
+
+      const currentCount = sortedViewers[0]?.count || 0;
+
+      // Increment by 1-3 viewers randomly (but always increment, never decrease)
+      const increment = Math.floor(Math.random() * 3) + 1;
+      const newCount = currentCount + increment;
+
+      updateViewers(newCount);
+      console.log(`Auto-incremented viewers: ${currentCount} → ${newCount}`);
+    };
+
+    // Initial increment after 5 seconds
+    const initialTimer = setTimeout(incrementViewers, 5000);
+
+    // Then increment every 10 seconds
+    const interval = setInterval(incrementViewers, 10000);
+
+    return () => {
+      clearTimeout(initialTimer);
+      clearInterval(interval);
+    };
+  }, [currentSession, updateViewers]);
+
+  // ==========================================
   // CONTEXT VALUE EXPORT
   // ==========================================
 

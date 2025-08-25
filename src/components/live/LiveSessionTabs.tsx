@@ -83,11 +83,11 @@ export function LiveSessionTabs({
     // If session is not active and user is on overview tab, switch to products
     if (!isSessionActive && activeTab === "overview") {
       setActiveTab("products");
-      toast({
-        title: "Switched to Products",
-        description: "Live overview is only available during active sessions",
-        duration: 2000,
-      });
+      // toast({
+      //   title: "Switched to Products",
+      //   description: "Live overview is only available during active sessions",
+      //   duration: 2000,
+      // });
     }
   }, [isSessionActive, activeTab, setActiveTab, toast]);
 
@@ -99,25 +99,25 @@ export function LiveSessionTabs({
     setActiveTab(value);
 
     // Show contextual toast notification
-    if (value === "transactions") {
-      toast({
-        title: "Switched to Transactions",
-        description: `Viewing ${tempTransactionsCount} pending transactions`,
-        duration: 1500,
-      });
-    } else if (value === "products") {
-      toast({
-        title: "Switched to Products",
-        description: `Managing ${sessionProducts.length} session products`,
-        duration: 1500,
-      });
-    } else if (value === "overview") {
-      toast({
-        title: "Switched to Overview",
-        description: "Viewing live session statistics",
-        duration: 1500,
-      });
-    }
+    // if (value === "transactions") {
+    //   toast({
+    //     title: "Switched to Transactions",
+    //     description: `Viewing ${tempTransactionsCount} pending transactions`,
+    //     duration: 1500,
+    //   });
+    // } else if (value === "products") {
+    //   toast({
+    //     title: "Switched to Products",
+    //     description: `Managing ${sessionProducts.length} session products`,
+    //     duration: 1500,
+    //   });
+    // } else if (value === "overview") {
+    //   toast({
+    //     title: "Switched to Overview",
+    //     description: "Viewing live session statistics",
+    //     duration: 1500,
+    //   });
+    // }
   };
 
   /**
