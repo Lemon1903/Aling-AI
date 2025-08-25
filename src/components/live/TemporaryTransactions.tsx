@@ -7,13 +7,22 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useTempTransactions, type TempTransaction } from "@/stores/useTempTransactions";
 import { ShoppingBag, Trash2 } from "lucide-react";
+import { useEffect } from "react";
 
 export function TemporaryTransactions() {
   const { theme } = useTheme();
   const { isSessionActive } = useLiveSession();
 
   // Use the zustand store for temp transactions
-  const { tempTransactions, removeTempTransaction } = useTempTransactions();
+  const { tempTransactions, removeTempTransaction, clearTempTransactions } = useTempTransactions();
+
+  // Clear temp transactions when session becomes inactive
+  useEffect(() => {
+    if (!isSessionActive && tempTransactions.length > 0) {
+      console.log("Session is not active, clearing temporary transactions");
+      clearTempTransactions();
+    }
+  }, [isSessionActive, tempTransactions.length, clearTempTransactions]);
 
   // Calculate total for a transaction
   const calculateTotal = (transaction: TempTransaction) => {

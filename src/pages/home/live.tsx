@@ -58,6 +58,9 @@ function Live() {
     cancelSession,
     isSessionActive,
     addTransaction: addTransactionToSession,
+    addProductToSession,
+    removeProductFromSession,
+    sessionProducts: contextSessionProducts,
   } = useLiveSession();
   const { tempTransactions, clearTempTransactions } = useTempTransactions();
   const { toast } = useToast();
@@ -66,8 +69,11 @@ function Live() {
   // LOCAL STATE
   // ==========================================
 
-  /** Array of product IDs selected for the current session */
-  const [sessionProducts, setSessionProducts] = useState<string[]>([]);
+  /** Array of product IDs selected for the current session (when not active) */
+  const [localSessionProducts, setLocalSessionProducts] = useState<string[]>([]);
+
+  // Use context products if session is active, otherwise use local state
+  const sessionProducts = isSessionActive ? contextSessionProducts : localSessionProducts;
 
   /** Whether the item selector dropdown is visible */
   const [showItemSelector, setShowItemSelector] = useState(false);
@@ -87,13 +93,16 @@ function Live() {
    * Validates that products are selected and starts the session
    */
   const handleStartSession = async () => {
-    if (sessionProducts.length > 0) {
+    const productsToStart =
+      localSessionProducts.length > 0 ? localSessionProducts : sessionProducts;
+
+    if (productsToStart.length > 0) {
       try {
-        await startSession(sessionProducts);
+        await startSession(productsToStart);
         setIsLive(true);
         toast({
           title: "Live Session Started",
-          description: `Session started with ${sessionProducts.length} products`,
+          description: `Session started with ${productsToStart.length} products`,
           duration: 3000,
         });
       } catch (error) {
@@ -268,22 +277,15 @@ function Live() {
    * Adds a product to the current session
    * @param {string} productId - The ID of the product to add
    */
-  const handleAddProduct = (productId: string) => {
-    // const product = items?.find((item) => item.id === productId);
+  const handleAddProduct = async (productId: string) => {
     if (!sessionProducts.includes(productId)) {
-      setSessionProducts([...sessionProducts, productId]);
-      // toast({
-      //   title: "Product Added",
-      //   description: `${product?.name || "Product"} added to session`,
-      //   duration: 2000,
-      // });
-    } else {
-      // toast({
-      //   title: "Product Already Added",
-      //   description: `${product?.name || "Product"} is already in the session`,
-      //   variant: "destructive",
-      //   duration: 2000,
-      // });
+      if (isSessionActive) {
+        // Session is active, update via context (will persist to Firebase when session ends)
+        await addProductToSession(productId);
+      } else {
+        // Session not active, update local state
+        setLocalSessionProducts([...localSessionProducts, productId]);
+      }
     }
     setShowItemSelector(false);
   };
@@ -292,14 +294,14 @@ function Live() {
    * Removes a product from the current session
    * @param {string} productId - The ID of the product to remove
    */
-  const handleRemoveProduct = (productId: string) => {
-    // const product = items?.find((item) => item.id === productId);
-    setSessionProducts(sessionProducts.filter((id) => id !== productId));
-    // toast({
-    //   title: "Product Removed",
-    //   description: `${product?.name || "Product"} removed from session`,
-    //   duration: 2000,
-    // });
+  const handleRemoveProduct = async (productId: string) => {
+    if (isSessionActive) {
+      // Session is active, update via context (will persist to Firebase when session ends)
+      await removeProductFromSession(productId);
+    } else {
+      // Session not active, update local state
+      setLocalSessionProducts(localSessionProducts.filter((id) => id !== productId));
+    }
   };
 
   // ==========================================

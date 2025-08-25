@@ -55,6 +55,12 @@ export interface LiveSessionContextValue {
   /** Add a transaction ID to the session (local-only during session) */
   addTransaction: (transactionId: string) => Promise<void>;
 
+  /** Add a product to the current session (local-only during session) */
+  addProductToSession: (productId: string) => Promise<void>;
+
+  /** Remove a product from the current session (local-only during session) */
+  removeProductFromSession: (productId: string) => Promise<void>;
+
   /** Loading state for async operations */
   isLoading: boolean;
 
@@ -563,6 +569,107 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     [currentSession?.id, currentSession?.transactions], // Depend on session ID and current transactions
   );
 
+  /**
+   * Add Product to Session (Local Only)
+   *
+   * Adds a product ID to the session's product list without Firebase writes.
+   * This allows products to be added dynamically during live sessions.
+   *
+   * @param productId - ID of the product to add to the session
+   */
+  const addProductToSession = useCallback(
+    async (productId: string) => {
+      if (!currentSession?.id) {
+        console.warn("Cannot add product: No active session");
+        return;
+      }
+
+      try {
+        // Add product ID to session's product list (local state only)
+        const currentProducts = currentSession.products || [];
+        if (currentProducts.includes(productId)) {
+          console.warn("Product already in session:", productId);
+          return;
+        }
+
+        const updatedProducts = [...currentProducts, productId];
+
+        console.log("Adding product to session:", {
+          sessionId: currentSession.id,
+          productId,
+          currentProducts,
+          updatedProducts,
+        });
+
+        // Update session in local state only - NO Firebase write
+        setCurrentSession((prev) => {
+          if (!prev) return null;
+          const updated = { ...prev, products: updatedProducts };
+          console.log("Updated session state with new product:", updated);
+          return updated;
+        });
+
+        console.log("Added product locally:", {
+          productId,
+          totalSessionProducts: updatedProducts.length,
+        });
+      } catch (err) {
+        console.error("Failed to add product:", err);
+        const error = err instanceof Error ? err : new Error(String(err));
+        setError(error);
+      }
+    },
+    [currentSession?.id, currentSession?.products], // Depend on session ID and current products
+  );
+
+  /**
+   * Remove Product from Session (Local Only)
+   *
+   * Removes a product ID from the session's product list without Firebase writes.
+   * This allows products to be removed dynamically during live sessions.
+   *
+   * @param productId - ID of the product to remove from the session
+   */
+  const removeProductFromSession = useCallback(
+    async (productId: string) => {
+      if (!currentSession?.id) {
+        console.warn("Cannot remove product: No active session");
+        return;
+      }
+
+      try {
+        // Remove product ID from session's product list (local state only)
+        const currentProducts = currentSession.products || [];
+        const updatedProducts = currentProducts.filter((id) => id !== productId);
+
+        console.log("Removing product from session:", {
+          sessionId: currentSession.id,
+          productId,
+          currentProducts,
+          updatedProducts,
+        });
+
+        // Update session in local state only - NO Firebase write
+        setCurrentSession((prev) => {
+          if (!prev) return null;
+          const updated = { ...prev, products: updatedProducts };
+          console.log("Updated session state with removed product:", updated);
+          return updated;
+        });
+
+        console.log("Removed product locally:", {
+          productId,
+          totalSessionProducts: updatedProducts.length,
+        });
+      } catch (err) {
+        console.error("Failed to remove product:", err);
+        const error = err instanceof Error ? err : new Error(String(err));
+        setError(error);
+      }
+    },
+    [currentSession?.id, currentSession?.products], // Depend on session ID and current products
+  );
+
   // ==========================================
   // AUTOMATIC VIEWER INCREMENT EFFECT
   // ==========================================
@@ -650,6 +757,8 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     /** Real-time session updates (local-only) */
     updateViewers,
     addTransaction,
+    addProductToSession,
+    removeProductFromSession,
 
     /** State management */
     isLoading,
