@@ -450,7 +450,7 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-1">
               {aiAnalysis.insights.map((insight, index) => (
                 <div
                   key={index}

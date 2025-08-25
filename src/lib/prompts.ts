@@ -160,6 +160,7 @@ For insights, focus on:
 - Investment priorities for business expansion
 
 For recommendations, provide:
+- Only top 3 recommendations, nothing more.
 - Strategic business development steps
 - Market expansion and scaling opportunities
 - Long-term operational improvements
@@ -263,6 +264,7 @@ Focus on what happened in THIS session:
 - Tactical adjustments for immediate implementation
 
 For recommendations, provide:
+- Only top 3 recommendations, nothing more.
 - Immediate actionable steps for the next session
 - Specific techniques to replicate successes from this session
 - Quick fixes for issues identified in this session
