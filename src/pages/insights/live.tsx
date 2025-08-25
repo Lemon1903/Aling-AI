@@ -369,7 +369,7 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent className="p-0">
-            <div className="max-h-[300px] overflow-y-auto p-6">
+            <div className="custom-scrollbar max-h-[300px] overflow-y-auto p-6">
               <div className="space-y-3">
                 {analyticsData.recentSessions.map((session) => (
                   <div
