@@ -14,6 +14,8 @@ interface InventoryItem {
   sellingPrice: number;
   quantity: number;
   category?: string;
+  brand?: string;
+  variant?: string;
 }
 
 /**
@@ -179,6 +181,26 @@ export function SessionProductsList({
                                   Qty: {product.quantity}
                                 </span>
                               </div>
+                              {/* Brand Information */}
+                              {product.brand && (
+                                <div
+                                  className={cn(
+                                    theme === "dark" ? "text-slate-400" : "text-gray-500",
+                                  )}
+                                >
+                                  Brand: {product.brand}
+                                </div>
+                              )}
+                              {/* Variant Information */}
+                              {product.variant && (
+                                <div
+                                  className={cn(
+                                    theme === "dark" ? "text-slate-400" : "text-gray-500",
+                                  )}
+                                >
+                                  Variant: {product.variant}
+                                </div>
+                              )}
                               {/* Category Information */}
                               {product.category && (
                                 <div
@@ -240,6 +262,10 @@ export function SessionProductsList({
                           <div className="truncate font-medium">{item.name}</div>
                           <div className="text-xs text-gray-500">
                             ₱{item.sellingPrice.toFixed(2)} • Qty: {item.quantity}
+                          </div>
+                          {/* Brand, Variant, Category info in selector */}
+                          <div className="mt-1 text-xs text-gray-400">
+                            {[item.brand, item.variant, item.category].filter(Boolean).join(" • ")}
                           </div>
                         </div>
                         <Plus className="h-4 w-4 flex-shrink-0 text-blue-500" />
