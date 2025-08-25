@@ -430,7 +430,7 @@ export function EndSessionConfirmationDialog({
                 {/* Scrollable transaction list */}
                 <div
                   className={cn(
-                    "max-h-40 overflow-y-auto rounded-md border",
+                    "custom-scrollbar max-h-40 overflow-y-auto rounded-md border",
                     theme === "dark" ? "border-slate-700" : "border-gray-200",
                   )}
                 >

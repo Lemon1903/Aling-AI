@@ -62,6 +62,7 @@ function LiveSessionsProvider({ children }: { children: ReactNode }) {
   // Load AI insights separately
   const loadAIInsights = useCallback(async (analyticsData: LiveSessionAnalytics) => {
     try {
+      setAiError(null);
       setIsAILoading(true);
       const aiResult = await getAILiveSessionInsights(analyticsData);
       setAiInsights(aiResult.insights);
@@ -73,7 +74,6 @@ function LiveSessionsProvider({ children }: { children: ReactNode }) {
       setAiRecommendations(null);
     } finally {
       setIsAILoading(false);
-      setAiError(null);
     }
   }, []);
 

@@ -11,6 +11,7 @@
 
 import { db } from "@/lib/firebase";
 import { INDIVIDUAL_SESSION_PROMPT, LIVE_ANALYSIS_PROMPT } from "@/lib/prompts";
+import { extractJsonObject } from "@/lib/utils";
 import { getSessionId, sendChatMessage } from "@/services/chat-service-api";
 import type { LiveSession } from "@/types/global";
 import type {
@@ -255,15 +256,15 @@ export async function getAILiveSessionInsights(
     const aiResponse = await sendChatMessage(sessionId, fullPrompt);
 
     try {
-      const parsedContent = JSON.parse(aiResponse);
-      if (parsedContent.insights && parsedContent.recommendations) {
-        return {
-          insights: parsedContent.insights,
-          recommendations: parsedContent.recommendations,
-        };
-      }
+      console.log("AI response for live session analytics:", aiResponse);
+      const extractedJSON = extractJsonObject<{
+        insights: LiveSessionInsight[];
+        recommendations: LiveSessionRecommendation[];
+      }>(aiResponse);
+      if (extractedJSON) return extractedJSON;
     } catch {
       console.warn("Could not parse AI response as JSON, using fallback");
+      throw new Error("Failed to parse AI response");
     }
 
     // If AI response parsing fails, throw error
