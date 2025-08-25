@@ -1,9 +1,10 @@
 import type { FirebaseError } from "firebase/app";
 import { orderBy } from "firebase/firestore";
-import React, { createContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 
 import { transactionConverter } from "@/converters/transaction-converter";
 import useRealtimeData from "@/hooks/useRealtimeData";
+import { analyzeSalesData } from "@/services/sales-analysis-api";
 import type { Transaction } from "@/types/global";
 import type { SalesAnalysisResponse } from "@/types/store-analytics";
 
@@ -38,9 +39,8 @@ function TransactionProvider({ children }: { children: ReactNode }) {
       console.log("Loading AI analysis for transactions:", transactions);
       setAnalysisError(null);
       setIsAnalysisLoading(true);
-      // const analysis = await analyzeSalesData(transactions);
-      // setAiAnalysis(analysis);
-      setAiAnalysis(null);
+      const analysis = await analyzeSalesData(transactions);
+      setAiAnalysis(analysis);
     } catch (error) {
       console.error("Failed to load AI analysis:", error);
       setAnalysisError(error instanceof Error ? error.message : "Failed to analyze sales data");
@@ -79,7 +79,7 @@ function TransactionProvider({ children }: { children: ReactNode }) {
 }
 
 export function useTransactions() {
-  const context = React.useContext(TransactionContext);
+  const context = useContext(TransactionContext);
   if (!context) {
     throw new Error("useTransactions must be used within a TransactionProvider");
   }

@@ -36,9 +36,11 @@ function Main() {
     reloadAnalysis,
   } = useTransactions();
 
+  const normalTransactions = transactions?.filter((tx) => tx.mode === "normal");
+
   const isLoading = isTransactionsLoading || isAnalysisLoading;
 
-  if (isTransactionsLoading || !transactions) {
+  if (isTransactionsLoading || !normalTransactions) {
     return (
       <Card>
         <CardContent className="p-8 text-center">
@@ -71,7 +73,7 @@ function Main() {
     );
   }
 
-  const salesData = calculateSalesData(transactions);
+  const salesData = calculateSalesData(normalTransactions);
 
   return (
     <div className="space-y-6">
