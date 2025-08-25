@@ -103,6 +103,9 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
 
         // If we have valid items, add to temporary transactions
         if (validItems.length > 0) {
+          // Extract customer name from voice command result, fallback to "Anonymous Customer"
+          const customerName = commandResult.customerName || "Anonymous Customer";
+          
           // Add to temporary transactions store without showing confirmation dialog
           validItems.forEach((item) => {
             if (item) {
@@ -112,13 +115,13 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
                 quantity: item.quantity,
                 price: item.sellingPrice || 0,
                 operation: "subtract",
-                customerName: "Anonymous Customer",
+                customerName: customerName,
               });
             }
           });
 
           console.log(
-            `Session ${sessionId}: Added ${validItems.length} items to temp transactions`,
+            `Session ${sessionId}: Added ${validItems.length} items to temp transactions for customer: ${customerName}`,
           );
         } else {
           // Mark session with error if no valid items found

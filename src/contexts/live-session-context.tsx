@@ -46,6 +46,9 @@ export interface LiveSessionContextValue {
   /** End the current session and save all data to Firebase */
   endSession: (additionalTransactionIds?: string[]) => Promise<void>;
 
+  /** Cancel the current session without saving any data to Firebase */
+  cancelSession: () => void;
+
   /** Update viewer count (local-only during session) */
   updateViewers: (count: number) => Promise<void>;
 
@@ -442,6 +445,27 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     [currentSession],
   ); // Depend on current session for access to session data
 
+  /**
+   * Cancel Session (Local Only)
+   *
+   * Cancels the current live session without saving any data to Firebase.
+   * This simply clears the local session state, discarding all data.
+   */
+  const cancelSession = useCallback(() => {
+    if (!currentSession?.id) {
+      console.warn("Cannot cancel session: No active session");
+      return;
+    }
+
+    console.log("Cancelling session without saving:", currentSession.id);
+
+    // Simply clear the local session state without any Firebase operations
+    setCurrentSession(null);
+    setError(null);
+
+    console.log("Session cancelled successfully without saving to Firebase");
+  }, [currentSession]);
+
   // ==========================================
   // REAL-TIME SESSION UPDATES (LOCAL ONLY)
   // ==========================================
@@ -621,6 +645,7 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
     /** Session management functions */
     startSession,
     endSession,
+    cancelSession,
 
     /** Real-time session updates (local-only) */
     updateViewers,

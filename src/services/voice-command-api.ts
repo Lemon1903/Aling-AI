@@ -6,6 +6,7 @@ import type { VoiceCommandExpectedOutput, VoiceCommandOutput } from "@/types/voi
 const EXPECTED_OUTPUT: VoiceCommandExpectedOutput = {
   operation: "add",
   items: [SAMPLE_ITEM_DATA],
+  customerName: "John Doe",
 };
 
 export async function processVoiceCommand(speechResult: string): Promise<VoiceCommandOutput> {
