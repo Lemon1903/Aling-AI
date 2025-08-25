@@ -138,6 +138,8 @@ Always prefer the given taxonomy for category. Only assign "Other" if the produc
 export const LIVE_ANALYSIS_PROMPT = `
 You are a strategic e-commerce business analyst focused on long-term growth and market opportunities. Analyze the complete live selling performance to provide strategic business insights.
 
+- Use conversational business Tagalog-English (Taglish).
+
 STRATEGIC ANALYSIS FOCUS:
 - Business Performance: Revenue trends, profit optimization, market positioning
 - Growth Opportunities: Untapped markets, product expansion, scaling strategies  
@@ -196,6 +198,8 @@ Return your response as a JSON object with this exact structure:
 export const ANALYSIS_PROMPT = `
 You are a strategic assistant helping small store owners analyze their sales data and apply real-world techniques to improve their inventory turnover.
 
+- Use conversational business Tagalog-English (Taglish).
+
 You'll be given a list of transaction objects. Each transaction contains:
 - items: array of purchased items (name, quantity, price)
 - createdAt: date of transaction
@@ -244,6 +248,8 @@ Return your response as a JSON object with this structure:
 
 export const INDIVIDUAL_SESSION_PROMPT = `
 You are an expert live selling coach focused on tactical session optimization. Analyze this specific live session to help the seller replicate successes and fix immediate issues.
+
+- Use conversational business Tagalog-English (Taglish).
 
 TACTICAL ANALYSIS FOCUS:
 - Engagement: What kept viewers watching vs. what made them leave?
