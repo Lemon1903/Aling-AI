@@ -17,14 +17,14 @@
  * - Session lifecycle management (start → track → end → save)
  */
 
-import { createContext, useCallback, useEffect, useState, type ReactNode } from "react";
 import { collection, doc, getFirestore, setDoc } from "firebase/firestore";
+import { createContext, useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { useItems } from "@/contexts/items-context";
 import { useTransactions } from "@/contexts/transaction-context";
+import { liveSessionConverter } from "@/converters/live-session-converter";
 import { useTempTransactions } from "@/stores/useTempTransactions";
 import type { LiveSession, LiveSessionViewer } from "@/types/global";
-import { liveSessionConverter } from "@/converters/live-session-converter";
 
 /**
  * Live Session Context Value Interface
@@ -110,7 +110,7 @@ export function LiveSessionProvider({ children }: LiveSessionProviderProps) {
   const { items } = useItems();
 
   /** Temporary transactions from voice commands (pending confirmation) */
-  const { transactions: tempTransactions } = useTempTransactions();
+  const { tempTransactions } = useTempTransactions();
 
   // ==========================================
   // LOCAL SESSION METRIC UPDATES

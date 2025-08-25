@@ -1,4 +1,4 @@
-import type { VoiceCommandOutput } from "@/types/voice-command";
+import type { VoiceCommandOperation, VoiceCommandOutput } from "@/types/voice-command";
 
 export interface Item {
   id?: string;
@@ -36,7 +36,7 @@ export type TransactionInput = Omit<Transaction, "id" | "createdAt">;
 export interface TransactionDisplay extends TransactionItem {
   mode: TransactionMode;
   createdAt: Date;
-  operation: "add" | "subtract";
+  operation: VoiceCommandOperation;
 }
 
 export interface ChatSession {

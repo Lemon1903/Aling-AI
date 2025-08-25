@@ -1,5 +1,5 @@
 import { AlertCircle } from "lucide-react";
-import { useState, useCallback, useRef } from "react";
+import { useCallback, useRef, useState } from "react";
 
 import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { useLiveSession } from "@/hooks/useLiveSession";
@@ -7,6 +7,7 @@ import useSpeechToText from "@/hooks/useSpeechToText";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
 import { getItemById } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
+import { useTempTransactions } from "@/stores/useTempTransactions";
 import type { ItemInput } from "@/types/global";
 
 // Interface for tracking individual processing sessions
@@ -22,6 +23,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const [processingSessions, setProcessingSessions] = useState<ProcessingSession[]>([]);
   const sessionIdCounter = useRef(0);
 
+  const { addTempTransaction } = useTempTransactions();
   const { isRecording, startRecording, stopRecording, error } = useVoiceRecording();
   const { convertSpeechToText } = useSpeechToText();
   const { sessionProducts } = useLiveSession();
@@ -52,10 +54,6 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             session.id === sessionId ? { ...session, status: "processing" as const } : session,
           ),
         );
-
-        // Import the useTempTransactions store
-        const { useTempTransactions } = await import("@/stores/useTempTransactions");
-        const { addTransaction: addTempTransaction } = useTempTransactions.getState();
 
         // Process the voice command
         const commandResult = await processVoiceCommand(transcribedText);
@@ -228,9 +226,9 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
 
   return (
     <div>
+      {/* Always allow new recordings, even while processing */}
       <VoiceRecorder
         isRecording={isRecording}
-        isProcessing={false} // Always allow new recordings, even while processing
         errorMessage={errorMessage}
         disabled={disabled}
         onRecord={startRecording}

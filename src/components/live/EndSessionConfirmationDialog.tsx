@@ -8,10 +8,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useTheme } from "@/contexts/theme-context";
-import { useTempTransactions } from "@/stores/useTempTransactions";
 import { useItems } from "@/contexts/items-context";
+import { useTheme } from "@/contexts/theme-context";
 import { cn } from "@/lib/utils";
+import { useTempTransactions } from "@/stores/useTempTransactions";
 import { useMemo, useState } from "react";
 
 /**
@@ -46,7 +46,7 @@ export function EndSessionConfirmationDialog({
   pendingTransactions,
 }: EndSessionConfirmationDialogProps) {
   const { theme } = useTheme();
-  const { transactions: tempTransactions } = useTempTransactions();
+  const { tempTransactions } = useTempTransactions();
   const { items } = useItems();
   const [isConfirming, setIsConfirming] = useState(false);
 

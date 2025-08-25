@@ -12,18 +12,18 @@ export interface TempTransaction {
 }
 
 interface TempTransactionsStore {
-  transactions: TempTransaction[];
-  addTransaction: (transaction: Omit<TempTransaction, "id" | "timestamp">) => void;
-  removeTransaction: (id: string) => void;
-  clearTransactions: () => void;
+  tempTransactions: TempTransaction[];
+  addTempTransaction: (transaction: Omit<TempTransaction, "id" | "timestamp">) => void;
+  removeTempTransaction: (id: string) => void;
+  clearTempTransactions: () => void;
 }
 
 export const useTempTransactions = create<TempTransactionsStore>((set) => ({
-  transactions: [],
-  addTransaction: (transaction) =>
+  tempTransactions: [],
+  addTempTransaction: (transaction) =>
     set((state) => ({
-      transactions: [
-        ...state.transactions,
+      tempTransactions: [
+        ...state.tempTransactions,
         {
           ...transaction,
           id: Math.random().toString(36).substring(2, 9),
@@ -32,9 +32,9 @@ export const useTempTransactions = create<TempTransactionsStore>((set) => ({
         },
       ],
     })),
-  removeTransaction: (id) =>
+  removeTempTransaction: (id) =>
     set((state) => ({
-      transactions: state.transactions.filter((tx) => tx.id !== id),
+      tempTransactions: state.tempTransactions.filter((tx) => tx.id !== id),
     })),
-  clearTransactions: () => set({ transactions: [] }),
+  clearTempTransactions: () => set({ tempTransactions: [] }),
 }));

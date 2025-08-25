@@ -1,18 +1,18 @@
-import { useEffect, useState, useCallback } from "react";
-import { Clock, DollarSign, ShoppingCart, Users, Eye } from "lucide-react";
+import { Clock, DollarSign, Eye, ShoppingCart, Users } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { useLiveSession } from "@/hooks/useLiveSession";
 import { useTheme } from "@/contexts/theme-context";
-import { useTempTransactions } from "@/stores/useTempTransactions";
-import { cn } from "@/lib/utils";
+import { useLiveSession } from "@/hooks/useLiveSession";
 import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { useTempTransactions } from "@/stores/useTempTransactions";
 
 export function LiveSessionOverview() {
   const { currentSession, isSessionActive } = useLiveSession();
   const { theme } = useTheme();
-  const { transactions: tempTransactions } = useTempTransactions();
+  const { tempTransactions } = useTempTransactions();
   const [duration, setDuration] = useState<number>(0);
 
   // Format date for display

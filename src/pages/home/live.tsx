@@ -21,7 +21,6 @@ import { useState } from "react";
 import {
   BroadcastControlCard,
   EndSessionConfirmationDialog,
-  LiveSessionOverview,
   LiveSessionTabs,
 } from "@/components/live";
 
@@ -57,10 +56,9 @@ function Live() {
     startSession,
     endSession,
     isSessionActive,
-    currentSession,
     addTransaction: addTransactionToSession,
   } = useLiveSession();
-  const { transactions: tempTransactions, clearTransactions } = useTempTransactions();
+  const { tempTransactions, clearTempTransactions } = useTempTransactions();
   const { toast } = useToast();
 
   // ==========================================
@@ -202,7 +200,7 @@ function Live() {
         // End the session without additional transactions
         await endSession();
       }
-      clearTransactions();
+      clearTempTransactions();
       setShowEndSessionDialog(false);
 
       toast({
@@ -220,7 +218,7 @@ function Live() {
       });
       // Continue with UI state cleanup even if database update fails
       setIsLive(false);
-      clearTransactions();
+      clearTempTransactions();
       setShowEndSessionDialog(false);
     }
   };

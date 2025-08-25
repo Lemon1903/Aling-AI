@@ -9,7 +9,7 @@ interface VoiceRecorderProps {
   onStop: () => void;
   onCancel: () => void;
   isRecording: boolean;
-  isProcessing: boolean;
+  isProcessing?: boolean;
   isAISpeaking?: boolean;
   isDataLoading?: boolean;
   disabled?: boolean;

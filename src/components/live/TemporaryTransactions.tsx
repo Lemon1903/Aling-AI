@@ -1,20 +1,19 @@
-import { ShoppingBag, Trash2 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useTheme } from "@/contexts/theme-context";
 import { useLiveSession } from "@/hooks/useLiveSession";
-import { cn } from "@/lib/utils";
 import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import { useTempTransactions, type TempTransaction } from "@/stores/useTempTransactions";
+import { ShoppingBag, Trash2 } from "lucide-react";
 
 export function TemporaryTransactions() {
   const { theme } = useTheme();
   const { isSessionActive } = useLiveSession();
 
   // Use the zustand store for temp transactions
-  const { transactions: tempTransactions, removeTransaction: removeTempTransaction } =
-    useTempTransactions();
+  const { tempTransactions, removeTempTransaction } = useTempTransactions();
 
   // Calculate total for a transaction
   const calculateTotal = (transaction: TempTransaction) => {
