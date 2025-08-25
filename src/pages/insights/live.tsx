@@ -157,7 +157,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Radio className="h-4 w-4 text-red-500" />
-              Total Sessions
+              Mga Sessions
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -172,7 +172,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Users className="h-4 w-4 text-blue-500" />
-              Total Viewers
+              Kabuuang Viewers
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -187,7 +187,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <TrendingUp className="h-4 w-4 text-green-500" />
-              Total Revenue
+              Kita (Gross Sales)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -202,7 +202,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Zap className="h-4 w-4 text-orange-500" />
-              Total Profit
+              Tubo (Profit)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -217,7 +217,7 @@ function Live() {
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-sm font-medium">
               <Brain className="h-4 w-4 text-purple-500" />
-              Total Capital
+              Ginastos (Capital)
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -398,43 +398,49 @@ function Live() {
               </span>
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {aiAnalysis.recentSessions.slice(0, 5).map((session) => (
-                <div
-                  key={session.id}
-                  className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
-                  onClick={() => handleSessionClick(session)}
-                >
-                  <div className="flex items-center gap-3">
-                    <div>
-                      <p className="font-medium">
-                        {new Date(session.date).toLocaleDateString()} •{" "}
-                        {formatDuration(session.duration)}
-                      </p>
-                      <p className="text-muted-foreground text-sm">
-                        {session.maxViewers} viewers • {session.transactions} transactions
+          <CardContent className="p-0">
+            <div className="max-h-[300px] overflow-y-auto p-6">
+              <div className="space-y-3">
+                {aiAnalysis.recentSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
+                    onClick={() => handleSessionClick(session)}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div>
+                        <p className="font-medium">
+                          {new Date(session.date).toLocaleDateString('en-US', { 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric' 
+                          })} •{" "}
+                          {formatDuration(session.duration)}
+                        </p>
+                        <p className="text-muted-foreground text-sm">
+                          {session.maxViewers} viewers • {session.transactions} transactions
+                        </p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="space-y-1">
+                        <p className="font-semibold text-green-600">
+                          {formatCurrency(session.revenue)}
+                        </p>
+                        <p className="text-sm font-medium text-orange-600">
+                          {formatCurrency(session.profit)} profit
+                        </p>
+                        <p className="text-sm text-purple-600">
+                          {formatCurrency(session.capital)} capital
+                        </p>
+                      </div>
+                      <p className="text-muted-foreground text-xs">
+                        {session.profitMargin.toFixed(1)}% margin
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="space-y-1">
-                      <p className="font-semibold text-green-600">
-                        {formatCurrency(session.revenue)}
-                      </p>
-                      <p className="text-sm font-medium text-orange-600">
-                        {formatCurrency(session.profit)} profit
-                      </p>
-                      <p className="text-sm text-purple-600">
-                        {formatCurrency(session.capital)} capital
-                      </p>
-                    </div>
-                    <p className="text-muted-foreground text-xs">
-                      {session.profitMargin.toFixed(1)}% margin
-                    </p>
-                  </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -558,14 +564,121 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
-              {aiAnalysis.viewerTrends.map((trend, index) => (
-                <div key={index} className="rounded-lg border p-3 text-center">
-                  <p className="text-sm font-medium">{trend.timeSlot}</p>
-                  <p className="text-lg font-bold text-blue-600">{trend.averageViewers}</p>
-                  <p className="text-muted-foreground text-xs">{trend.totalSessions} sessions</p>
+            <div className="space-y-4">
+              {/* Legend */}
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                  <span>Activity Level:</span>
+                  <div className="flex items-center gap-1">
+                    <div className="h-3 w-3 rounded bg-blue-100 dark:bg-blue-900/30"></div>
+                    <span className="text-xs">Low</span>
+                    <div className="h-3 w-3 rounded bg-blue-300 dark:bg-blue-700"></div>
+                    <span className="text-xs">Medium</span>
+                    <div className="h-3 w-3 rounded bg-blue-500 dark:bg-blue-500"></div>
+                    <span className="text-xs">High</span>
+                  </div>
                 </div>
-              ))}
+              </div>
+
+              {/* Heatmap Grid */}
+              <div className="grid grid-cols-4 gap-2 md:grid-cols-6 lg:grid-cols-8 xl:grid-cols-12">
+                {aiAnalysis.viewerTrends.map((trend, index) => {
+                  const maxViewers = Math.max(...aiAnalysis.viewerTrends.map(t => t.averageViewers));
+                  const minViewers = Math.min(...aiAnalysis.viewerTrends.map(t => t.averageViewers));
+                  const intensity = maxViewers === minViewers ? 1 : (trend.averageViewers - minViewers) / (maxViewers - minViewers);
+                  
+                  // Calculate color intensity based on viewer count
+                  const getHeatmapColor = (intensity: number) => {
+                    if (intensity < 0.33) {
+                      return "bg-blue-100 dark:bg-blue-900/30 border-blue-200 dark:border-blue-800";
+                    } else if (intensity < 0.67) {
+                      return "bg-blue-300 dark:bg-blue-700 border-blue-400 dark:border-blue-600";
+                    } else {
+                      return "bg-blue-500 dark:bg-blue-500 border-blue-600 dark:border-blue-400";
+                    }
+                  };
+
+                  const getTextColor = (intensity: number) => {
+                    if (intensity >= 0.67) {
+                      return "text-white";
+                    } else if (intensity >= 0.33) {
+                      return "text-blue-900 dark:text-blue-100";
+                    } else {
+                      return "text-blue-800 dark:text-blue-200";
+                    }
+                  };
+
+                  return (
+                    <div
+                      key={index}
+                      className={cn(
+                        "group relative aspect-square cursor-pointer rounded-lg border-2 p-2 text-center transition-all duration-200 hover:scale-105 hover:shadow-lg",
+                        getHeatmapColor(intensity)
+                      )}
+                      title={`${trend.timeSlot}: ${trend.averageViewers} viewers (${trend.totalSessions} sessions)`}
+                    >
+                      {/* Time */}
+                      <div className={cn(
+                        "text-xs font-semibold",
+                        getTextColor(intensity)
+                      )}>
+                        {trend.timeSlot}
+                      </div>
+                      
+                      {/* Viewer count */}
+                      <div className={cn(
+                        "text-sm font-bold",
+                        getTextColor(intensity)
+                      )}>
+                        {trend.averageViewers}
+                      </div>
+                      
+                      {/* Peak indicator */}
+                      {intensity === 1 && maxViewers > minViewers && (
+                        <div className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-yellow-400 text-xs text-yellow-900">
+                          ★
+                        </div>
+                      )}
+
+                      {/* Hover tooltip */}
+                      <div className="pointer-events-none absolute -top-12 left-1/2 z-10 -translate-x-1/2 transform rounded-md bg-gray-900 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 dark:bg-gray-700">
+                        {trend.totalSessions} sessions
+                        <div className="absolute left-1/2 top-full h-0 w-0 -translate-x-1/2 transform border-l-2 border-r-2 border-t-4 border-l-transparent border-r-transparent border-t-gray-900 dark:border-t-gray-700"></div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Summary */}
+              <div className="mt-4 rounded-lg bg-gray-50 p-3 dark:bg-gray-800/50">
+                <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Peak Hour:</span>
+                    <span className="ml-1 font-semibold">
+                      {aiAnalysis.viewerTrends.find(t => t.averageViewers === Math.max(...aiAnalysis.viewerTrends.map(trend => trend.averageViewers)))?.timeSlot}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Max Viewers:</span>
+                    <span className="ml-1 font-semibold">
+                      {Math.max(...aiAnalysis.viewerTrends.map(t => t.averageViewers))}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Total Hours:</span>
+                    <span className="ml-1 font-semibold">
+                      {aiAnalysis.viewerTrends.length}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-gray-600 dark:text-gray-400">Avg Viewers:</span>
+                    <span className="ml-1 font-semibold">
+                      {Math.round(aiAnalysis.viewerTrends.reduce((sum, t) => sum + t.averageViewers, 0) / aiAnalysis.viewerTrends.length)}
+                    </span>
+                  </div>
+                </div>
+              </div>
             </div>
           </CardContent>
         </Card>
