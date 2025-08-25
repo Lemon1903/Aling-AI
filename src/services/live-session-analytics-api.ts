@@ -282,18 +282,25 @@ export async function getAILiveSessionInsights(
 export async function getLiveSessionAnalytics(
   sessions: LiveSession[],
 ): Promise<LiveSessionAnalytics> {
+  // Always get the processed data first - this should never fail
+  const processedData = processLiveSessionData(sessions);
+  
+  // Try to get AI insights, but don't let it fail the entire analytics
   try {
-    const processedData = processLiveSessionData(sessions);
     const aiInsights = await getAILiveSessionInsights(processedData);
-
     return {
       ...processedData,
       insights: aiInsights.insights,
       recommendations: aiInsights.recommendations,
     };
   } catch (error) {
-    console.error("Error generating live session analytics:", error);
-    throw error;
+    console.error("Error generating AI insights for live session analytics:", error);
+    // Return analytics data without insights - let the UI handle the AI error separately
+    return {
+      ...processedData,
+      insights: [],
+      recommendations: [],
+    };
   }
 }
 
@@ -417,15 +424,25 @@ export async function getIndividualSessionInsights(
       },
     };
 
-    // Generate AI insights for this specific session
-    const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
-
-    return {
-      session: sessionSummary,
-      insights: aiInsights.insights,
-      recommendations: aiInsights.recommendations,
-      detailedMetrics,
-    };
+    // Try to generate AI insights, but don't let it fail the entire session analytics
+    try {
+      const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
+      return {
+        session: sessionSummary,
+        insights: aiInsights.insights,
+        recommendations: aiInsights.recommendations,
+        detailedMetrics,
+      };
+    } catch (error) {
+      console.error("Error generating AI insights for individual session:", error);
+      // Return session data without AI insights - let the UI handle the AI error separately
+      return {
+        session: sessionSummary,
+        insights: [],
+        recommendations: [],
+        detailedMetrics,
+      };
+    }
   } catch (error) {
     console.error("Error generating individual session insights:", error);
     throw new Error("Failed to generate session insights");
@@ -532,13 +549,34 @@ export async function getSessionInsightsFromSummary(
     },
   };
 
-  // Generate AI insights for this specific session
-  const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
+  // Try to generate AI insights, but don't let it fail the entire session summary
+  try {
+    const aiInsights = await getAIIndividualSessionInsights(sessionSummary, detailedMetrics);
+    return {
+      session: sessionSummary,
+      insights: aiInsights.insights,
+      recommendations: aiInsights.recommendations,
+      detailedMetrics,
+    };
+  } catch (error) {
+    console.error("Error generating AI insights for session summary:", error);
+    // Return session data without AI insights
+    return {
+      session: sessionSummary,
+      insights: [],
+      recommendations: [],
+      detailedMetrics,
+    };
+  }
+}
 
-  return {
-    session: sessionSummary,
-    insights: aiInsights.insights,
-    recommendations: aiInsights.recommendations,
-    detailedMetrics,
-  };
+/**
+ * Get AI insights separately for UI error handling
+ * This allows the UI to handle AI insights errors independently from the main analytics data
+ */
+export async function getLiveSessionAIInsights(
+  sessions: LiveSession[],
+): Promise<{ insights: LiveSessionInsight[]; recommendations: LiveSessionRecommendation[] }> {
+  const processedData = processLiveSessionData(sessions);
+  return await getAILiveSessionInsights(processedData);
 }

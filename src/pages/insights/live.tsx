@@ -21,7 +21,7 @@ import { IndividualSessionInsights } from "@/components/live";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useLiveSessions } from "@/contexts/live-sessions-context";
+import { useLiveSessions } from "@/hooks/useLiveSessions";
 import { cn } from "@/lib/utils";
 import { type LiveSessionSummary } from "@/types/live-analytics";
 import { Link } from "react-router";
@@ -33,14 +33,18 @@ function Live() {
   const {
     isLoading: isSessionsLoading,
     error: currentSessionError,
-    aiAnalysis,
-    isAnalysisLoading,
-    analysisError,
+    analyticsData,
+    isAnalyticsLoading,
+    aiInsights,
+    aiRecommendations,
+    isAILoading,
+    aiError,
     refreshAnalytics,
+    refreshAIInsights,
   } = useLiveSessions();
 
-  const isLoading = isSessionsLoading || isAnalysisLoading;
-  const errorMessage = currentSessionError?.message || analysisError;
+  const isLoading = isSessionsLoading || isAnalyticsLoading;
+  const sessionErrorMessage = currentSessionError?.message;
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-PH", {
@@ -92,7 +96,7 @@ function Live() {
     );
   }
 
-  if (errorMessage) {
+  if (sessionErrorMessage) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
@@ -104,13 +108,13 @@ function Live() {
         </div>
         <Alert variant="destructive">
           <AlertTriangle className="h-4 w-4" />
-          <AlertDescription>{errorMessage}</AlertDescription>
+          <AlertDescription>{sessionErrorMessage}</AlertDescription>
         </Alert>
       </div>
     );
   }
 
-  if (!aiAnalysis || aiAnalysis.totalSessions === 0) {
+  if (!analyticsData || analyticsData.totalSessions === 0) {
     return (
       <div className="space-y-6">
         <div className="flex items-center justify-between">
@@ -161,9 +165,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{aiAnalysis.totalSessions}</div>
+            <div className="text-2xl font-bold">{analyticsData.totalSessions}</div>
             <p className="text-muted-foreground text-xs">
-              Avg {formatDuration(aiAnalysis.averageSessionDuration)} each
+              Avg {formatDuration(analyticsData.averageSessionDuration)} each
             </p>
           </CardContent>
         </Card>
@@ -176,9 +180,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{aiAnalysis.totalViewers.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{analyticsData.totalViewers.toLocaleString()}</div>
             <p className="text-muted-foreground text-xs">
-              Avg {aiAnalysis.averageViewersPerSession} per session
+              Avg {analyticsData.averageViewersPerSession} per session
             </p>
           </CardContent>
         </Card>
@@ -191,9 +195,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(aiAnalysis.totalRevenue)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(analyticsData.totalRevenue)}</div>
             <p className="text-muted-foreground text-xs">
-              {formatCurrency(aiAnalysis.averageRevenuePerSession)} per session
+              {formatCurrency(analyticsData.averageRevenuePerSession)} per session
             </p>
           </CardContent>
         </Card>
@@ -206,9 +210,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(aiAnalysis.totalProfit)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(analyticsData.totalProfit)}</div>
             <p className="text-muted-foreground text-xs">
-              {aiAnalysis.averageProfitMargin.toFixed(1)}% margin
+              {analyticsData.averageProfitMargin.toFixed(1)}% margin
             </p>
           </CardContent>
         </Card>
@@ -221,9 +225,9 @@ function Live() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{formatCurrency(aiAnalysis.totalCapital)}</div>
+            <div className="text-2xl font-bold">{formatCurrency(analyticsData.totalCapital)}</div>
             <p className="text-muted-foreground text-xs">
-              {formatCurrency(aiAnalysis.averageCapitalPerSession)} per session
+              {formatCurrency(analyticsData.averageCapitalPerSession)} per session
             </p>
           </CardContent>
         </Card>
@@ -237,10 +241,10 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">
-              {(aiAnalysis.conversionRate * 100).toFixed(1)}%
+              {(analyticsData.conversionRate * 100).toFixed(1)}%
             </div>
             <p className="text-muted-foreground text-xs">
-              {formatCurrency(aiAnalysis.profitPerViewer)} profit/viewer
+              {formatCurrency(analyticsData.profitPerViewer)} profit/viewer
             </p>
           </CardContent>
         </Card>
@@ -262,8 +266,8 @@ function Live() {
                 <Pie
                   dataKey="value"
                   data={[
-                    { name: "Profit", value: aiAnalysis.totalProfit, fill: "#f97316" },
-                    { name: "Capital", value: aiAnalysis.totalCapital, fill: "#8b5cf6" },
+                    { name: "Profit", value: analyticsData.totalProfit, fill: "#f97316" },
+                    { name: "Capital", value: analyticsData.totalCapital, fill: "#8b5cf6" },
                   ]}
                   cx="50%"
                   cy="50%"
@@ -290,7 +294,7 @@ function Live() {
           <CardContent>
             <ResponsiveContainer width="100%" height={300}>
               <BarChart
-                data={aiAnalysis.recentSessions
+                data={analyticsData.recentSessions
                   .slice(0, 5)
                   .reverse()
                   .map((session, index) => ({
@@ -320,7 +324,7 @@ function Live() {
       </div>
 
       {/* Viewer and Profit Trends Line Chart */}
-      {aiAnalysis.recentSessions.length > 1 && (
+      {analyticsData.recentSessions.length > 1 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -331,7 +335,7 @@ function Live() {
           <CardContent>
             <ResponsiveContainer width="100%" height={400}>
               <LineChart
-                data={aiAnalysis.recentSessions
+                data={analyticsData.recentSessions
                   .slice(0, 10)
                   .reverse()
                   .map((session, index) => ({
@@ -387,7 +391,7 @@ function Live() {
       )}
 
       {/* Recent Sessions */}
-      {aiAnalysis.recentSessions.length > 0 && (
+      {analyticsData.recentSessions.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -400,7 +404,7 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="space-y-3">
-              {aiAnalysis.recentSessions.slice(0, 5).map((session) => (
+              {analyticsData.recentSessions.slice(0, 5).map((session) => (
                 <div
                   key={session.id}
                   className="flex cursor-pointer items-center justify-between rounded-lg border p-3 transition-colors hover:bg-gray-50 dark:hover:bg-gray-800"
@@ -440,8 +444,37 @@ function Live() {
         </Card>
       )}
 
+      {/* AI Insights Section - with error handling like main.tsx */}
+      {aiError && (
+        <Card className="border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-red-800 dark:text-red-400">
+              <AlertTriangle className="h-5 w-5" />
+              AI Analysis Error
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="mb-3 text-red-700 dark:text-red-300">{aiError}</p>
+            <Button
+              onClick={refreshAIInsights}
+              disabled={isAILoading}
+              className="bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:hover:bg-red-600"
+            >
+              {isAILoading ? (
+                <>
+                  <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                  Analyzing...
+                </>
+              ) : (
+                "Retry AI Analysis"
+              )}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
       {/* AI Insights */}
-      {aiAnalysis.insights.length > 0 && (
+      {aiInsights && aiInsights.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -451,7 +484,7 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="grid gap-4 md:grid-cols-1">
-              {aiAnalysis.insights.map((insight, index) => (
+              {aiInsights.map((insight, index) => (
                 <div
                   key={index}
                   className={cn(
@@ -487,7 +520,7 @@ function Live() {
       )}
 
       {/* Recommendations */}
-      {aiAnalysis.recommendations.length > 0 && (
+      {aiRecommendations && aiRecommendations.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -497,7 +530,7 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
-              {aiAnalysis.recommendations.map((rec, index) => (
+              {aiRecommendations.map((rec, index) => (
                 <div
                   key={index}
                   className={cn(
@@ -549,7 +582,7 @@ function Live() {
       )}
 
       {/* Viewer Trends */}
-      {aiAnalysis.viewerTrends.length > 0 && (
+      {analyticsData.viewerTrends.length > 0 && (
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -559,7 +592,7 @@ function Live() {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-2 gap-2 md:grid-cols-4 lg:grid-cols-6">
-              {aiAnalysis.viewerTrends.map((trend, index) => (
+              {analyticsData.viewerTrends.map((trend, index) => (
                 <div key={index} className="rounded-lg border p-3 text-center">
                   <p className="text-sm font-medium">{trend.timeSlot}</p>
                   <p className="text-lg font-bold text-blue-600">{trend.averageViewers}</p>
