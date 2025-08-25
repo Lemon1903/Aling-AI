@@ -1,25 +1,26 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
 import {
+  AlertTriangle,
   Brain,
   Clock,
-  Users,
-  TrendingUp,
-  Zap,
   ShoppingCart,
   Target,
-  AlertTriangle,
+  TrendingUp,
+  Users,
+  Zap,
 } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { useCallback, useEffect, useState } from "react";
+
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
-import { formatCurrency } from "@/lib/format";
+import { Separator } from "@/components/ui/separator";
 import { useToast } from "@/hooks/use-toast";
+import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import {
   getIndividualSessionInsights,
   getSessionInsightsFromSummary,
@@ -149,14 +150,15 @@ export function IndividualSessionInsights({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-h-[90vh] max-w-[95vw] w-[95vw]">
+      <DialogContent className="max-h-[90vh] w-full max-sm:p-4 sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Brain className="h-5 w-5 text-purple-500" />
-            Session Insights - {new Date(session.date).toLocaleDateString('en-US', { 
-              year: 'numeric', 
-              month: 'long', 
-              day: 'numeric' 
+            Session Insights -{" "}
+            {new Date(session.date).toLocaleDateString("en-US", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
             })}
           </DialogTitle>
         </DialogHeader>
@@ -238,7 +240,7 @@ export function IndividualSessionInsights({
             </Card>
 
             {/* Loading State */}
-            {isLoading && (
+            {isLoading ? (
               <Card>
                 <CardContent className="p-8 text-center">
                   <div className="mb-4 flex items-center justify-center gap-2">
@@ -251,10 +253,7 @@ export function IndividualSessionInsights({
                   </p>
                 </CardContent>
               </Card>
-            )}
-
-            {/* Error State */}
-            {error && (
+            ) : error ? (
               <Card className="border-red-200 bg-red-50 dark:bg-red-950/20">
                 <CardContent className="p-6 text-center">
                   <AlertTriangle className="mx-auto mb-2 h-8 w-8 text-red-500" />
@@ -271,101 +270,104 @@ export function IndividualSessionInsights({
                   </Button>
                 </CardContent>
               </Card>
-            )}
-
-            {/* AI Insights */}
-            {analytics && analytics.insights.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Brain className="h-5 w-5 text-purple-500" />
-                    AI-Powered Insights
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {analytics.insights.map((insight, index) => (
-                      <div
-                        key={index}
-                        className={cn(
-                          "rounded-lg border-l-4 p-4",
-                          insight.impact === "high" &&
-                            "border-l-red-500 bg-red-50 dark:bg-red-950/20",
-                          insight.impact === "medium" &&
-                            "border-l-yellow-500 bg-yellow-50 dark:bg-yellow-950/20",
-                          insight.impact === "low" &&
-                            "border-l-blue-500 bg-blue-50 dark:bg-blue-950/20",
-                        )}
-                      >
-                        <div className="mb-2 flex items-start justify-between">
-                          <h4 className="font-semibold">{insight.title}</h4>
-                          <Badge className={getImpactColor(insight.impact)}>
-                            {insight.impact} impact
-                          </Badge>
-                        </div>
-                        <p className="text-muted-foreground mb-2 text-sm">{insight.description}</p>
-                        {insight.metric && insight.value !== undefined && (
-                          <div className="flex items-center gap-2 text-sm">
+            ) : (
+              <>
+                {/* Insights */}
+                {analytics && analytics.insights.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Brain className="h-5 w-5 text-purple-500" />
+                        AI-Powered Insights
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {analytics.insights.map((insight, index) => (
+                          <div
+                            key={index}
+                            className={cn(
+                              "rounded-lg border-l-4 p-4",
+                              insight.impact === "high" &&
+                                "border-l-red-500 bg-red-50 dark:bg-red-950/20",
+                              insight.impact === "medium" &&
+                                "border-l-yellow-500 bg-yellow-50 dark:bg-yellow-950/20",
+                              insight.impact === "low" &&
+                                "border-l-blue-500 bg-blue-50 dark:bg-blue-950/20",
+                            )}
+                          >
+                            <div className="mb-2 flex items-start justify-between">
+                              <h4 className="font-semibold">{insight.title}</h4>
+                              <Badge className={getImpactColor(insight.impact)}>
+                                {insight.impact} impact
+                              </Badge>
+                            </div>
+                            <p className="text-muted-foreground mb-2 text-sm">
+                              {insight.description}
+                            </p>
+                            {insight.metric && insight.value !== undefined && (
+                              <div className="flex items-center gap-2 text-sm"></div>
+                            )}
                           </div>
-                        )}
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Recommendations */}
-            {analytics && analytics.recommendations.length > 0 && (
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Zap className="h-5 w-5 text-orange-500" />
-                    Personalized Recommendations
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    {analytics.recommendations.map((rec, index) => (
-                      <div
-                        key={index}
-                        className={cn(
-                          "rounded-lg border p-4",
-                          rec.priority === "high" && "border-red-200 bg-red-50 dark:bg-red-950/20",
-                          rec.priority === "medium" &&
-                            "border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20",
-                          rec.priority === "low" &&
-                            "border-blue-200 bg-blue-50 dark:bg-blue-950/20",
-                        )}
-                      >
-                        <div className="mb-2 flex items-start justify-between">
-                          <h4 className="font-semibold">{rec.title}</h4>
-                          <Badge className={getPriorityColor(rec.priority)}>
-                            {rec.priority} priority
-                          </Badge>
-                        </div>
-                        <p className="text-muted-foreground mb-3 text-sm">{rec.description}</p>
-                        <div className="mb-3">
-                          <p className="mb-2 text-sm font-medium text-green-600">
-                            Expected Impact: {rec.expectedImpact}
-                          </p>
-                          <div>
-                            <p className="mb-2 text-sm font-medium">Action Steps:</p>
-                            <ul className="text-muted-foreground space-y-1 text-sm">
-                              {rec.actionSteps.map((step, stepIndex) => (
-                                <li key={stepIndex} className="flex items-start gap-2">
-                                  <span className="mt-1 text-xs">•</span>
-                                  <span>{step}</span>
-                                </li>
-                              ))}
-                            </ul>
+                    </CardContent>
+                  </Card>
+                )}
+                {/* Recommendations */}
+                {analytics && analytics.recommendations.length > 0 && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Zap className="h-5 w-5 text-orange-500" />
+                        Personalized Recommendations
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="space-y-4">
+                        {analytics.recommendations.map((rec, index) => (
+                          <div
+                            key={index}
+                            className={cn(
+                              "rounded-lg border p-4",
+                              rec.priority === "high" &&
+                                "border-red-200 bg-red-50 dark:bg-red-950/20",
+                              rec.priority === "medium" &&
+                                "border-yellow-200 bg-yellow-50 dark:bg-yellow-950/20",
+                              rec.priority === "low" &&
+                                "border-blue-200 bg-blue-50 dark:bg-blue-950/20",
+                            )}
+                          >
+                            <div className="mb-2 flex items-start justify-between">
+                              <h4 className="font-semibold">{rec.title}</h4>
+                              <Badge className={getPriorityColor(rec.priority)}>
+                                {rec.priority} priority
+                              </Badge>
+                            </div>
+                            <p className="text-muted-foreground mb-3 text-sm">{rec.description}</p>
+                            <div className="mb-3">
+                              <p className="mb-2 text-sm font-medium text-green-600">
+                                Expected Impact: {rec.expectedImpact}
+                              </p>
+                              <div>
+                                <p className="mb-2 text-sm font-medium">Action Steps:</p>
+                                <ul className="text-muted-foreground space-y-1 text-sm">
+                                  {rec.actionSteps.map((step, stepIndex) => (
+                                    <li key={stepIndex} className="flex items-start gap-2">
+                                      <span className="mt-1 text-xs">•</span>
+                                      <span>{step}</span>
+                                    </li>
+                                  ))}
+                                </ul>
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        ))}
                       </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
+                    </CardContent>
+                  </Card>
+                )}
+              </>
             )}
 
             {/* Detailed Metrics */}
