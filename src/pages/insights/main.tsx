@@ -22,42 +22,21 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useTheme } from "@/contexts/theme-context";
 import { useTransactions } from "@/contexts/transaction-context";
-import { analyzeSalesData, calculateSalesData } from "@/services/sales-analysis-api";
-import type { Transaction } from "@/types/global";
-import type { SalesAnalysisResponse } from "@/types/store-analytics";
-import { useEffect, useState } from "react";
+import { calculateSalesData } from "@/services/sales-analysis-api";
 
 function Main() {
-  const { theme } = useTheme();
-  const [aiAnalysis, setAiAnalysis] = useState<SalesAnalysisResponse | null>(null);
-  const [analysisError, setAnalysisError] = useState<string | null>(null);
-  const [isAnalysisLoading, setIsAnalysisLoading] = useState(true);
-
-  const { transactions, isLoading: isTransactionsLoading, error } = useTransactions();
+  const {
+    transactions,
+    aiAnalysis,
+    isLoading: isTransactionsLoading,
+    isAnalysisLoading,
+    error,
+    analysisError,
+    reloadAnalysis,
+  } = useTransactions();
 
   const isLoading = isTransactionsLoading || isAnalysisLoading;
-
-  const loadAnalysis = async (transactions: Transaction[]) => {
-    try {
-      setAnalysisError(null);
-      setIsAnalysisLoading(true);
-      const analysis = await analyzeSalesData(transactions);
-      setAiAnalysis(analysis);
-    } catch (error) {
-      console.error("Failed to load AI analysis:", error);
-      setAnalysisError(error instanceof Error ? error.message : "Failed to analyze sales data");
-    } finally {
-      setIsAnalysisLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (transactions) {
-      loadAnalysis(transactions);
-    }
-  }, [transactions]);
 
   if (isTransactionsLoading || !transactions) {
     return (
@@ -86,20 +65,7 @@ function Main() {
         </CardHeader>
         <CardContent>
           <p className="mb-3 text-red-700 dark:text-red-300">{error.message}</p>
-          <Button
-            onClick={() => loadAnalysis(transactions)}
-            disabled={isLoading}
-            className="bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:hover:bg-red-600"
-          >
-            {isLoading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Loading...
-              </>
-            ) : (
-              "Retry"
-            )}
-          </Button>
+          <p className="mb-3">Try reloading the page</p>
         </CardContent>
       </Card>
     );
@@ -163,7 +129,7 @@ function Main() {
                     name === "sales" ? "Nabenta" : "Kita",
                   ]}
                 />
-                <Bar dataKey="sales" fill={theme === "dark" ? "#06b6d4" : "#8b5cf6"} name="sales" />
+                <Bar dataKey="sales" name="sales" className="fill-[#8b5cf6] dark:fill-[#06b6d4]" />
               </RechartsBarChart>
             </ResponsiveContainer>
           </div>
@@ -197,11 +163,11 @@ function Main() {
           <CardContent>
             <p className="mb-3 text-red-700 dark:text-red-300">{analysisError}</p>
             <Button
-              onClick={() => loadAnalysis(transactions)}
-              disabled={isLoading}
+              onClick={reloadAnalysis}
+              disabled={isAnalysisLoading}
               className="bg-red-600 text-white hover:bg-red-700 disabled:opacity-50 dark:bg-red-700 dark:hover:bg-red-600"
             >
-              {isLoading ? (
+              {isAnalysisLoading ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                   Analyzing...

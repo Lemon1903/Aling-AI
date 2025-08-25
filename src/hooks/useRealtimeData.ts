@@ -34,7 +34,10 @@ function useRealtimeData<T>({ collectionName, queryConstraints, converter }: Rea
         setData([]);
       },
     );
-    return () => unsubscribe();
+    return () => {
+      console.log("Cleaning up listener for:", collectionName);
+      unsubscribe();
+    };
   }, []);
 
   return { data, isLoading, error };

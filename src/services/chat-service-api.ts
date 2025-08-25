@@ -16,9 +16,7 @@ export async function getSessionId(): Promise<string> {
   if (!response.ok) {
     const errorText = await response.text();
     console.error("Session generation error:", response.status, response.statusText, errorText);
-    throw new Error(
-      `Session generation failed: ${response.status} ${response.statusText} - ${errorText}`,
-    );
+    throw new Error(`Session generation failed: ${response.status} ${response.statusText}`);
   }
 
   const data = (await response.json()) as ChatSessionResponse;
