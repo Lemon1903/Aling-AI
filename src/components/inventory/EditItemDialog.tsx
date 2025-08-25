@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { doc, updateDoc } from "firebase/firestore";
 import type { ReactNode } from "react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -25,7 +24,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { db } from "@/lib/firebase";
+import { updateItem } from "@/services/inventory-service";
 import type { Item } from "@/types/global";
 
 interface EditItemDialogProps {
@@ -35,9 +34,9 @@ interface EditItemDialogProps {
 
 const editSchema = z.object({
   name: z.string().min(2).max(100),
-  quantity: z.coerce.number().min(0),
-  buyingPrice: z.coerce.number().min(0),
-  sellingPrice: z.coerce.number().min(0),
+  quantity: z.coerce.number().min(0, { error: "Quantity must be a non-negative number" }),
+  buyingPrice: z.coerce.number().min(0, { error: "Buying price must be a non-negative number" }),
+  sellingPrice: z.coerce.number().min(0, { error: "Selling price must be a non-negative number" }),
 });
 
 export default function EditItemDialog({ item, children }: EditItemDialogProps) {
@@ -57,24 +56,10 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
   async function handleSubmit(values: z.infer<typeof editSchema>) {
     try {
       setIsLoading(true);
-      const itemRef = doc(db, "items", item.id!);
-      await updateDoc(itemRef, {
-        name: values.name,
-        quantity: values.quantity,
-        buyingPrice: values.buyingPrice,
-        sellingPrice: values.sellingPrice,
-      });
+      await updateItem(item.id!, values);
 
       // Close the dialog after successful save
       setOpen(false);
-
-      // Reset form to new values
-      form.reset({
-        name: values.name,
-        quantity: values.quantity,
-        buyingPrice: values.buyingPrice,
-        sellingPrice: values.sellingPrice,
-      });
     } catch (error) {
       console.error("Error updating item:", error);
       // Optionally show an error message to the user
@@ -84,21 +69,7 @@ export default function EditItemDialog({ item, children }: EditItemDialogProps) 
   }
 
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(newOpen) => {
-        setOpen(newOpen);
-        // Reset form when dialog opens
-        if (newOpen) {
-          form.reset({
-            name: item.name,
-            quantity: item.quantity,
-            buyingPrice: item.buyingPrice,
-            sellingPrice: item.sellingPrice,
-          });
-        }
-      }}
-    >
+    <Dialog open={open} onOpenChange={(newOpen) => setOpen(newOpen)}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>

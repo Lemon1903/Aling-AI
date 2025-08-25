@@ -5,6 +5,7 @@ import React, { createContext, useState, type ReactNode } from "react";
 type DialogStep = "upload" | "results";
 
 interface BulkActionState {
+  isOpen: boolean;
   uploadedFiles: File[];
   scanResults: ItemInput[];
   currentStep: DialogStep;
@@ -12,16 +13,18 @@ interface BulkActionState {
 }
 
 interface BulkActionActions {
+  toggleDialog: (open?: boolean) => void;
+  resetDialog: () => void;
   handleFileUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   handleScanDocument: () => Promise<void>;
   handleRescan: () => void;
-  resetDialog: () => void;
   removeFile: (index: number) => void;
 }
 
 const BulkActionContext = createContext<(BulkActionState & BulkActionActions) | null>(null);
 
 function BulkActionProvider({ children }: { children: ReactNode }) {
+  const [isOpen, setIsOpen] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<File[]>([]);
   const [scanResults, setScanResults] = useState<ItemInput[]>([]);
@@ -58,6 +61,14 @@ function BulkActionProvider({ children }: { children: ReactNode }) {
     setUploadedFiles((prev) => prev.filter((_, i) => i !== index));
   };
 
+  const toggleDialog = (open?: boolean) => {
+    if (open !== undefined) {
+      setIsOpen(open);
+    } else {
+      setIsOpen((prev) => !prev);
+    }
+  };
+
   const resetDialog = () => {
     setUploadedFiles([]);
     setScanResults([]);
@@ -68,13 +79,15 @@ function BulkActionProvider({ children }: { children: ReactNode }) {
   return (
     <BulkActionContext.Provider
       value={{
+        isOpen,
         uploadedFiles,
         scanResults,
         currentStep,
         isProcessing,
-        handleRescan,
+        toggleDialog,
         resetDialog,
         removeFile,
+        handleRescan,
         handleFileUpload,
         handleScanDocument,
       }}

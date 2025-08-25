@@ -4,10 +4,10 @@ import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
 import { useBulkAction } from "@/contexts/bulk-action-context";
 
 function BulkActionDialog({ children }: { children: React.ReactNode }) {
-  const { currentStep, resetDialog } = useBulkAction();
+  const { isOpen, currentStep, toggleDialog } = useBulkAction();
 
   return (
-    <Dialog onOpenChange={(open) => !open && resetDialog()}>
+    <Dialog open={isOpen} onOpenChange={toggleDialog}>
       <DialogTrigger asChild>{children}</DialogTrigger>
       <DialogContent className="max-w-md">
         {currentStep === "upload" ? <UploadContent /> : <ScanResults />}
