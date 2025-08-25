@@ -1,4 +1,4 @@
-import { AlertCircle } from "lucide-react";
+import { AlertCircle, X } from "lucide-react";
 import { useCallback, useRef, useState, useEffect } from "react";
 
 import VoiceRecorder from "@/components/home/VoiceRecorder";
@@ -21,6 +21,7 @@ interface ProcessingSession {
 function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const [voiceError, setVoiceError] = useState<string | null>(null);
   const [processingSessions, setProcessingSessions] = useState<ProcessingSession[]>([]);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const sessionIdCounter = useRef(0);
 
   const { addTempTransaction, tempTransactions } = useTempTransactions();
@@ -29,23 +30,59 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const liveSession = useLiveSession(); // Get the entire hook object
   const { items } = useItems(); // Get items from context instead of database calls
 
-  // Debug: Track session product changes
+  // Debug: Track session product changes and data loading
   useEffect(() => {
     console.log("LiveVoiceRecorder: Session products updated:", liveSession.sessionProducts);
+    console.log("LiveVoiceRecorder: Items context loaded:", items?.length || 0, "items");
+    console.log("LiveVoiceRecorder: Session active:", liveSession.isSessionActive);
+
+    // Only set refreshing state if there are session products and items loaded
+    // This prevents unnecessary refreshing during initial load
+    if (liveSession.sessionProducts.length > 0 && items && items.length > 0) {
+      // Check if all session products exist in items context
+      const missingProducts = liveSession.sessionProducts.filter(
+        (productId) => !items.find((item) => item.id === productId),
+      );
+
+      if (missingProducts.length > 0) {
+        console.log(
+          "LiveVoiceRecorder: Some session products missing from context, refreshing...",
+          missingProducts,
+        );
+        setIsRefreshing(true);
+
+        // Clear refreshing state after a short delay to allow data to stabilize
+        const refreshTimeout = setTimeout(() => {
+          setIsRefreshing(false);
+          console.log("LiveVoiceRecorder: Data refresh completed");
+        }, 800);
+
+        return () => {
+          clearTimeout(refreshTimeout);
+        };
+      } else {
+        // All products found, no need to refresh
+        setIsRefreshing(false);
+      }
+    }
 
     // Debug: Log detailed info for each session product using items context
     if (liveSession.sessionProducts.length > 0 && items) {
+      console.log("LiveVoiceRecorder: Checking session products against context items:");
       liveSession.sessionProducts.forEach((productId) => {
         const item = items.find((item) => item.id === productId);
-        console.log(`Product ${productId}:`, {
+        console.log(`  Product ${productId}:`, {
+          found: !!item,
           name: item?.name,
           brand: item?.brand,
           category: item?.category,
           variant: item?.variant,
         });
       });
+    } else if (liveSession.sessionProducts.length > 0 && !items) {
+      console.warn("LiveVoiceRecorder: Session has products but items context is not loaded yet!");
     }
-  }, [liveSession.sessionProducts, items]); // Check if any sessions are currently being processed
+  }, [liveSession.sessionProducts, items, liveSession.isSessionActive]); // Check if any sessions are currently being processed
   const processingCount = processingSessions.filter((session) =>
     ["pending", "transcribing", "processing"].includes(session.status),
   ).length;
@@ -82,16 +119,16 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
           return;
         }
 
-        // Validate we have items context data
-        if (!items || items.length === 0) {
-          console.warn(`Session ${sessionId}: Items context not available or empty`);
+        // Check if data is currently refreshing
+        if (isRefreshing) {
+          console.warn(`Session ${sessionId}: Cannot process - data is refreshing`);
           setProcessingSessions((prev) =>
             prev.map((session) =>
               session.id === sessionId
                 ? {
                     ...session,
                     status: "error" as const,
-                    error: "Items data not available - please wait for data to load",
+                    error: "Data is refreshing - please wait and try again",
                   }
                 : session,
             ),
@@ -99,7 +136,50 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
           return;
         }
 
-        // Validate we have session products
+        // Validate we have items context data and it's properly loaded
+        if (!items || items.length === 0) {
+          console.warn(
+            `Session ${sessionId}: Items context not available or empty. Retrying in 2 seconds...`,
+          );
+
+          // Set a temporary error that auto-retries
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId
+                ? {
+                    ...session,
+                    status: "error" as const,
+                    error: "Loading product data... Please try again in a moment.",
+                  }
+                : session,
+            ),
+          );
+
+          // Auto-retry after 2 seconds if items still not loaded
+          setTimeout(() => {
+            if (!items || items.length === 0) {
+              setProcessingSessions((prev) =>
+                prev.map((session) =>
+                  session.id === sessionId
+                    ? {
+                        ...session,
+                        error:
+                          "Product data not available - please wait for data to load and try again",
+                      }
+                    : session,
+                ),
+              );
+            } else {
+              // Items are now available, retry processing
+              console.log(`Session ${sessionId}: Items now available, retrying processing...`);
+              processVoiceSession(sessionId, audioBlob);
+            }
+          }, 2000);
+
+          return;
+        }
+
+        // Validate we have session products and they exist in the items context
         if (!currentSessionProducts || currentSessionProducts.length === 0) {
           console.warn(`Session ${sessionId}: No session products available`);
           setProcessingSessions((prev) =>
@@ -114,6 +194,34 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             ),
           );
           return;
+        }
+
+        // Additional check: Ensure session products actually exist in items context
+        const foundSessionItems = currentSessionProducts
+          .map((id) => items.find((item) => item.id === id))
+          .filter(Boolean);
+
+        if (foundSessionItems.length === 0) {
+          console.warn(`Session ${sessionId}: Session products not found in items context`);
+          setProcessingSessions((prev) =>
+            prev.map((session) =>
+              session.id === sessionId
+                ? {
+                    ...session,
+                    status: "error" as const,
+                    error:
+                      "Session products not found in inventory data. Please refresh and try again.",
+                  }
+                : session,
+            ),
+          );
+          return;
+        }
+
+        if (foundSessionItems.length < currentSessionProducts.length) {
+          console.warn(
+            `Session ${sessionId}: Only ${foundSessionItems.length} of ${currentSessionProducts.length} session products found in context`,
+          );
         }
 
         // Update session status to transcribing
@@ -174,7 +282,18 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             // Convert item name to lowercase for case-insensitive comparison
             const lowerCaseItemName = item.name.toLowerCase();
             console.log(
-              `Trying to match voice input: "${item.name}" (lowercase: "${lowerCaseItemName}")`,
+              `[${sessionId}] Trying to match voice input: "${item.name}" (lowercase: "${lowerCaseItemName}")`,
+            );
+
+            // Debug: Show which session items we're matching against
+            console.log(
+              `[${sessionId}] Session items available for matching:`,
+              sessionItems.map((si) => ({
+                name: si?.name,
+                brand: si?.brand || "(no brand)",
+                variant: si?.variant || "(no variant)",
+                category: si?.category || "(no category)",
+              })),
             );
 
             // Try to find exact match first (case-insensitive) - by name
@@ -204,9 +323,10 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             if (!foundItem) {
               foundItem = sessionItems.find(
                 (sessItem) =>
-                  sessItem?.brand?.toLowerCase() === lowerCaseItemName ||
-                  sessItem?.brand?.toLowerCase().includes(lowerCaseItemName) ||
-                  lowerCaseItemName.includes(sessItem?.brand?.toLowerCase() || ""),
+                  sessItem?.brand &&
+                  (sessItem.brand.toLowerCase() === lowerCaseItemName ||
+                    sessItem.brand.toLowerCase().includes(lowerCaseItemName) ||
+                    lowerCaseItemName.includes(sessItem.brand.toLowerCase())),
               );
               console.log(
                 `Brand match result:`,
@@ -218,9 +338,10 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             if (!foundItem) {
               foundItem = sessionItems.find(
                 (sessItem) =>
-                  sessItem?.variant?.toLowerCase() === lowerCaseItemName ||
-                  sessItem?.variant?.toLowerCase().includes(lowerCaseItemName) ||
-                  lowerCaseItemName.includes(sessItem?.variant?.toLowerCase() || ""),
+                  sessItem?.variant &&
+                  (sessItem.variant.toLowerCase() === lowerCaseItemName ||
+                    sessItem.variant.toLowerCase().includes(lowerCaseItemName) ||
+                    lowerCaseItemName.includes(sessItem.variant.toLowerCase())),
               );
               console.log(
                 `Variant match result:`,
@@ -234,9 +355,10 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             if (!foundItem) {
               foundItem = sessionItems.find(
                 (sessItem) =>
-                  sessItem?.category?.toLowerCase() === lowerCaseItemName ||
-                  sessItem?.category?.toLowerCase().includes(lowerCaseItemName) ||
-                  lowerCaseItemName.includes(sessItem?.category?.toLowerCase() || ""),
+                  sessItem?.category &&
+                  (sessItem.category.toLowerCase() === lowerCaseItemName ||
+                    sessItem.category.toLowerCase().includes(lowerCaseItemName) ||
+                    lowerCaseItemName.includes(sessItem.category.toLowerCase())),
               );
               console.log(
                 `Category match result:`,
@@ -254,17 +376,21 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
               foundItem = sessionItems.find((sessItem) => {
                 const itemWords = [
                   ...(sessItem?.name.toLowerCase().split(/\s+/) || []),
-                  ...(sessItem?.brand?.toLowerCase().split(/\s+/) || []),
-                  ...(sessItem?.variant?.toLowerCase().split(/\s+/) || []),
-                  ...(sessItem?.category?.toLowerCase().split(/\s+/) || []),
-                ];
+                  // Only include words if the field exists and is not empty
+                  ...(sessItem?.brand ? sessItem.brand.toLowerCase().split(/\s+/) : []),
+                  ...(sessItem?.variant ? sessItem.variant.toLowerCase().split(/\s+/) : []),
+                  ...(sessItem?.category ? sessItem.category.toLowerCase().split(/\s+/) : []),
+                ].filter((word) => word.length > 0); // Remove empty strings
 
                 // Check if any voice word matches any item word
                 return voiceWords.some(
                   (voiceWord) =>
                     voiceWord.length > 2 && // Only consider words longer than 2 characters
                     itemWords.some(
-                      (itemWord) => itemWord.includes(voiceWord) || voiceWord.includes(itemWord),
+                      (itemWord) =>
+                        itemWord &&
+                        itemWord.length > 0 &&
+                        (itemWord.includes(voiceWord) || voiceWord.includes(itemWord)),
                     ),
                 );
               });
@@ -395,7 +521,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         }, 5000);
       }
     },
-    [convertSpeechToText, addTempTransaction, liveSession, tempTransactions, items],
+    [convertSpeechToText, addTempTransaction, liveSession, tempTransactions, items, isRefreshing],
   );
 
   const handleStopAndProcess = async () => {
@@ -406,7 +532,40 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         return;
       }
 
+      // Pre-flight checks before processing
+      if (!liveSession.isSessionActive) {
+        console.warn("Session is not active, cannot process voice command");
+        setVoiceError("Session is not active - please start a live session first");
+        return;
+      }
+
+      if (isRefreshing) {
+        console.warn("Data is refreshing, cannot process voice command");
+        setVoiceError("Data is refreshing - please wait a moment and try again");
+        return;
+      }
+
+      if (!items || items.length === 0) {
+        console.warn("Items context not loaded, cannot process voice command");
+        setVoiceError("Product data not loaded - please wait and try again");
+        return;
+      }
+
+      if (!liveSession.sessionProducts || liveSession.sessionProducts.length === 0) {
+        console.warn("No session products available, cannot process voice command");
+        setVoiceError("No products in session - please add products first");
+        return;
+      }
+
       const audioBlob = await stopRecording();
+
+      // Log current session state at the time of processing
+      console.log("handleStopAndProcess: Current session state at stop time:", {
+        sessionProducts: liveSession.sessionProducts,
+        isActive: liveSession.isSessionActive,
+        itemsLength: items?.length || 0,
+        timestamp: new Date().toISOString(),
+      });
 
       // Create new processing session
       const sessionId = `session_${++sessionIdCounter.current}_${Date.now()}`;
@@ -452,13 +611,26 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
     }
   };
 
+  // Function to remove a specific error session
+  const removeErrorSession = (sessionId: string) => {
+    setProcessingSessions((prev) => prev.filter((session) => session.id !== sessionId));
+  };
+
   return (
     <div>
+      {/* Show loading message if items context is not loaded or data is refreshing */}
+      {(!items || items.length === 0 || isRefreshing) && (
+        <div className="mb-4 flex items-center justify-center gap-2 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm text-blue-800 dark:border-blue-800/30 dark:bg-blue-900/20 dark:text-blue-300">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-blue-600 border-t-transparent"></div>
+          <span>{isRefreshing ? "Refreshing product data..." : "Loading product data..."}</span>
+        </div>
+      )}
+
       {/* Always allow new recordings, even while processing */}
       <VoiceRecorder
         isRecording={isRecording}
         errorMessage={errorMessage}
-        disabled={disabled}
+        disabled={disabled || !items || items.length === 0 || isRefreshing} // Disable if items not loaded or refreshing
         onRecord={startRecording}
         onStop={handleStopAndProcess}
         onCancel={handleCancel}
@@ -482,20 +654,33 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
             .map((session) => (
               <div
                 key={session.id}
-                className="flex items-center justify-center gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/30 dark:bg-red-900/20 dark:text-red-300"
+                className="flex items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800/30 dark:bg-red-900/20 dark:text-red-300"
               >
-                <AlertCircle className="h-4 w-4" />
-                <span>Voice Error: {session.error}</span>
+                <div className="flex items-center gap-2">
+                  <AlertCircle className="h-4 w-4" />
+                  <span>Voice Error: {session.error}</span>
+                </div>
+                <button
+                  onClick={() => removeErrorSession(session.id)}
+                  className="flex h-5 w-5 items-center justify-center rounded-full hover:bg-red-200 dark:hover:bg-red-800/50"
+                  aria-label="Close error"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </div>
             ))}
         </div>
       )}
 
       {/* Disabled Message */}
-      {disabled && (
+      {(disabled || isRefreshing) && (
         <div className="mt-4 flex items-center justify-center gap-2 rounded-lg border border-yellow-200 bg-yellow-50 p-3 text-sm text-yellow-800 dark:border-yellow-800/30 dark:bg-yellow-900/20 dark:text-yellow-300">
           <AlertCircle className="h-4 w-4" />
-          <span>Select products and start broadcasting to use voice commands</span>
+          <span>
+            {isRefreshing
+              ? "Data is refreshing - voice commands are temporarily disabled"
+              : "Select products and start broadcasting to use voice commands"}
+          </span>
         </div>
       )}
     </div>
