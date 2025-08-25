@@ -138,8 +138,8 @@ function Main() {
         </CardContent>
       </Card>
 
-      {/* Loading State */}
-      {isLoading && (
+      {isLoading ? (
+        // Loading State
         <Card className="border border-gray-200 bg-white dark:border-slate-700 dark:bg-slate-800/50">
           <CardContent className="p-8 text-center">
             <Loader2 className="mx-auto mb-4 h-8 w-8 animate-spin text-purple-500 dark:text-cyan-400" />
@@ -151,10 +151,7 @@ function Main() {
             </div>
           </CardContent>
         </Card>
-      )}
-
-      {/* AI Analysis Section */}
-      {analysisError && (
+      ) : analysisError ? (
         <Card className="border border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/20">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-red-800 dark:text-red-400">
@@ -180,9 +177,8 @@ function Main() {
             </Button>
           </CardContent>
         </Card>
-      )}
-
-      {aiAnalysis &&
+      ) : (
+        aiAnalysis &&
         aiAnalysis.lowPerforming &&
         Array.isArray(aiAnalysis.lowPerforming) &&
         aiAnalysis.lowPerforming.length > 0 && (
@@ -264,7 +260,8 @@ function Main() {
               </div>
             </CardContent>
           </Card>
-        )}
+        )
+      )}
 
       {/* Top and Bottom Performers */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
