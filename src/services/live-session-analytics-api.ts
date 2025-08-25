@@ -268,88 +268,11 @@ export async function getAILiveSessionInsights(
       console.warn("Could not parse AI response as JSON, using fallback");
     }
 
-    // Fallback insights if AI fails
-    return {
-      insights: [
-        {
-          type: "performance",
-          title: "Business Performance Overview",
-          description: `Your live selling business has generated ${analyticsData.totalRevenue.toLocaleString()} total revenue across ${analyticsData.totalSessions} sessions, with ${analyticsData.averageProfitMargin.toFixed(1)}% average profit margin - indicating strong market positioning.`,
-          impact: "high",
-          metric: "Business Growth",
-          value: analyticsData.averageProfitMargin,
-        },
-        {
-          type: "timing",
-          title: "Market Opportunity Analysis",
-          description: `With ${analyticsData.averageViewersPerSession} average viewers and ${analyticsData.profitPerViewer.toFixed(2)} profit per viewer, there's significant opportunity for scaling and market expansion.`,
-          impact: "high",
-          metric: "Scaling Potential",
-          value: analyticsData.profitPerViewer,
-        },
-      ],
-      recommendations: [
-        {
-          category: "timing",
-          title: "Strategic Session Scheduling for Market Growth",
-          description:
-            "Leverage your most profitable session patterns to develop a strategic scheduling approach that maximizes market reach and business growth.",
-          expectedImpact: "Scale revenue by 25-40% through strategic timing",
-          actionSteps: [
-            "Analyze your top-performing sessions for strategic patterns",
-            "Develop a systematic scheduling strategy",
-            "Implement consistent timing for brand building",
-            "Track market response to optimized scheduling",
-          ],
-          priority: "high",
-        },
-        {
-          category: "products",
-          title: "Strategic Product Portfolio Optimization",
-          description:
-            "Focus on building a strategic product portfolio that maximizes both market appeal and profit margins for sustainable business growth.",
-          expectedImpact: "Improve overall business profitability by 15-30%",
-          actionSteps: [
-            "Analyze product performance across all sessions",
-            "Identify high-margin, high-demand product categories",
-            "Develop strategic product sourcing and pricing",
-            "Build product bundles for market differentiation",
-          ],
-          priority: "high",
-        },
-      ],
-    };
+    // If AI response parsing fails, throw error
+    throw new Error("Failed to parse AI response for analytics insights");
   } catch (error) {
     console.error("Error getting AI insights:", error);
-
-    // Return fallback insights
-    return {
-      insights: [
-        {
-          type: "performance",
-          title: "Business Analytics Available",
-          description:
-            "Your live selling business data is being analyzed for strategic insights. Continue building your analytics foundation.",
-          impact: "medium",
-        },
-      ],
-      recommendations: [
-        {
-          category: "engagement",
-          title: "Build Strategic Analytics Foundation",
-          description:
-            "Continue conducting live sessions with comprehensive tracking to develop strategic business insights and growth opportunities.",
-          expectedImpact: "Enhanced strategic decision-making capability",
-          actionSteps: [
-            "Maintain consistent live session scheduling",
-            "Track all business metrics accurately",
-            "Build comprehensive session and revenue data",
-            "Monitor market trends and competitive positioning",
-          ],
-          priority: "high",
-        },
-      ],
-    };
+    throw new Error(`Failed to generate AI insights: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
@@ -564,90 +487,11 @@ async function getAIIndividualSessionInsights(
       console.warn("Could not parse AI response as JSON, using fallback");
     }
 
-    // Fallback insights for individual session
-    return {
-      insights: [
-        {
-          type: "performance",
-          title: "Session Performance Summary",
-          description: `This ${session.duration}-minute session achieved ${session.maxViewers} peak viewers with ${(session.conversionRate * 100).toFixed(1)}% conversion rate - ${session.conversionRate > 0.1 ? "strong performance to replicate" : "room for immediate improvement"}.`,
-          impact: session.conversionRate > 0.1 ? "high" : "medium",
-          metric: "Conversion Success",
-          value: session.conversionRate * 100,
-        },
-        {
-          type: "viewer",
-          title: "Viewer Engagement Analysis",
-          description: `Generated ₱${session.revenuePerViewer.toFixed(2)} per viewer with ${session.profitMargin.toFixed(1)}% profit margin - ${session.profitMargin > 20 ? "excellent pricing strategy" : "optimize pricing for next session"}.`,
-          impact: session.profitMargin > 20 ? "high" : "medium",
-          metric: "Revenue Efficiency",
-          value: session.revenuePerViewer,
-        },
-      ],
-      recommendations: [
-        {
-          category: "engagement",
-          title: "Replicate This Session's Best Moments",
-          description:
-            session.conversionRate > 0.1
-              ? "This session had strong conversion - identify and replicate the specific techniques that worked."
-              : "Focus on improving viewer engagement tactics used in this session for immediate wins.",
-          expectedImpact: "Improve next session performance by 15-25%",
-          actionSteps: [
-            "Note the exact products and presentation style from this session",
-            "Replicate the timing and pacing that worked best",
-            "Apply the same energy and engagement techniques",
-            "Fix any specific drop-off moments identified",
-          ],
-          priority: "high",
-        },
-        {
-          category: "products",
-          title: "Optimize Product Presentation Tactics",
-          description:
-            "Use this session's product performance data to refine your presentation approach for immediate improvement.",
-          expectedImpact: "Increase conversion rate by 10-20% in next session",
-          actionSteps: [
-            "Lead with products that performed best in this session",
-            "Adjust pricing strategy based on this session's results",
-            "Improve presentation techniques for underperforming products",
-            "Create urgency using tactics that worked here",
-          ],
-          priority: "high",
-        },
-      ],
-    };
+    // If AI response parsing fails, throw error
+    throw new Error("Failed to parse AI response for individual session insights");
   } catch (error) {
     console.error("Error getting individual session AI insights:", error);
-
-    // Simple fallback
-    return {
-      insights: [
-        {
-          type: "performance",
-          title: "Session Data Available",
-          description:
-            "This session's tactical insights are being processed. Use the basic metrics above to plan your next session improvements.",
-          impact: "medium",
-        },
-      ],
-      recommendations: [
-        {
-          category: "engagement",
-          title: "Review This Session's Performance",
-          description:
-            "Manually analyze this session's key moments to identify what worked and what can be improved immediately.",
-          expectedImpact: "Better tactical preparation for next session",
-          actionSteps: [
-            "Note which products got the best viewer response",
-            "Identify peak engagement moments and replicate them",
-            "Fix any obvious drop-off points in next session",
-            "Apply successful tactics from this session immediately",
-          ],
-          priority: "high",
-        },
-      ],
-    };
+    throw new Error(`Failed to generate individual session insights: ${error instanceof Error ? error.message : 'Unknown error'}`);
   }
 }
 
