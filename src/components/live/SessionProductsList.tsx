@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
 import { MIN_QUANTITY } from "@/lib/constants";
+import { useTempTransactions } from "@/stores/useTempTransactions";
+import { useMemo } from "react";
 
 /**
  * Interface for individual inventory items
@@ -58,6 +60,31 @@ export function SessionProductsList({
   handleAddProduct,
   handleRemoveProduct,
 }: SessionProductsListProps) {
+  const { tempTransactions } = useTempTransactions();
+
+  /**
+   * Calculate adjusted quantities based on temp transactions
+   * This shows the real-time available quantity during live session
+   */
+  const adjustedQuantities = useMemo(() => {
+    const adjustments: Record<string, number> = {};
+
+    // Initialize with original quantities
+    items?.forEach((item) => {
+      if (item.id) {
+        adjustments[item.id] = item.quantity;
+      }
+    });
+
+    // Subtract quantities from temp transactions
+    tempTransactions.forEach((tx) => {
+      if (adjustments[tx.productId] !== undefined) {
+        adjustments[tx.productId] = Math.max(0, adjustments[tx.productId] - tx.quantity);
+      }
+    });
+
+    return adjustments;
+  }, [items, tempTransactions]);
   return (
     <div className="flex h-full flex-col">
       <Card
@@ -100,7 +127,7 @@ export function SessionProductsList({
         </CardHeader>
 
         {/* Card Content - Product list or empty state */}
-        <CardContent className="flex-1 p-2 sm:p-4">
+        <CardContent className="relative flex-1 p-2 sm:p-4">
           {sessionProducts.length === 0 ? (
             /* Empty State */
             <div className="flex flex-col items-center justify-center p-8 text-center">
@@ -128,8 +155,8 @@ export function SessionProductsList({
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 md:gap-3">
                 {sessionProducts.map((productId) => {
                   const product = items?.find((item) => item.id === productId);
-                  const isLowStock =
-                    product?.quantity !== undefined && product.quantity < MIN_QUANTITY;
+                  const adjustedQuantity = adjustedQuantities[productId] ?? product?.quantity ?? 0;
+                  const isLowStock = adjustedQuantity < MIN_QUANTITY;
 
                   return (
                     /* Individual Product Card */
@@ -178,7 +205,17 @@ export function SessionProductsList({
                                         : "text-green-600",
                                   )}
                                 >
-                                  Qty: {product.quantity}
+                                  Qty: {adjustedQuantity}
+                                  {adjustedQuantity !== product.quantity && (
+                                    <span
+                                      className={cn(
+                                        "ml-1 text-xs opacity-70",
+                                        theme === "dark" ? "text-slate-400" : "text-gray-500",
+                                      )}
+                                    >
+                                      (was {product.quantity})
+                                    </span>
+                                  )}
                                 </span>
                               </div>
                               {/* Brand Information */}
@@ -231,48 +268,102 @@ export function SessionProductsList({
             </ScrollArea>
           )}
 
-          {/* Item Selector Dropdown */}
+          {/* Floating Item Selector Overlay */}
           {showItemSelector && (
-            <div className="mt-4 border-t pt-4">
-              <h4
-                className={cn(
-                  "mb-2 text-sm font-medium",
-                  theme === "dark" ? "text-white" : "text-gray-900",
-                )}
-              >
-                Select Products
-              </h4>
-              <ScrollArea className="h-[200px] pr-4">
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {items
-                    ?.filter((item) => item.id && !sessionProducts.includes(item.id))
-                    .map((item) => (
-                      /* Available Product Item */
-                      <div
-                        key={item.id}
-                        className={cn(
-                          "flex cursor-pointer items-center justify-between rounded-md border p-2 transition-colors hover:bg-gray-50",
-                          theme === "dark"
-                            ? "border-slate-600 hover:bg-slate-700/50"
-                            : "border-gray-200 hover:bg-gray-50",
-                        )}
-                        onClick={() => item.id && handleAddProduct(item.id)}
-                      >
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate font-medium">{item.name}</div>
-                          <div className="text-xs text-gray-500">
-                            ₱{item.sellingPrice.toFixed(2)} • Qty: {item.quantity}
+            <div
+              className={cn(
+                "absolute inset-x-0 top-0 z-50 rounded-lg border shadow-lg backdrop-blur-sm",
+                theme === "dark"
+                  ? "border-slate-600 bg-slate-800/95"
+                  : "border-gray-200 bg-white/95",
+              )}
+            >
+              {/* Header with close button */}
+              <div className="flex items-center justify-between border-b p-3">
+                <h4
+                  className={cn(
+                    "text-sm font-medium",
+                    theme === "dark" ? "text-white" : "text-gray-900",
+                  )}
+                >
+                  Select Products to Add
+                </h4>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowItemSelector(false)}
+                  className="h-8 w-8 p-0"
+                >
+                  <Plus className="h-4 w-4 rotate-45" />
+                </Button>
+              </div>
+
+              {/* Scrollable product list */}
+              <div className="p-3">
+                <ScrollArea className="h-[300px] pr-4">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {items
+                      ?.filter((item) => item.id && !sessionProducts.includes(item.id))
+                      .map((item) => {
+                        const adjustedQuantity = adjustedQuantities[item.id!] ?? item.quantity;
+                        const isLowStock = adjustedQuantity < MIN_QUANTITY;
+
+                        return (
+                          /* Available Product Item */
+                          <div
+                            key={item.id}
+                            className={cn(
+                              "flex cursor-pointer items-center justify-between rounded-md border p-2 transition-colors",
+                              theme === "dark"
+                                ? "border-slate-600 hover:bg-slate-700/50"
+                                : "border-gray-200 hover:bg-gray-50",
+                              // Disable if no stock available
+                              adjustedQuantity === 0 && "cursor-not-allowed opacity-50",
+                            )}
+                            onClick={() => {
+                              if (item.id && adjustedQuantity > 0) {
+                                handleAddProduct(item.id);
+                              }
+                            }}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate font-medium">{item.name}</div>
+                              <div className="text-xs text-gray-500">
+                                ₱{item.sellingPrice.toFixed(2)} • Qty:{" "}
+                                <span
+                                  className={cn(
+                                    isLowStock
+                                      ? "font-medium text-amber-500"
+                                      : adjustedQuantity === 0
+                                        ? "font-medium text-red-500"
+                                        : "",
+                                  )}
+                                >
+                                  {adjustedQuantity}
+                                </span>
+                                {adjustedQuantity !== item.quantity && (
+                                  <span className="ml-1 opacity-70">(was {item.quantity})</span>
+                                )}
+                              </div>
+                              {/* Brand, Variant, Category info in selector */}
+                              <div className="mt-1 text-xs text-gray-400">
+                                {[item.brand, item.variant, item.category]
+                                  .filter(Boolean)
+                                  .join(" • ")}
+                              </div>
+                            </div>
+                            <Plus
+                              className={cn(
+                                "h-4 w-4 flex-shrink-0",
+                                adjustedQuantity > 0 ? "text-blue-500" : "text-gray-400",
+                              )}
+                            />
                           </div>
-                          {/* Brand, Variant, Category info in selector */}
-                          <div className="mt-1 text-xs text-gray-400">
-                            {[item.brand, item.variant, item.category].filter(Boolean).join(" • ")}
-                          </div>
-                        </div>
-                        <Plus className="h-4 w-4 flex-shrink-0 text-blue-500" />
-                      </div>
-                    ))}
-                </div>
-              </ScrollArea>
+                        );
+                      })}
+                  </div>
+                </ScrollArea>
+              </div>
             </div>
           )}
         </CardContent>

@@ -26,7 +26,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const { addTempTransaction } = useTempTransactions();
   const { isRecording, startRecording, stopRecording, error } = useVoiceRecording();
   const { convertSpeechToText } = useSpeechToText();
-  const { sessionProducts } = useLiveSession();
+  const liveSession = useLiveSession(); // Get the entire hook object
 
   // Check if any sessions are currently being processed
   const processingCount = processingSessions.filter((session) =>
@@ -39,6 +39,12 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
   const processVoiceSession = useCallback(
     async (sessionId: string, audioBlob: Blob) => {
       try {
+        // Get fresh session data at processing time
+        const currentSessionProducts = liveSession.sessionProducts;
+        const isCurrentlyActive = liveSession.isSessionActive;
+
+        console.log(`Processing voice session ${sessionId} with products:`, currentSessionProducts);
+
         // Update session status to transcribing
         setProcessingSessions((prev) =>
           prev.map((session) =>
@@ -62,7 +68,7 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         const filteredItems = await Promise.all(
           commandResult.items.map(async (item) => {
             // Get all session product items first for case-insensitive matching
-            const sessionItemsPromises = sessionProducts.map((id) => getItemById(id));
+            const sessionItemsPromises = currentSessionProducts.map((id) => getItemById(id));
             const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
 
             // Convert item name to lowercase for case-insensitive comparison
@@ -112,8 +118,8 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
               );
             }
 
-            // Only include items that are in the session products
-            if (foundItem && foundItem.id && sessionProducts.includes(foundItem.id)) {
+            // Only include items that are in the current session products
+            if (foundItem && foundItem.id && currentSessionProducts.includes(foundItem.id)) {
               console.log(`Session ${sessionId}: Found matching product: ${foundItem.name}`);
               return {
                 ...item,
@@ -133,6 +139,23 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
 
         // If we have valid items, add to temporary transactions
         if (validItems.length > 0) {
+          // Only add transactions if session is active
+          if (!isCurrentlyActive) {
+            console.warn(`Session ${sessionId}: Cannot add transactions - session is not active`);
+            setProcessingSessions((prev) =>
+              prev.map((session) =>
+                session.id === sessionId
+                  ? {
+                      ...session,
+                      status: "error" as const,
+                      error: "Session is not active - transactions cannot be recorded",
+                    }
+                  : session,
+              ),
+            );
+            return;
+          }
+
           // Extract customer name from voice command result, fallback to "Anonymous Customer"
           const customerName = commandResult.customerName || "Anonymous Customer";
 
@@ -200,7 +223,12 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
         }, 5000);
       }
     },
-    [convertSpeechToText, sessionProducts, addTempTransaction],
+    [
+      convertSpeechToText,
+      addTempTransaction,
+      liveSession.isSessionActive,
+      liveSession.sessionProducts,
+    ],
   );
 
   const handleStopAndProcess = async () => {
