@@ -5,7 +5,7 @@ import VoiceRecorder from "@/components/home/VoiceRecorder";
 import { useLiveSession } from "@/hooks/useLiveSession";
 import useSpeechToText from "@/hooks/useSpeechToText";
 import { useVoiceRecording } from "@/hooks/useVoiceRecording";
-import { getItemById, getItemByName } from "@/services/inventory-service";
+import { getItemById } from "@/services/inventory-service";
 import { processVoiceCommand } from "@/services/voice-command-api";
 import type { ItemInput } from "@/types/global";
 
@@ -37,24 +37,26 @@ function LiveVoiceRecorder({ disabled = false }: { disabled?: boolean }) {
       // Filter items to only include those that exist in session products
       const filteredItems = await Promise.all(
         commandResult.items.map(async (item) => {
-          // Try to find item by exact name first
-          let foundItem = await getItemByName(item.name);
+          // Get all session product items first for case-insensitive matching
+          const sessionItemsPromises = sessionProducts.map((id) => getItemById(id));
+          const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
 
-          // If not found by exact name, try to find a partial match among session products
-          if (!foundItem || !foundItem.id || !sessionProducts.includes(foundItem.id)) {
-            // Get all session product items
-            const sessionItemsPromises = sessionProducts.map((id) => getItemById(id));
-            const sessionItems = (await Promise.all(sessionItemsPromises)).filter(Boolean);
+          // Convert item name to lowercase for case-insensitive comparison
+          const lowerCaseItemName = item.name.toLowerCase();
+          console.log(lowerCaseItemName);
 
-            // Find closest match by name (case insensitive partial match)
-            const lowerCaseItemName = item.name.toLowerCase();
-            const matchItem = sessionItems.find(
+          // Try to find exact match first (case-insensitive)
+          let foundItem = sessionItems.find(
+            (sessItem) => sessItem?.name.toLowerCase() === lowerCaseItemName,
+          );
+
+          // If not found by exact name, try partial match
+          if (!foundItem) {
+            foundItem = sessionItems.find(
               (sessItem) =>
                 sessItem?.name.toLowerCase().includes(lowerCaseItemName) ||
                 lowerCaseItemName.includes(sessItem?.name.toLowerCase() || ""),
             );
-
-            if (matchItem) foundItem = matchItem;
           }
 
           // Only include items that are in the session products

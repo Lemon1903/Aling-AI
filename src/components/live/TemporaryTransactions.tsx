@@ -75,7 +75,7 @@ export function TemporaryTransactions() {
               </p>
             </div>
           ) : (
-            <ScrollArea className="h-[250px] pr-2">
+            <ScrollArea className="h-[500px] pr-2">
               <div className="space-y-3">
                 {tempTransactions.map((transaction) => (
                   <div
